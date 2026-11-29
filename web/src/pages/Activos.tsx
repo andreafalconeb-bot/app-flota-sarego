@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
 import { COMPONENTES, GRUPOS_TIPO, TIPOS, etiqueta } from '../lib/catalogos'
 import { fecha, numero, textoRestante } from '../lib/formato'
-import { estadoLectura, proximoCambio, type EstadoServicio } from '../lib/calculos'
+import { costoKmActivo, estadoLectura, proximoCambio, type EstadoServicio } from '../lib/calculos'
+import { dineroUnidad } from '../components/costoOperacion'
 import { FormActivo } from '../components/formularios'
 import { Pill, Vacio } from '../components/ui'
 import { SEMAFORO, peorAnalisis } from '../components/analisis'
@@ -36,7 +37,8 @@ export default function Activos() {
               : ''
           return { nombre, motivo, ayuda: `${nombre}: último cambio ${p.ultimo ? fecha(p.ultimo.fecha) : '—'}${p.vence != null ? `, toca a los ${numero(p.vence)} ${p.unidad === 'km' ? 'km' : 'h'}` : ''}${p.venceFecha ? ` o el ${fecha(p.venceFecha)}` : ''}; ${motivo}` }
         })
-        return { a, peor, cuales }
+        const costo = e.tiene('costo_por_hora') && !e.reportesBloqueados ? costoKmActivo(a, e.datos) : null
+        return { a, peor, cuales, costo }
       })
       .sort((x, y) => x.a.codigo.localeCompare(y.a.codigo, 'es', { numeric: true }))
   }, [e.datos, texto, tipo, inactivos])
@@ -74,10 +76,10 @@ export default function Activos() {
         <div className="tarjeta tabla-wrap" style={{ padding: 0 }}>
           <table>
             <thead>
-              <tr><th>Unidad</th><th>Tipo</th><th>Marca y modelo</th><th>Lectura</th><th>Aceite</th></tr>
+              <tr><th>Unidad</th><th>Tipo</th><th>Marca y modelo</th><th>Lectura</th><th>Aceite</th>{e.tiene('costo_por_hora') && !e.reportesBloqueados && <th className="num">Costo por km u hora</th>}</tr>
             </thead>
             <tbody>
-              {filas.map(({ a, peor, cuales }) => (
+              {filas.map(({ a, peor, cuales, costo }) => (
                 <tr key={a.id} className="clic" onClick={() => navegar(a.id)}>
                   <td>
                     <b>{a.codigo}</b> {!a.activo && <Pill>De baja</Pill>}
@@ -118,6 +120,19 @@ export default function Activos() {
                       )
                     })()}
                   </td>
+                  {e.tiene('costo_por_hora') && !e.reportesBloqueados && (
+                    <td className="num">
+                      {costo && costo.lineas.length ? (
+                        <>
+                          <b>{costo.unidad === 'km' ? dineroUnidad(costo.porUnidad) : `US$ ${costo.porUnidad.toFixed(2).replace('.', ',')}`}</b>
+                          <span className="sec chico"> /{costo.unidad === 'km' ? 'km' : 'h'}</span>
+                          {costo.faltan.length > 0 && <div className="sec chico">faltan {costo.faltan.length} datos</div>}
+                        </>
+                      ) : (
+                        <span className="sec chico">sin datos</span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

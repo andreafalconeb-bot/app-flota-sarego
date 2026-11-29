@@ -168,6 +168,9 @@ export interface Costo extends Base {
   monto: number
   km: number | null
   horas: number | null
+  /** Por uso (entra en el costo por km) o fortuito (choque, robo…); null = lo reconoce la app (0143) */
+  naturaleza?: 'uso' | 'fortuito' | null
+  naturaleza_motivo?: string | null
   registrado_por?: string | null
 }
 

@@ -734,6 +734,8 @@ export interface CostoOperacion {
   neumaticosSinCosto: number
   /** Gastos cargados en la cuenta de neumáticos (pueden repetir la compra) */
   gastoCuentaNeumaticos: number
+  /** Gastos fortuitos del periodo: aparte, no entran en el costo por km */
+  fortuito: number
 }
 
 /**
@@ -760,7 +762,12 @@ export function costoOperacion(activo: Activo, d: Datos, desde: string | null, h
   const cargasSinCosto = cargas.filter((c) => c.costo_total == null).length
   const fluidos = suyos(d.servicios).reduce((t, s) => t + totalServicio(s), 0)
   const porCuenta = new Map<string, number>()
-  for (const c of suyos(d.costos)) porCuenta.set(c.cuenta, (porCuenta.get(c.cuenta) ?? 0) + c.monto)
+  // Lo fortuito (choque, robo…) es real pero no entra en el costo por km
+  let fortuito = 0
+  for (const c of suyos(d.costos)) {
+    if (esFortuito(c)) fortuito += c.monto
+    else porCuenta.set(c.cuenta, (porCuenta.get(c.cuenta) ?? 0) + c.monto)
+  }
 
   let neumaticos = 0
   let neumaticosSinCosto = 0
@@ -793,6 +800,7 @@ export function costoOperacion(activo: Activo, d: Datos, desde: string | null, h
     cargasSinCosto,
     neumaticosSinCosto,
     gastoCuentaNeumaticos: porCuenta.get('neumaticos_rines') ?? 0,
+    fortuito,
   }
 }
 
@@ -1319,3 +1327,199 @@ export function profundidadIlogica(n: { id: string }, d: Pick<Datos, 'movimiento
   if (ultima.renovacion || ultima.mm <= anterior.mm) return null
   return { mm: ultima.mm, anterior: anterior.mm, fecha: ultima.fecha, fechaAnterior: anterior.fecha, activoId: ultima.activoId }
 }
+
+// ------------------------------------------------------------
+// Costo por km (u hora) proyectado de cada activo
+// ------------------------------------------------------------
+export type RubroKm = 'neumaticos' | 'aceites' | 'rellenos' | 'combustible' | 'mantenimiento'
+
+export interface LineaKm {
+  rubro: RubroKm
+  /** Qué es: posición del neumático, compartimiento, etc. */
+  detalle: string
+  porUnidad: number
+  /** Cómo se calculó, en palabras */
+  base: string
+  /** Proyectado (estructural) o real (lo gastado ÷ lo trabajado) */
+  tipo: 'proyectado' | 'real'
+  /** Estimado con el promedio de la flota (sin datos propios) */
+  estimado?: boolean
+}
+
+export interface CostoKmActivo {
+  unidad: Unidad
+  porUnidad: number
+  lineas: LineaKm[]
+  /** Lo que no se pudo pasar a costo por km, y por qué */
+  faltan: { rubro: RubroKm; detalle: string; motivo: string }[]
+  /** De todo lo anterior, lo que se pierde por presión fuera de la ideal */
+  perdidaPresion: number | null
+  /** Gastos fortuitos de los últimos 12 meses (choque, robo…): reales, pero fuera del costo por km */
+  fortuitos: Costo[]
+}
+
+/**
+ * Costo por km (u hora) de un activo, para decirle al dueño cuánto le
+ * cuesta cada km (Andrea, 29/nov/2026). Lo que se gasta a saltos se
+ * proyecta para que no dependa del mes:
+ *  * Neumáticos: por cada neumático montado, su costo ÷ su vida
+ *    proyectada (regla de tres km/mm hasta 1,5 mm). Si aún no tiene
+ *    desgaste medido, con el rendimiento promedio de su medida o de la
+ *    flota (estimado).
+ *  * Aceites: por compartimiento, lo que costó el último cambio ÷ el
+ *    intervalo (el real entre los dos últimos cambios, si no el que usa
+ *    el cliente, o los días del intervalo al ritmo del activo).
+ * Lo que se gasta seguido va como real: combustible (6 meses), rellenos y
+ * engrase y mantenimiento (12 meses), lo gastado ÷ lo trabajado.
+ */
+export function costoKmActivo(activo: Activo, d: Datos, hoy = new Date().toISOString().slice(0, 10)): CostoKmActivo {
+  const u = unidadPrincipal(activo.medidor)
+  const un = u === 'km' ? 'km' : 'h'
+  const fmt = (v: number) => Math.round(v).toLocaleString('es-VE')
+  const lineas: LineaKm[] = []
+  const faltan: CostoKmActivo['faltan'] = []
+
+  // Neumáticos montados
+  const proy = new Map(d.neumaticos.map((n) => [n.id, proyeccionNeumatico(n, d, hoy).proyeccion]))
+  const firmes = d.neumaticos
+    .map((n) => ({ n, p: proy.get(n.id) }))
+    .filter((y): y is { n: Neumatico; p: ProyeccionNeumatico } => y.p != null && !y.p.preliminar && y.p.unidad === u)
+  const promedio = (medida: string | null) => {
+    const deMedida = firmes.filter((y) => medida && y.n.medida?.toUpperCase() === medida.toUpperCase())
+    const base = deMedida.length >= 2 ? deMedida : firmes.length >= 2 ? firmes : []
+    return base.length ? { porMm: base.reduce((t, y) => t + y.p.porMm, 0) / base.length, deMedida: base === deMedida } : null
+  }
+  const montados = d.neumaticos.filter((n) => n.estado === 'montado' && n.activo_id === activo.id).sort((a, b) => (a.posicion ?? '').localeCompare(b.posicion ?? '', 'es', { numeric: true }))
+  for (const n of montados) {
+    const detalle = `${n.posicion ?? ''} · ${n.marca_fuego || (n.numero != null ? `N-${String(n.numero).padStart(4, '0')}` : 'sin serial')}`
+    const p = proy.get(n.id)
+    if (p?.costoPorUnidad != null && p.unidad === u && p.vidaTotal) {
+      lineas.push({ rubro: 'neumaticos', detalle, porUnidad: p.costoPorUnidad, tipo: 'proyectado', base: `US$ ${n.costo} ÷ ${fmt(p.vidaTotal)} ${un} de vida proyectada${p.preliminar ? ' (preliminar)' : ''}` })
+      continue
+    }
+    if ((n.renovaciones ?? 0) > 0) {
+      faltan.push({ rubro: 'neumaticos', detalle, motivo: 'renovado: falta el costo de la renovación' })
+      continue
+    }
+    const porMm = costoPorMm(n)
+    const prom = promedio(n.medida)
+    if (porMm != null && prom) {
+      const vida = (n.profundidad_inicial_mm! - REMANENTE_MM) * prom.porMm
+      lineas.push({ rubro: 'neumaticos', detalle, porUnidad: porMm / prom.porMm, tipo: 'proyectado', estimado: true, base: `US$ ${n.costo} ÷ ${fmt(vida)} ${un} (rendimiento promedio de ${prom.deMedida ? 'su medida' : 'la flota'}; aún sin desgaste propio medido)` })
+    } else {
+      faltan.push({ rubro: 'neumaticos', detalle, motivo: porMm == null ? 'sin costo o sin profundidad de nuevo' : 'sin desgaste medido ni promedio de la flota todavía' })
+    }
+  }
+
+  // Aceites: último cambio ÷ intervalo
+  const puntos = lecturasActivo(activo, d, u)
+  const diario = usoPorDia(puntos)
+  for (const c of d.compartimientos.filter((x) => x.activo_id === activo.id)) {
+    const cambios = d.servicios
+      .filter((s) => s.compartimiento_id === c.id && s.tipo === 'cambio')
+      .sort((a, b) => b.fecha.localeCompare(a.fecha) || (lectura(b, u) ?? 0) - (lectura(a, u) ?? 0))
+    const ultimo = cambios.find((s) => totalServicio(s) > 0)
+    if (!ultimo) {
+      faltan.push({ rubro: 'aceites', detalle: c.componente, motivo: 'sin un cambio con costo registrado' })
+      continue
+    }
+    const costo = totalServicio(ultimo)
+    const l0 = lectura(ultimo, u)
+    const anterior = cambios.find((s) => s !== ultimo && lectura(s, u) != null && l0 != null && lectura(s, u)! < l0)
+    let intervalo: number | null = null
+    let deDonde = ''
+    if (anterior && l0 != null) {
+      intervalo = l0 - lectura(anterior, u)!
+      deDonde = 'entre los dos últimos cambios'
+    } else if ((u === 'km' ? c.intervalo_km : c.intervalo_horas) != null) {
+      intervalo = (u === 'km' ? c.intervalo_km : c.intervalo_horas)!
+      deDonde = 'intervalo del compartimiento'
+    } else if (c.intervalo_dias && diario) {
+      intervalo = c.intervalo_dias * diario
+      deDonde = `${c.intervalo_dias} días al ritmo del activo`
+    }
+    if (!intervalo || intervalo <= 0) {
+      faltan.push({ rubro: 'aceites', detalle: c.componente, motivo: 'sin intervalo de cambio' })
+      continue
+    }
+    lineas.push({ rubro: 'aceites', detalle: c.componente, porUnidad: costo / intervalo, tipo: 'proyectado', base: `US$ ${costo.toLocaleString('es-VE', { maximumFractionDigits: 2 })} cada ${fmt(intervalo)} ${un} (${deDonde})` })
+  }
+
+  // Reales: lo gastado ÷ lo trabajado
+  const mesesAtras = (m: number) => {
+    const f = new Date(hoy + 'T12:00:00')
+    f.setMonth(f.getMonth() - m)
+    return f.toISOString().slice(0, 10)
+  }
+  const real = (rubro: RubroKm, detalle: string, meses: number, monto: (desde: string) => number) => {
+    const desde = mesesAtras(meses)
+    const periodo = usoEnPeriodo(puntos, desde, hoy)
+    const m = monto(desde)
+    if (periodo && m > 0) lineas.push({ rubro, detalle, porUnidad: m / periodo.uso, tipo: 'real', base: `US$ ${m.toLocaleString('es-VE', { maximumFractionDigits: 2 })} en ${fmt(periodo.uso)} ${un} (últimos ${meses} meses)` })
+  }
+  const enRango = (f: string, desde: string) => f.slice(0, 10) >= desde && f.slice(0, 10) <= hoy
+  real('combustible', 'Combustible', 6, (desde) => d.combustible.filter((c) => c.activo_id === activo.id && enRango(c.fecha, desde)).reduce((t, c) => t + (c.costo_total ?? 0), 0))
+  real('rellenos', 'Rellenos, filtros sueltos y engrase', 12, (desde) => d.servicios.filter((s) => s.activo_id === activo.id && s.tipo !== 'cambio' && enRango(s.fecha, desde)).reduce((t, s) => t + totalServicio(s), 0))
+  const deUso = d.costos.filter((c) => c.activo_id === activo.id && !esFortuito(c))
+  real('mantenimiento', 'Mantenimiento y reparaciones por uso', 12, (desde) => deUso.filter((c) => c.cuenta !== 'neumaticos_rines' && enRango(c.fecha, desde)).reduce((t, c) => t + c.monto, 0))
+  // La compra de los neumáticos ya está en su línea; aquí van reparaciones, renovaciones y rines
+  real('neumaticos', 'Reparaciones, renovaciones y rines', 12, (desde) => deUso.filter((c) => c.cuenta === 'neumaticos_rines' && enRango(c.fecha, desde)).reduce((t, c) => t + c.monto, 0))
+  // Fortuitos de los últimos 12 meses: aparte
+  const desde12 = mesesAtras(12)
+  const fortuitos = d.costos.filter((c) => c.activo_id === activo.id && esFortuito(c) && enRango(c.fecha, desde12)).sort((a, b) => b.fecha.localeCompare(a.fecha))
+
+  // Lo perdido por presión, en los últimos 6 meses, por km
+  const perd = perdidaPorPresion(d, mesesAtras(6), hoy).get(activo.id)
+  const periodo6 = usoEnPeriodo(puntos, mesesAtras(6), hoy)
+  return {
+    unidad: u,
+    porUnidad: lineas.reduce((t, l) => t + l.porUnidad, 0),
+    lineas,
+    faltan,
+    perdidaPresion: perd && periodo6 && perd.total > 0 ? perd.total / periodo6.uso : null,
+    fortuitos,
+  }
+}
+
+// ------------------------------------------------------------
+// Gasto por uso o fortuito
+// ------------------------------------------------------------
+export type Naturaleza = 'uso' | 'fortuito'
+
+/**
+ * Palabras que delatan un gasto fortuito (Andrea, 29/nov/2026): le pasaría
+ * igual a un camión nuevo o usado, no viene del uso. Se buscan en la
+ * descripción, sin acentos.
+ */
+const FORTUITOS: [RegExp, string][] = [
+  [/\b(choque|chocad|choco|colision|accidente|siniestro|percance)/, 'choque o accidente'],
+  [/\b(volcad|volcamiento|volco|vuelco)/, 'volcamiento'],
+  [/\b(vandal|robo|robad|robaron|hurto|hurtad|sustraj|desvalij)/, 'robo o vandalismo'],
+  [/\b(espejo|retrovisor)/, 'espejo'],
+  [/\bparabrisas/, 'parabrisas'],
+  [/\b(vidrio|cristal|faro|stop|mica|luna)\b.*\b(rot|quebr|partid|rajad|estallad)/, 'vidrio o luz rota'],
+  [/\b(rot|quebr|partid|rajad|estallad)\w*\b.*\b(vidrio|cristal|faro|stop|mica|luna)\b/, 'vidrio o luz rota'],
+  [/\b(latoneria|abolladur|abollad|desabollad|golpe|golpead|impacto|rayon|rayad)/, 'golpe o carrocería dañada'],
+  [/\bdeducible/, 'deducible del seguro'],
+  [/\b(incendio|incendi|inundacion|inundad)/, 'incendio o inundación'],
+  [/\bmulta/, 'multa'],
+]
+
+export function sinAcentos(t: string): string {
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+/** Reconoce por la descripción si un gasto es fortuito; si no, es por uso. */
+export function reconocerNaturaleza(descripcion: string): { naturaleza: Naturaleza; motivo: string | null } {
+  const t = sinAcentos(descripcion)
+  for (const [re, motivo] of FORTUITOS) if (re.test(t)) return { naturaleza: 'fortuito', motivo }
+  return { naturaleza: 'uso', motivo: null }
+}
+
+/** La naturaleza guardada o, si no tiene, la reconocida. */
+export function naturalezaDe(c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'>): { naturaleza: Naturaleza; motivo: string | null; reconocida: boolean } {
+  if (c.naturaleza) return { naturaleza: c.naturaleza, motivo: c.naturaleza_motivo ?? null, reconocida: false }
+  return { ...reconocerNaturaleza(c.descripcion), reconocida: true }
+}
+
+export const esFortuito = (c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'>) => naturalezaDe(c).naturaleza === 'fortuito'

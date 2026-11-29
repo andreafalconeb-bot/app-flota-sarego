@@ -31,6 +31,13 @@
   remanente de **1,5 mm** (sustituir o renovar si la carcasa está buena,
   `proyeccionNeumatico`); dinero perdido por presión con la curva TMC
   (`perdidaPorPresion`).
+- Costo por km del activo (`costoKmActivo`, Andrea 29/nov/2026): lo que
+  se le dice al dueño. Neumáticos (costo ÷ vida proyectada) y aceites
+  (último cambio ÷ intervalo) proyectados; combustible, rellenos y
+  mantenimiento, lo real. Solo gastos **por uso**: los **fortuitos**
+  (choque, espejo roto, robo…) son reales pero van aparte
+  (`flota_costos.naturaleza`, 0143; si es null, `reconocerNaturaleza`
+  los reconoce por la descripción con reglas, no con IA).
 - Inspección de neumáticos: la lectura de km u horas es **obligatoria
   antes** de medir. Cada neumático muestra profundidad de nuevo, la
   última y la proyección con la medida que se anota (`evaluarMedida`).
