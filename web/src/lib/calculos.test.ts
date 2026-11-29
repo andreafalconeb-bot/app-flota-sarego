@@ -487,6 +487,14 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(reconocerNaturaleza('Cambio de pastillas de freno').naturaleza).toBe('uso')
     expect(reconocerNaturaleza('Filtro de aire y aceite').naturaleza).toBe('uso')
     expect(reconocerNaturaleza('Bombillo de faro quemado').naturaleza).toBe('uso')
+    // Daños de neumáticos y rines rodando: realidad de la operación, no accidente
+    expect(reconocerNaturaleza('Reparación de caucho por impacto').naturaleza).toBe('uso')
+    expect(reconocerNaturaleza('Rin golpeado por un hueco').naturaleza).toBe('uso')
+    expect(reconocerNaturaleza('Parche por corte en la banda', 'neumaticos_rines').naturaleza).toBe('uso')
+    expect(reconocerNaturaleza('Golpe en el flanco', 'neumaticos_rines').naturaleza).toBe('uso')
+    // Robo o choque siguen siendo fortuitos, aunque sea un caucho
+    expect(reconocerNaturaleza('Le robaron el caucho de repuesto').naturaleza).toBe('fortuito')
+    expect(reconocerNaturaleza('Cauchos dañados en el choque').naturaleza).toBe('fortuito')
     const d = base()
     const k = (id: string, descripcion: string, monto: number, naturaleza: Costo['naturaleza'] = null): Costo => ({ id, empresa_id: 'e', activo_id: 'a1', fecha: '2026-10-10', cuenta: 'carroceria', tipo: 'repuesto', descripcion, proveedor: null, factura: null, monto, km: null, horas: null, naturaleza })
     d.costos = [k('1', 'Pastillas', 100), k('2', 'Espejo retrovisor dañado', 80), k('3', 'Puerta abollada', 500, 'uso')]

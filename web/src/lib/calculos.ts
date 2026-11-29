@@ -1509,17 +1509,33 @@ export function sinAcentos(t: string): string {
   return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
 
-/** Reconoce por la descripción si un gasto es fortuito; si no, es por uso. */
-export function reconocerNaturaleza(descripcion: string): { naturaleza: Naturaleza; motivo: string | null } {
+/**
+ * Lo que sigue siendo fortuito aunque sea de un neumático: que lo roben o
+ * que se dañe en un choque, un volcamiento o un incendio.
+ */
+const FORTUITOS_NEUMATICO = new Set(['choque o accidente', 'volcamiento', 'robo o vandalismo', 'incendio o inundación'])
+
+/**
+ * Reconoce por la descripción (y la cuenta) si un gasto es fortuito; si
+ * no, es por uso. Los daños de neumáticos y rines rodando (corte,
+ * impacto, reventón, rin golpeado) son una realidad de la operación, no
+ * un accidente (Andrea, 29/nov/2026): son por uso.
+ */
+export function reconocerNaturaleza(descripcion: string, cuenta?: string | null): { naturaleza: Naturaleza; motivo: string | null } {
   const t = sinAcentos(descripcion)
-  for (const [re, motivo] of FORTUITOS) if (re.test(t)) return { naturaleza: 'fortuito', motivo }
+  const deNeumatico = cuenta === 'neumaticos_rines' || /\b(caucho|neumatic|llanta|cubierta|rin|rines|banda|reencauch|vulcaniz)/.test(t)
+  for (const [re, motivo] of FORTUITOS) {
+    if (!re.test(t)) continue
+    if (deNeumatico && !FORTUITOS_NEUMATICO.has(motivo)) return { naturaleza: 'uso', motivo: 'daño de neumático o rin rodando: es de la operación' }
+    return { naturaleza: 'fortuito', motivo }
+  }
   return { naturaleza: 'uso', motivo: null }
 }
 
 /** La naturaleza guardada o, si no tiene, la reconocida. */
-export function naturalezaDe(c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'>): { naturaleza: Naturaleza; motivo: string | null; reconocida: boolean } {
+export function naturalezaDe(c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'> & { cuenta?: string | null }): { naturaleza: Naturaleza; motivo: string | null; reconocida: boolean } {
   if (c.naturaleza) return { naturaleza: c.naturaleza, motivo: c.naturaleza_motivo ?? null, reconocida: false }
-  return { ...reconocerNaturaleza(c.descripcion), reconocida: true }
+  return { ...reconocerNaturaleza(c.descripcion, c.cuenta), reconocida: true }
 }
 
-export const esFortuito = (c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'>) => naturalezaDe(c).naturaleza === 'fortuito'
+export const esFortuito = (c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'> & { cuenta?: string | null }) => naturalezaDe(c).naturaleza === 'fortuito'
