@@ -678,7 +678,7 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
   const [horas, setHoras] = useState('')
   // Por uso o fortuito: la app lo reconoce por la descripción; quien lo carga puede cambiarlo
   const [eleccion, setEleccion] = useState<Naturaleza | null>(null)
-  const reconocida = reconocerNaturaleza(f.descripcion)
+  const reconocida = reconocerNaturaleza(f.descripcion, f.cuenta)
   const naturaleza = eleccion ?? reconocida.naturaleza
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
@@ -760,7 +760,8 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
           {naturaleza === 'uso'
             ? 'Por uso: insumos, neumáticos, fluidos, filtros y lo que se gasta con el trabajo. Entra en el costo por km.'
             : 'Fortuito: un choque, un espejo roto, un robo… le pasaría igual a un camión nuevo o usado. Es real, pero va aparte y no entra en el costo por km.'}
-          {!eleccion && reconocida.motivo && <> <b>Lo reconocí como fortuito ({reconocida.motivo}).</b> Si no es así, toca "Por uso".</>}
+          {!eleccion && reconocida.motivo && reconocida.naturaleza === 'fortuito' && <> <b>Lo reconocí como fortuito ({reconocida.motivo}).</b> Si no es así, toca "Por uso".</>}
+          {!eleccion && reconocida.motivo && reconocida.naturaleza === 'uso' && <> <b>Por uso: {reconocida.motivo}.</b></>}
         </span>
       </div>
       <ErrorMsg error={error} />

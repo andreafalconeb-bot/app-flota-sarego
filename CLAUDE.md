@@ -37,7 +37,11 @@
   mantenimiento, lo real. Solo gastos **por uso**: los **fortuitos**
   (choque, espejo roto, robo…) son reales pero van aparte
   (`flota_costos.naturaleza`, 0143; si es null, `reconocerNaturaleza`
-  los reconoce por la descripción con reglas, no con IA).
+  los reconoce por la descripción con reglas, no con IA). Los daños de
+  neumáticos y rines rodando (corte, impacto, reventón, rin golpeado)
+  son una realidad de la operación, no un accidente: van **por uso**;
+  solo es fortuito si los roban o se dañan en un choque, volcamiento o
+  incendio (Andrea, 29/nov/2026).
 - Inspección de neumáticos: la lectura de km u horas es **obligatoria
   antes** de medir. Cada neumático muestra profundidad de nuevo, la
   última y la proyección con la medida que se anota (`evaluarMedida`).
