@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
 import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, TIPOS_SERVICIO, compartimientosSugeridos } from '../lib/catalogos'
-import { marcasParaLote } from '../lib/calculos'
+import { marcasParaLote, reconocerNaturaleza, type Naturaleza } from '../lib/calculos'
 import { plantillaPorTipo } from '../lib/ejes'
 import { MedidaYCapacidad, capacidadInicial } from './medidaNeumatico'
 import { SelectorEjes, SelectorTipo } from './dibujos'
@@ -676,6 +676,10 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
   const activo = datos.activos.find((a) => a.id === f.activo_id)
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
+  // Por uso o fortuito: la app lo reconoce por la descripción; quien lo carga puede cambiarlo
+  const [eleccion, setEleccion] = useState<Naturaleza | null>(null)
+  const reconocida = reconocerNaturaleza(f.descripcion)
+  const naturaleza = eleccion ?? reconocida.naturaleza
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   return (
@@ -703,6 +707,8 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
                 monto: num(f.monto)!,
                 km: num(km),
                 horas: num(horas),
+                naturaleza,
+                naturaleza_motivo: eleccion && eleccion !== reconocida.naturaleza ? 'elegido por quien lo cargó' : reconocida.motivo ?? (eleccion ? 'confirmado por quien lo cargó' : null),
               }
               await guardar('costos', fila)
             })
@@ -744,6 +750,19 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
       <Campo etiqueta="Descripción">
         <input value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder="Ej.: Cambio de 2 inyectores" />
       </Campo>
+      <div className="pila" style={{ gap: 6 }}>
+        <div className="fila" role="group" aria-label="Naturaleza del gasto">
+          <span className="chico sec">Este gasto es:</span>
+          <button type="button" className={'chico' + (naturaleza === 'uso' ? ' primario' : '')} aria-pressed={naturaleza === 'uso'} onClick={() => setEleccion('uso')}>Por uso</button>
+          <button type="button" className={'chico' + (naturaleza === 'fortuito' ? ' primario' : '')} aria-pressed={naturaleza === 'fortuito'} onClick={() => setEleccion('fortuito')}>Fortuito</button>
+        </div>
+        <span className="chico sec">
+          {naturaleza === 'uso'
+            ? 'Por uso: insumos, neumáticos, fluidos, filtros y lo que se gasta con el trabajo. Entra en el costo por km.'
+            : 'Fortuito: un choque, un espejo roto, un robo… le pasaría igual a un camión nuevo o usado. Es real, pero va aparte y no entra en el costo por km.'}
+          {!eleccion && reconocida.motivo && <> <b>Lo reconocí como fortuito ({reconocida.motivo}).</b> Si no es así, toca "Por uso".</>}
+        </span>
+      </div>
       <ErrorMsg error={error} />
     </Modal>
   )

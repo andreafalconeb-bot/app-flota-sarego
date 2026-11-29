@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
 import { CUENTAS, TIPOS_COSTO, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, hoyISO } from '../lib/formato'
-import { costoOperacion, gastoPorCuenta, perdidaPorPresion, totalServicio } from '../lib/calculos'
+import { costoKmActivo, costoOperacion, esFortuito, gastoPorCuenta, naturalezaDe, perdidaPorPresion, totalServicio } from '../lib/calculos'
 import { dineroUnidad, porUn } from '../components/costoOperacion'
 import { FormCosto } from '../components/formularios'
-import { Metrica, Vacio } from '../components/ui'
+import { Metrica, Pill, Vacio } from '../components/ui'
 
 function inicioDeMes(meses: number) {
   const d = new Date()
@@ -41,10 +41,12 @@ export default function Costos() {
     combustible.forEach((c) => sumar(c.activo_id, c.costo_total ?? 0))
     // Costo de operación por km u hora de cada activo en el mismo periodo
     const operacion = new Map(e.datos.activos.map((a) => [a.id, costoOperacion(a, e.datos, desde, hasta)]))
+    const porKm = new Map(e.datos.activos.map((a) => [a.id, costoKmActivo(a, e.datos)]))
     // Dinero perdido por presión fuera de la ideal (curva TMC)
     const perdidas = perdidaPorPresion(e.datos, desde, hasta)
     const perdida = [...perdidas.values()].filter((p) => !activoId || p.activoId === activoId).reduce((t, p) => ({ total: t.total + p.total, desgaste: t.desgaste + p.desgaste, combustible: t.combustible + p.combustible }), { total: 0, desgaste: 0, combustible: 0 })
-    return { perdidas, perdida, operacion, costos: costos.sort((a, b) => b.fecha.localeCompare(a.fecha)), cuentas, totalCombustible, totalMantenimiento, porActivo, fluidos: servicios.reduce((t, s) => t + totalServicio(s), 0) }
+    const fortuito = costos.filter(esFortuito).reduce((t, c) => t + c.monto, 0)
+    return { fortuito, porKm, perdidas, perdida, operacion, costos: costos.sort((a, b) => b.fecha.localeCompare(a.fecha)), cuentas, totalCombustible, totalMantenimiento, porActivo, fluidos: servicios.reduce((t, s) => t + totalServicio(s), 0) }
   }, [e.datos, desde, hasta, activoId])
 
   if (e.reportesBloqueados) return <div className="aviso error">Los costos vuelven cuando sincronices este equipo con internet.</div>
@@ -77,6 +79,11 @@ export default function Costos() {
         <Metrica valor={dinero(r.fluidos)} etiqueta="De eso, servicios de aceite" />
         <Metrica valor={dinero(r.totalCombustible)} etiqueta="Combustible" />
       </div>
+      {r.fortuito > 0 && (
+        <div className="aviso chico">
+          De ese total, <b>{dinero(r.fortuito)} son gastos fortuitos</b> (choque, daño, robo…): reales, pero no vienen del uso y no entran en el costo por km.
+        </div>
+      )}
       {r.perdida.total > 0 && (
         <div className="aviso alerta chico">
           <b>{dinero(r.perdida.total)} perdidos por presión fuera de la ideal</b> en el periodo: {dinero(r.perdida.desgaste)} en neumáticos gastados de más y{' '}
@@ -126,7 +133,7 @@ export default function Costos() {
               <Vacio>Sin gastos en el periodo.</Vacio>
             ) : (
               <table>
-                {verOperacion && <thead><tr><th>Activo</th><th className="num">Gastado</th><th className="num">Costo de operación</th><th className="num">Perdido por presión</th></tr></thead>}
+                {verOperacion && <thead><tr><th>Activo</th><th className="num">Gastado</th><th className="num">Gasto real ÷ km</th><th className="num">Costo por km (proyectado)</th><th className="num">Perdido por presión</th></tr></thead>}
                 <tbody>
                   {[...r.porActivo.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([id, v]) => {
                     const a = e.datos.activos.find((x) => x.id === id)
@@ -137,6 +144,11 @@ export default function Costos() {
                         {verOperacion && (
                           <td className="num" style={{ textAlign: 'right' }}>
                             {r.operacion.get(id) ? `${dineroUnidad(r.operacion.get(id)!.porUnidad)} ${porUn(r.operacion.get(id)!.unidad)}` : <span className="sec chico">sin lecturas</span>}
+                          </td>
+                        )}
+                        {verOperacion && (
+                          <td className="num" style={{ textAlign: 'right' }}>
+                            {r.porKm.get(id)?.lineas.length ? <b>{`${dineroUnidad(r.porKm.get(id)!.porUnidad)} ${porUn(r.porKm.get(id)!.unidad)}`}</b> : <span className="sec chico">sin datos</span>}
                           </td>
                         )}
                         {verOperacion && (
@@ -169,7 +181,7 @@ export default function Costos() {
                     <td>{fecha(c.fecha)}</td>
                     <td>{e.datos.activos.find((a) => a.id === c.activo_id)?.codigo ?? 'General'}</td>
                     <td>{etiqueta(CUENTAS, c.cuenta)}<div className="sec chico">{etiqueta(TIPOS_COSTO, c.tipo)}</div></td>
-                    <td>{c.descripcion}<div className="sec chico">{[c.proveedor, c.factura && `Fact. ${c.factura}`].filter(Boolean).join(' · ')}</div></td>
+                    <td>{c.descripcion}{esFortuito(c) && <> <Pill tono="ambar">Fortuito{naturalezaDe(c).motivo ? ` · ${naturalezaDe(c).motivo}` : ''}</Pill></>}<div className="sec chico">{[c.proveedor, c.factura && `Fact. ${c.factura}`].filter(Boolean).join(' · ')}</div></td>
                     <td className="num">{dinero(c.monto)}</td>
                     <td>{e.esAdminEmpresa && <button className="chico" onClick={() => confirm('¿Borrar este gasto?') && void e.borrar('costos', c.id)}>Borrar</button>}</td>
                   </tr>

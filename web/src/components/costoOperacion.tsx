@@ -1,11 +1,11 @@
 // Costo de operación por km o por hora de un activo, y proyección de
 // duración de sus neumáticos (regla de tres km / mm hasta 1,5 mm).
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
-import { CUENTAS, etiqueta } from '../lib/catalogos'
+import { COMPONENTES, CUENTAS, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, hoyISO, nombreNeumatico, numero } from '../lib/formato'
 import { nombrePosicion } from '../lib/ejes'
-import { MM_PROYECCION_FIRME, REMANENTE_MM, costoOperacion, perdidaPorPresion, proyeccionNeumatico, type ProyeccionNeumatico, type Rubro, type Unidad } from '../lib/calculos'
+import { MM_PROYECCION_FIRME, REMANENTE_MM, costoKmActivo, costoOperacion, naturalezaDe, perdidaPorPresion, type RubroKm, proyeccionNeumatico, type ProyeccionNeumatico, type Rubro, type Unidad } from '../lib/calculos'
 import type { Activo, Neumatico } from '../lib/tipos'
 import { Metrica, Pill, SoloPago, Vacio } from './ui'
 
@@ -45,7 +45,7 @@ export function TarjetaCostoOperacion({ activo }: { activo: Activo }) {
   return (
     <section className="tarjeta pila">
       <div className="fila-entre">
-        <h2>Costo de operación {activo.medidor === 'horas' ? 'por hora' : 'por km'}</h2>
+        <h2>Gasto real del periodo {activo.medidor === 'horas' ? 'por hora' : 'por km'}</h2>
         <select value={periodo} onChange={(x) => setPeriodo(x.target.value)} style={{ maxWidth: 200 }}>
           {Object.entries(PERIODOS_COSTO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -97,6 +97,7 @@ export function TarjetaCostoOperacion({ activo }: { activo: Activo }) {
               Neumáticos: cada mm gastado y medido en este activo vale costo del neumático ÷ (profundidad de nuevo − {numero(REMANENTE_MM, 1)} mm).
               El desgaste después de la última medición entra cuando se vuelve a medir.
             </li>
+            {c.fortuito > 0 && <li>Además hubo {dinero(c.fortuito)} en gastos fortuitos (choque, daño, robo…): son reales, pero no entran en el costo por km.</li>}
             {c.cargasSinCosto > 0 && <li>{c.cargasSinCosto} {c.cargasSinCosto === 1 ? 'carga de combustible no tiene costo y no suma' : 'cargas de combustible no tienen costo y no suman'}.</li>}
             {c.neumaticosSinCosto > 0 && <li>{c.neumaticosSinCosto} {c.neumaticosSinCosto === 1 ? 'neumático gastó banda pero no tiene costo o profundidad de nuevo: no suma' : 'neumáticos gastaron banda pero no tienen costo o profundidad de nuevo: no suman'}.</li>}
             {c.gastoCuentaNeumaticos > 0 && (
@@ -270,6 +271,114 @@ export function PerdidaPresionActivo({ activo }: { activo: Activo }) {
             {r.sinCosto > 0 && <li>Hay neumáticos sin costo cargado: su desgaste de más no se puede pasar a dinero.</li>}
           </ul>
         </>
+      )}
+    </section>
+  )
+}
+
+const RUBROS_KM: Record<RubroKm, string> = {
+  neumaticos: 'Neumáticos',
+  aceites: 'Aceites (cambios)',
+  rellenos: 'Rellenos y engrase',
+  combustible: 'Combustible',
+  mantenimiento: 'Mantenimiento',
+}
+
+/** Costo por km y cada 1.000 km, para el dueño. */
+export function textoCostoKm(v: number, u: Unidad): string {
+  return u === 'km' ? `${dineroUnidad(v)} por km · ${dinero(v * 1000)} cada 1.000 km` : `${dinero(v)} por hora`
+}
+
+/**
+ * Cuánto le cuesta al dueño cada km (u hora) de este activo: neumáticos y
+ * aceites proyectados (no dependen del mes) y lo demás real.
+ */
+export function TarjetaCostoKm({ activo }: { activo: Activo }) {
+  const e = useEmpresa()
+  const c = useMemo(() => costoKmActivo(activo, e.datos), [activo, e.datos])
+  if (!e.tiene('costo_por_hora')) return null
+  const u = un(c.unidad)
+  const rubros = (Object.keys(RUBROS_KM) as RubroKm[]).filter((r) => c.lineas.some((l) => l.rubro === r))
+  return (
+    <section className="tarjeta pila costo-km">
+      <div>
+        <h2>Cuánto cuesta cada {c.unidad === 'km' ? 'km' : 'hora'} de {activo.codigo}</h2>
+        <span className="sec chico">Neumáticos y aceites proyectados (no dependen de si este mes tocó comprar); combustible y mantenimiento, lo real.</span>
+      </div>
+      {c.lineas.length === 0 ? (
+        <Vacio>Todavía no hay datos para calcularlo: registra lecturas, cambios de aceite con su costo y neumáticos con su costo.</Vacio>
+      ) : (
+        <>
+          <div className="costo-km-total">
+            <b>{c.unidad === 'km' ? dineroUnidad(c.porUnidad) : dinero(c.porUnidad)}</b>
+            <span>por {c.unidad === 'km' ? 'km' : 'hora'}</span>
+            {c.unidad === 'km' && <span className="sec">· {dinero(c.porUnidad * 1000)} cada 1.000 km</span>}
+          </div>
+          <div className="barra-rubros" aria-hidden="true">
+            {rubros.map((r) => {
+              const v = c.lineas.filter((l) => l.rubro === r).reduce((t, l) => t + l.porUnidad, 0)
+              return <span key={r} className={'rubro-' + r} style={{ width: `${(v / c.porUnidad) * 100}%` }} title={RUBROS_KM[r]} />
+            })}
+          </div>
+          <div className="tabla-wrap">
+            <table>
+              <thead>
+                <tr><th>Rubro</th><th>Cómo se calcula</th><th className="num">Por {u}</th><th className="num">%</th></tr>
+              </thead>
+              <tbody>
+                {rubros.map((r) => {
+                  const ls = c.lineas.filter((l) => l.rubro === r)
+                  const v = ls.reduce((t, l) => t + l.porUnidad, 0)
+                  return (
+                    <Fragment key={r}>
+                      <tr style={{ background: 'var(--superficie-2)' }}>
+                        <td><span className={'punto-rubro rubro-' + r} /> <b>{RUBROS_KM[r]}</b></td>
+                        <td className="sec chico">{ls.every((l) => l.tipo === 'proyectado') ? 'Proyectado' : ls.every((l) => l.tipo === 'real') ? 'Real' : 'Proyectado y real'}</td>
+                        <td className="num"><b>{c.unidad === 'km' ? dineroUnidad(v) : dinero(v)}</b></td>
+                        <td className="num">{numero((v / c.porUnidad) * 100, 1)} %</td>
+                      </tr>
+                      {ls.map((l, i) => (
+                        <tr key={i}>
+                          <td className="chico" style={{ paddingLeft: 24 }}>{r === 'aceites' ? etiqueta(COMPONENTES, l.detalle) : l.detalle}</td>
+                          <td className="sec chico">{l.base}{l.estimado && <> <Pill tono="alerta">estimado</Pill></>}</td>
+                          <td className="num chico">{c.unidad === 'km' ? dineroUnidad(l.porUnidad) : dinero(l.porUnidad)}</td>
+                          <td />
+                        </tr>
+                      ))}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          {c.perdidaPresion != null && (
+            <div className="aviso alerta chico">
+              De ese costo, <b>{c.unidad === 'km' ? dineroUnidad(c.perdidaPresion) : dinero(c.perdidaPresion)} por {u}</b> se pierden por rodar con presión fuera de la ideal (últimos 6 meses):
+              neumáticos gastados de más y combustible. Con las presiones al día, cada {c.unidad === 'km' ? '1.000 km' : '100 h'} costaría {dinero(c.perdidaPresion * (c.unidad === 'km' ? 1000 : 100))} menos.
+            </div>
+          )}
+        </>
+      )}
+      {c.fortuitos.length > 0 && (
+        <div className="tarjeta pila" style={{ margin: 0, borderStyle: 'dashed' }}>
+          <b>Gastos fortuitos: {dinero(c.fortuitos.reduce((t, x) => t + x.monto, 0))} en los últimos 12 meses</b>
+          <span className="sec chico">Son reales, pero no vienen del uso: le pasarían igual a un camión nuevo o usado. Por eso no entran en el costo por km.</span>
+          <ul className="chico" style={{ margin: 0, paddingLeft: 18 }}>
+            {c.fortuitos.map((x) => (
+              <li key={x.id}>{fecha(x.fecha)} · {x.descripcion} · <b>{dinero(x.monto)}</b>{naturalezaDe(x).motivo ? <span className="sec"> ({naturalezaDe(x).motivo})</span> : null}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {c.faltan.length > 0 && (
+        <details className="chico">
+          <summary>Falta en el cálculo ({c.faltan.length}): el costo real es mayor</summary>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {c.faltan.map((f, i) => (
+              <li key={i}>{RUBROS_KM[f.rubro]} · {f.rubro === 'aceites' ? etiqueta(COMPONENTES, f.detalle) : f.detalle}: {f.motivo}</li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   )

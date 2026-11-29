@@ -384,3 +384,16 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .alarma-ilogica > b { color: var(--critico); font-size: 1.05rem; letter-spacing: .02em; }
 @keyframes alarma-pulso { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--critico) 25%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .alarma-ilogica { animation: none; } }
+
+/* Costo por km del activo */
+.costo-km-total { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.costo-km-total b { font-size: 2rem; font-family: var(--f-mono); }
+.barra-rubros { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--superficie-2); gap: 2px; }
+.barra-rubros span, .punto-rubro { display: inline-block; }
+.punto-rubro { width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; }
+.rubro-neumaticos { background: #2a6f97; }
+.rubro-aceites { background: #c08a1e; }
+.rubro-rellenos { background: #e0b95a; }
+.rubro-combustible { background: #5b8c51; }
+.rubro-mantenimiento { background: #8a6db0; }
+.costo-km td.num { white-space: nowrap; }

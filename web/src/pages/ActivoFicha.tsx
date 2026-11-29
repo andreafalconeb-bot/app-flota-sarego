@@ -4,13 +4,13 @@ import { useEmpresa } from '../lib/empresa'
 import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS, TIPOS_COSTO, TIPOS_SERVICIO, etiqueta } from '../lib/catalogos'
 import { PLANTILLAS } from '../lib/ejes'
 import { dinero, fecha, fechaHora, hoyISO, numero, textoRestante } from '../lib/formato'
-import { AHORRO_PROMETIDO, DIAS_LECTURA, compararAditivo, estadoLectura, costoPorUso, proximoCambio, totalServicio, tramosConsumo, unidadPrincipal } from '../lib/calculos'
+import { esFortuito, AHORRO_PROMETIDO, DIAS_LECTURA, compararAditivo, estadoLectura, costoPorUso, proximoCambio, totalServicio, tramosConsumo, unidadPrincipal } from '../lib/calculos'
 import type { Activo, Compartimiento } from '../lib/tipos'
 import { FormActivo, FormCarga, FormCompartimiento, FormCosto, FormEstadoInicial, FormLectura, FormServicio } from '../components/formularios'
 import { NeumaticosActivo } from '../components/neumaticos'
 import { AnalisisActivo, UltimoAnalisis } from '../components/analisis'
 import { AvisoLectura, FormInactividad, Semana } from '../components/inactividad'
-import { TarjetaCostoOperacion } from '../components/costoOperacion'
+import { TarjetaCostoKm, TarjetaCostoOperacion } from '../components/costoOperacion'
 import { Campo, ErrorMsg, Metrica, Pill, Selector, SoloPago, Vacio, mensajeError } from '../components/ui'
 
 const PESTANAS = { fluidos: 'Fluidos', analisis: 'Análisis de aceite', combustible: 'Combustible', neumaticos: 'Neumáticos', costos: 'Costos', lecturas: 'Lecturas', datos: 'Datos' }
@@ -382,6 +382,7 @@ function CostosActivo({ activo }: { activo: Activo }) {
   if (e.reportesBloqueados) return <div className="aviso error">Los costos vuelven cuando sincronices este equipo con internet.</div>
   return (
     <div className="pila" style={{ gap: 14 }}>
+      <TarjetaCostoKm activo={activo} />
       <TarjetaCostoOperacion activo={activo} />
       <div className="fila-entre">
         <span className="sec chico">Facturas y gastos de este activo por cuenta. El combustible, los servicios de aceite y el desgaste de los neumáticos se suman solos en el costo de operación.</span>
@@ -400,7 +401,7 @@ function CostosActivo({ activo }: { activo: Activo }) {
                 <tr key={c.id}>
                   <td>{fecha(c.fecha)}</td>
                   <td>{etiqueta(CUENTAS, c.cuenta)}<div className="sec chico">{etiqueta(TIPOS_COSTO, c.tipo)}</div></td>
-                  <td>{c.descripcion}<div className="sec chico">{[c.proveedor, c.factura && `Fact. ${c.factura}`].filter(Boolean).join(' · ')}</div></td>
+                  <td>{c.descripcion}{esFortuito(c) && <> <Pill tono="ambar">Fortuito</Pill></>}<div className="sec chico">{[c.proveedor, c.factura && `Fact. ${c.factura}`].filter(Boolean).join(' · ')}</div></td>
                   <td className="num">{dinero(c.monto)}</td>
                   <td>{e.esAdminEmpresa && <button className="chico" onClick={() => confirm('¿Borrar este gasto?') && void e.borrar('costos', c.id)}>Borrar</button>}</td>
                 </tr>

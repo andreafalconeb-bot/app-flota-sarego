@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -459,6 +459,42 @@ describe('costo por km y proyección de neumáticos', () => {
     d.inspecciones.push({ id: 'i4', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-20T10:00:00Z', km: 123000, horas: null, notas: null })
     d.inspeccionNeumaticos.push({ ...d.inspeccionNeumaticos[1], id: 'm4', inspeccion_id: 'i4', profundidad_min_mm: 10.5 })
     expect(profundidadIlogica(d.neumaticos[0], d)).toBeNull()
+  })
+
+  it('costo por km proyectado del activo', () => {
+    const d = base()
+    d.compartimientos = [comp({ intervalo_km: 10000 })]
+    d.servicios = [
+      serv({ fecha: '2026-06-15', km: 105000, costo_lubricante: 200 }),
+      serv({ fecha: '2026-09-15', km: 112000, costo_lubricante: 250 }), // el real fue de 7.000 km
+    ]
+    d.combustible = [carga('2026-09-01', 115000, 400, { costo_total: 240 })]
+    const c = costoKmActivo(d.activos[0], d, '2026-11-27')
+    const linea = (r: string) => c.lineas.filter((l) => l.rubro === r)
+    expect(linea('neumaticos')[0].porUnidad).toBeCloseTo(450 / 58000, 8) // costo ÷ vida proyectada
+    expect(linea('aceites')[0].porUnidad).toBeCloseTo(250 / 7000, 8) // último cambio ÷ intervalo real
+    expect(linea('combustible')[0].porUnidad).toBeCloseTo(240 / 24000, 8)
+    expect(c.porUnidad).toBeCloseTo(450 / 58000 + 250 / 7000 + 240 / 24000, 8)
+    expect(c.faltan).toEqual([])
+  })
+
+  it('reconoce gastos fortuitos y los deja fuera del costo por km', () => {
+    expect(reconocerNaturaleza('Espejo retrovisor dañado').naturaleza).toBe('fortuito')
+    expect(reconocerNaturaleza('Reparación por choque en la Panamericana').motivo).toBe('choque o accidente')
+    expect(reconocerNaturaleza('Faro delantero roto').naturaleza).toBe('fortuito')
+    expect(reconocerNaturaleza('Latonería y pintura puerta').naturaleza).toBe('fortuito')
+    expect(reconocerNaturaleza('Le robaron la batería').naturaleza).toBe('fortuito')
+    expect(reconocerNaturaleza('Cambio de pastillas de freno').naturaleza).toBe('uso')
+    expect(reconocerNaturaleza('Filtro de aire y aceite').naturaleza).toBe('uso')
+    expect(reconocerNaturaleza('Bombillo de faro quemado').naturaleza).toBe('uso')
+    const d = base()
+    const k = (id: string, descripcion: string, monto: number, naturaleza: Costo['naturaleza'] = null): Costo => ({ id, empresa_id: 'e', activo_id: 'a1', fecha: '2026-10-10', cuenta: 'carroceria', tipo: 'repuesto', descripcion, proveedor: null, factura: null, monto, km: null, horas: null, naturaleza })
+    d.costos = [k('1', 'Pastillas', 100), k('2', 'Espejo retrovisor dañado', 80), k('3', 'Puerta abollada', 500, 'uso')]
+    const op = costoOperacion(d.activos[0], d, '2026-07-01', '2026-11-27')!
+    expect(op.fortuito).toBe(80)
+    expect(op.partes.find((p) => p.rubro === 'mantenimiento')!.monto).toBe(600) // la elección guardada manda
+    const km = costoKmActivo(d.activos[0], d, '2026-11-27')
+    expect(km.fortuitos.map((c) => c.id)).toEqual(['2'])
   })
 
   it('pareja dual', () => {
