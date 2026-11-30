@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -579,6 +579,20 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(coherenciaLectura(p, '2026-11-01', 122000, 'km')).toBeNull() // entre las dos
     expect(coherenciaLectura(p, '2026-11-25', 123000, 'km')).toMatch(/ya marcaba 124\.000 km/)
     expect(coherenciaLectura(p, '2026-11-01', 126000, 'km')).toMatch(/marcaba 124\.000 km, menos/)
+  })
+
+  it('operaciones en los campos numéricos', () => {
+    expect(evaluarExpresion('+350/1.16*.4')).toBeCloseTo(120.6897, 4) // la factura sin IVA × 0,4 kg
+    expect(evaluarExpresion('=350/1,16*0,4')).toBeCloseTo(120.6897, 4)
+    expect(evaluarExpresion('(100+50)*2')).toBe(300)
+    expect(evaluarExpresion('2x3')).toBe(6)
+    expect(evaluarExpresion('-5+10')).toBe(5)
+    expect(evaluarExpresion('10/0')).toBeNull()
+    expect(evaluarExpresion('alert(1)')).toBeNull()
+    expect(evaluarExpresion('3*')).toBeNull()
+    expect(esOperacion('350')).toBe(false)
+    expect(esOperacion('-5')).toBe(false)
+    expect(esOperacion('+350/1.16')).toBe(true)
   })
 
   it('pareja dual', () => {

@@ -1879,3 +1879,67 @@ export function coherenciaLectura(puntos: PuntoUso[], fecha: string, valor: numb
   if (despues) return `No cuadra: el ${fmtF(despues.fecha)} marcaba ${despues.valor.toLocaleString('es-VE')} ${un}, menos que los ${valor.toLocaleString('es-VE')} ${un} que anotas al ${fmtF(f)}. Revisa el tablero o la fecha.`
   return null
 }
+
+// ------------------------------------------------------------
+// Operaciones en los campos numéricos (Andrea, 30/nov/2026)
+// ------------------------------------------------------------
+/** ¿El texto es una operación (y no solo un número)? */
+export function esOperacion(texto: string): boolean {
+  const t = texto.trim().replace(/^[=+]/, '')
+  return /[-+*/x×÷()]/.test(t.replace(/^-/, ''))
+}
+
+/**
+ * Evalúa una operación escrita en un campo, como en una hoja de cálculo:
+ * "+350/1.16*.4" o "=350/1,16*0,4". Admite + - * / (también x, × y ÷),
+ * paréntesis, signo negativo y decimales con punto o coma. No ejecuta
+ * código: es un analizador propio. Devuelve null si no se entiende o si
+ * divide entre cero.
+ */
+export function evaluarExpresion(texto: string): number | null {
+  const s = texto.trim().replace(/^[=+](?=.)/, '').replace(/,/g, '.').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/\s+/g, '')
+  if (!s) return null
+  let i = 0
+  const ver = () => s[i]
+  const numero = (): number | null => {
+    const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i))
+    if (!m) return null
+    i += m[0].length
+    return Number(m[0])
+  }
+  const factor = (): number | null => {
+    if (ver() === '-') { i++; const f = factor(); return f == null ? null : -f }
+    if (ver() === '+') { i++; return factor() }
+    if (ver() === '(') {
+      i++
+      const v = suma()
+      if (v == null || ver() !== ')') return null
+      i++
+      return v
+    }
+    return numero()
+  }
+  const producto = (): number | null => {
+    let v = factor()
+    while (v != null && (ver() === '*' || ver() === '/')) {
+      const op = s[i++]
+      const d = factor()
+      if (d == null) return null
+      if (op === '/' && d === 0) return null
+      v = op === '*' ? v * d : v / d
+    }
+    return v
+  }
+  const suma = (): number | null => {
+    let v = producto()
+    while (v != null && (ver() === '+' || ver() === '-')) {
+      const op = s[i++]
+      const d = producto()
+      if (d == null) return null
+      v = op === '+' ? v + d : v - d
+    }
+    return v
+  }
+  const r = suma()
+  return r != null && i === s.length && isFinite(r) ? r : null
+}

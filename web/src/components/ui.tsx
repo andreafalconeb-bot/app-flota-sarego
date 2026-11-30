@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { esOperacion, evaluarExpresion } from '../lib/calculos'
 
 export function Pill({ tono, children }: { tono?: 'acento' | 'ok' | 'alerta' | 'critico' | 'ambar'; children: ReactNode }) {
   return <span className={'pill' + (tono ? ' ' + tono : '')}>{children}</span>
@@ -103,10 +104,26 @@ export function mensajeError(e: unknown): string {
 }
 
 /** Convierte el texto de un input numérico en número o null. */
+/**
+ * Número de un campo de texto. También acepta operaciones, como en una
+ * hoja de cálculo ("+350/1.16*.4"): se guarda el resultado.
+ */
 export function num(v: string): number | null {
   if (v.trim() === '') return null
-  const n = Number(v.replace(',', '.'))
+  if (esOperacion(v)) return evaluarExpresion(v)
+  const n = Number(v.trim().replace(/^[=+]/, '').replace(',', '.'))
   return isNaN(n) ? null : n
+}
+
+/** Debajo de un campo con una operación: el resultado, o que no se entiende. */
+export function ResultadoCalculo({ texto, prefijo = '' }: { texto: string; prefijo?: string }) {
+  if (!texto.trim() || !esOperacion(texto)) return null
+  const r = evaluarExpresion(texto)
+  return (
+    <span className="chico" style={{ color: r == null ? 'var(--critico)' : 'var(--texto-2)' }} role="status">
+      {r == null ? 'No entiendo la operación' : `= ${prefijo}${new Intl.NumberFormat('es-VE', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(r)}`}
+    </span>
+  )
 }
 
 export function Metrica({ valor, etiqueta, tono }: { valor: ReactNode; etiqueta: string; tono?: 'alerta' | 'critico' }) {
@@ -129,4 +146,22 @@ export function SoloPago({ que }: { que: string }) {
       </span>
     </div>
   )
+}
+
+/**
+ * Al salir de un campo numérico con una operación ("+350/1.16*.4"), el
+ * campo queda con el resultado (Andrea, 30/nov/2026). Vale para todos los
+ * campos con teclado decimal de la app; se instala una vez en main.tsx.
+ */
+export function instalarCalculoAlSalir() {
+  const escribir = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  document.addEventListener('focusout', (e) => {
+    const el = e.target
+    if (!(el instanceof HTMLInputElement) || el.inputMode !== 'decimal' || !esOperacion(el.value)) return
+    const r = evaluarExpresion(el.value)
+    if (r == null) return
+    // Hasta 4 decimales: alcanza para montos y para la tasa BCV
+    escribir.call(el, String(Math.round(r * 10000) / 10000))
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
 }

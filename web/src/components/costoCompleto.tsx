@@ -6,7 +6,7 @@ import { useEmpresa } from '../lib/empresa'
 import { dinero, fecha, hoyISO, numero } from '../lib/formato'
 import { CONCEPTOS_FIJOS, aDolares, calcularFlete, costoKmActivo, fijosDelActivo, tasaConocida, vigente } from '../lib/calculos'
 import type { Activo, CostoFijo, EnBolivares } from '../lib/tipos'
-import { Campo, ErrorMsg, Modal, Pill, Selector, SoloPago, Vacio, mensajeError, num } from './ui'
+import { Campo, ErrorMsg, Modal, Pill, ResultadoCalculo, Selector, SoloPago, Vacio, mensajeError, num } from './ui'
 
 // ------------------------------------------------------------
 // Monto en dólares (con conversión desde Bs a la tasa BCV)
@@ -51,11 +51,17 @@ export function CampoMonto({ etiqueta, fechaFactura, valor, onCambio }: {
         </span>
       </div>
       {!enBs ? (
-        <input inputMode="decimal" aria-label={`${etiqueta} en US$`} placeholder="US$" value={usd} onChange={(e) => { setUsd(e.target.value); enviar(false, e.target.value, bs, tasa) }} />
+        <>
+          <input inputMode="decimal" aria-label={`${etiqueta} en US$`} placeholder="US$ (admite operaciones: 350/1,16*2)" value={usd} onChange={(e) => { setUsd(e.target.value); enviar(false, e.target.value, bs, tasa) }} />
+          <ResultadoCalculo texto={usd} prefijo="US$ " />
+        </>
       ) : (
         <>
           <div className="fila" style={{ flexWrap: 'nowrap' }}>
-            <input inputMode="decimal" aria-label="Monto en Bs" placeholder="Monto en Bs" value={bs} onChange={(e) => { setBs(e.target.value); enviar(true, usd, e.target.value, tasa) }} />
+            <span className="pila" style={{ gap: 2, flex: 1 }}>
+              <input inputMode="decimal" aria-label="Monto en Bs" placeholder="Monto en Bs" value={bs} onChange={(e) => { setBs(e.target.value); enviar(true, usd, e.target.value, tasa) }} />
+              <ResultadoCalculo texto={bs} prefijo="Bs " />
+            </span>
             <input inputMode="decimal" aria-label="Tasa BCV del día de la factura" placeholder="Tasa BCV del día de la factura" value={tasa} onChange={(e) => { setTasa(e.target.value); enviar(true, usd, bs, e.target.value) }} />
           </div>
           <span className="chico sec">
