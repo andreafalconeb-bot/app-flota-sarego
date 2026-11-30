@@ -5,7 +5,7 @@ import { useEmpresa } from '../lib/empresa'
 import { COMPONENTES, CUENTAS, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, hoyISO, nombreNeumatico, numero } from '../lib/formato'
 import { nombrePosicion } from '../lib/ejes'
-import { MM_PROYECCION_FIRME, REMANENTE_MM, costoKmActivo, costoOperacion, naturalezaDe, perdidaPorPresion, type RubroKm, proyeccionNeumatico, type ProyeccionNeumatico, type Rubro, type Unidad } from '../lib/calculos'
+import { MM_PROYECCION_FIRME, REMANENTE_MM, completitud, costoKmActivo, costoOperacion, naturalezaDe, perdidaPorPresion, type RubroKm, proyeccionNeumatico, type ProyeccionNeumatico, type Rubro, type Unidad } from '../lib/calculos'
 import type { Activo, Neumatico } from '../lib/tipos'
 import { Metrica, Pill, SoloPago, Vacio } from './ui'
 
@@ -23,10 +23,11 @@ export function desdePeriodo(periodo: string): string | null {
 export const un = (u: Unidad) => (u === 'km' ? 'km' : 'h')
 export const porUn = (u: Unidad) => (u === 'km' ? 'por km' : 'por hora')
 
-/** Costo por unidad con 3 decimales: los centavos por km importan. */
+/** Costo por unidad: 3 decimales por debajo de US$ 1 (los centavos por km importan), 2 desde ahí. */
 export function dineroUnidad(v: number | null | undefined): string {
   if (v == null) return '—'
-  return `US$ ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v)}`
+  const dec = Math.abs(v) < 1 ? 3 : 2
+  return `US$ ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v)}`
 }
 
 const RUBROS: Record<Rubro, string> = {
@@ -282,6 +283,9 @@ const RUBROS_KM: Record<RubroKm, string> = {
   rellenos: 'Rellenos y engrase',
   combustible: 'Combustible',
   mantenimiento: 'Mantenimiento',
+  fijos: 'Costos fijos (chofer, seguro…)',
+  depreciacion: 'Depreciación',
+  indirectos: 'Indirectos de la empresa',
 }
 
 /** Costo por km y cada 1.000 km, para el dueño. */
@@ -295,8 +299,21 @@ export function textoCostoKm(v: number, u: Unidad): string {
  */
 export function TarjetaCostoKm({ activo }: { activo: Activo }) {
   const e = useEmpresa()
-  const c = useMemo(() => costoKmActivo(activo, e.datos), [activo, e.datos])
-  if (!e.tiene('costo_por_hora')) return null
+  const completo = e.tiene('costo_completo')
+  const c = useMemo(() => costoKmActivo(activo, e.datos, undefined, { completo }), [activo, e.datos, completo])
+  const comp = useMemo(() => completitud(activo, e.datos), [activo, e.datos])
+  if (!e.tiene('costo_por_hora')) {
+    return (
+      <section className="tarjeta pila">
+        <h2>Cuánto cuesta cada km de {activo.codigo}</h2>
+        <span className="sec chico">
+          Neumáticos y aceites proyectados, combustible y mantenimiento reales, costos fijos del chofer y el seguro, depreciación, indirectos de la
+          empresa y el costo por km cargado con el retorno vacío. Todo en dólares.
+        </span>
+        <SoloPago que="El costo por km completo" />
+      </section>
+    )
+  }
   const u = un(c.unidad)
   const rubros = (Object.keys(RUBROS_KM) as RubroKm[]).filter((r) => c.lineas.some((l) => l.rubro === r))
   return (
@@ -314,6 +331,18 @@ export function TarjetaCostoKm({ activo }: { activo: Activo }) {
             <span>por {c.unidad === 'km' ? 'km' : 'hora'}</span>
             {c.unidad === 'km' && <span className="sec">· {dinero(c.porUnidad * 1000)} cada 1.000 km</span>}
           </div>
+          {c.porUnidadCargado != null && (
+            <div className="chico">
+              Por km <b>cargado</b>: <b>{dineroUnidad(c.porUnidadCargado)}</b> ({numero(activo.pct_retorno_vacio, 0)} % de sus km va vacío). Esa es la base para el precio del flete.
+            </div>
+          )}
+          {c.usoMes != null && <span className="sec chico">Trabaja unos {numero(c.usoMes)} {u} al mes. Si trabaja más, los fijos se reparten en más km y el costo por km baja.</span>}
+          <div className="completitud">
+            <span className="chico">Tu costo por {u} está <b>{comp.pct} % completo</b>{comp.pct < 100 ? ': el real es mayor.' : '.'}</span>
+            <div className="barra"><span style={{ width: `${comp.pct}%` }} /></div>
+            {comp.pct < 100 && <span className="sec chico">Falta: {comp.items.filter((i) => !i.listo).map((i) => i.texto.toLowerCase()).join(' · ')}.</span>}
+          </div>
+          {!completo && <SoloPago que="Sumar los costos fijos, la depreciación, los indirectos y el retorno vacío" />}
           <div className="barra-rubros" aria-hidden="true">
             {rubros.map((r) => {
               const v = c.lineas.filter((l) => l.rubro === r).reduce((t, l) => t + l.porUnidad, 0)

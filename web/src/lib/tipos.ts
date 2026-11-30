@@ -86,8 +86,35 @@ export interface Activo extends Base {
   en_inactividad?: boolean
   inactivo_desde?: string | null
   inactividad_motivo?: string | null
+  /** Depreciación (0144): valor de reposición y residual en US$, vida útil en años */
+  valor_reposicion_usd?: number | null
+  valor_residual_usd?: number | null
+  vida_util_anios?: number | null
+  /** % de los km que rueda vacío (retorno), para el costo por km cargado */
+  pct_retorno_vacio?: number | null
   activo: boolean
   notas: string | null
+}
+
+/** Monto en Bs y tasa BCV del día de la factura con que se pasó a US$ (0144) */
+export interface EnBolivares {
+  monto_bs?: number | null
+  tasa_bcv?: number | null
+}
+
+/**
+ * Costo fijo mensual en US$ (0144): de un activo, o indirecto de la
+ * empresa (activo_id null) que se reparte entre los activos por km.
+ * Solo versión paga.
+ */
+export interface CostoFijo extends Base, EnBolivares {
+  activo_id: string | null
+  concepto: 'chofer' | 'seguro' | 'permisos' | 'gps' | 'financiamiento' | 'estacionamiento' | 'administracion' | 'oficina' | 'otro'
+  descripcion: string | null
+  monto_mensual: number
+  desde: string
+  hasta: string | null
+  registrado_por?: string | null
 }
 
 export interface Lectura extends Base {
@@ -119,7 +146,7 @@ export interface Compartimiento extends Base {
 
 export type TipoServicio = 'cambio' | 'relleno' | 'filtro' | 'engrase' | 'muestra'
 
-export interface Servicio extends Base {
+export interface Servicio extends Base, EnBolivares {
   activo_id: string
   compartimiento_id: string | null
   fecha: string
@@ -141,7 +168,7 @@ export interface Servicio extends Base {
   registrado_por?: string | null
 }
 
-export interface Carga extends Base {
+export interface Carga extends Base, EnBolivares {
   activo_id: string
   fecha: string
   litros: number
@@ -157,7 +184,7 @@ export interface Carga extends Base {
   registrado_por?: string | null
 }
 
-export interface Costo extends Base {
+export interface Costo extends Base, EnBolivares {
   activo_id: string | null
   fecha: string
   cuenta: string
@@ -310,6 +337,7 @@ export interface Datos {
   servicios: Servicio[]
   combustible: Carga[]
   costos: Costo[]
+  costosFijos: CostoFijo[]
   facturas: Factura[]
   neumaticos: Neumatico[]
   movimientos: Movimiento[]
@@ -328,6 +356,7 @@ export const TABLAS: Record<Coleccion, string> = {
   servicios: 'flota_servicios',
   combustible: 'flota_combustible',
   costos: 'flota_costos',
+  costosFijos: 'flota_costos_fijos',
   facturas: 'flota_facturas',
   neumaticos: 'flota_neumaticos',
   movimientos: 'flota_neumatico_movimientos',
@@ -338,12 +367,12 @@ export const TABLAS: Record<Coleccion, string> = {
 /** Orden de subida y bajada: primero lo que otras tablas referencian. */
 export const ORDEN_COLECCIONES: Coleccion[] = [
   'sitios', 'activos', 'lecturas', 'compartimientos', 'analisis', 'servicios', 'combustible',
-  'costos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos',
+  'costos', 'costosFijos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos',
 ]
 
 export function datosVacios(): Datos {
   return {
     sitios: [], activos: [], lecturas: [], compartimientos: [], analisis: [], servicios: [], combustible: [],
-    costos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [],
+    costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [],
   }
 }

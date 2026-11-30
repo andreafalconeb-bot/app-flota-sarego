@@ -42,6 +42,16 @@
   son una realidad de la operación, no un accidente: van **por uso**;
   solo es fortuito si los roban o se dañan en un choque, volcamiento o
   incendio (Andrea, 29/nov/2026).
+- **Todo en dólares** (Andrea, 30/nov/2026): ningún costo en Bs. Una
+  factura en Bs se pasa a US$ con la tasa BCV del día de la factura
+  (`CampoMonto`, guarda `monto_bs` y `tasa_bcv`, 0144). Las normas para
+  los analistas están en `NormasBs` (Costos → "Normas: gastos en Bs").
+- **Costo por km completo** (versión paga, `costo_completo`; la gratis lo
+  ve apagado con `Bloqueado` y la base no le deja escribir): costos fijos
+  y depreciación del activo, indirectos de la empresa repartidos por km
+  (`flota_costos_fijos`, `fijosDelActivo`), costo por km cargado con el %
+  de retorno vacío, indicador de completitud (`completitud`) y
+  calculadora de flete (`/flete`, `calcularFlete`). En `src/components/costoCompleto.tsx`.
 - Inspección de neumáticos: la lectura de km u horas es **obligatoria
   antes** de medir. Cada neumático muestra profundidad de nuevo, la
   última y la proyección con la medida que se anota (`evaluarMedida`).

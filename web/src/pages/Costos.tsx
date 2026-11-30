@@ -5,6 +5,7 @@ import { CUENTAS, TIPOS_COSTO, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, hoyISO } from '../lib/formato'
 import { costoKmActivo, costoOperacion, esFortuito, gastoPorCuenta, naturalezaDe, perdidaPorPresion, totalServicio } from '../lib/calculos'
 import { dineroUnidad, porUn } from '../components/costoOperacion'
+import { NormasBs, TarjetaIndirectos } from '../components/costoCompleto'
 import { FormCosto } from '../components/formularios'
 import { Metrica, Pill, Vacio } from '../components/ui'
 
@@ -22,6 +23,7 @@ export default function Costos() {
   const [periodo, setPeriodo] = useState('2')
   const [activoId, setActivoId] = useState('')
   const [nuevo, setNuevo] = useState(false)
+  const [normas, setNormas] = useState(false)
   const base = `/e/${e.empresa!.id}`
   const desde = inicioDeMes(Number(periodo))
   const hasta = hoyISO()
@@ -41,7 +43,7 @@ export default function Costos() {
     combustible.forEach((c) => sumar(c.activo_id, c.costo_total ?? 0))
     // Costo de operación por km u hora de cada activo en el mismo periodo
     const operacion = new Map(e.datos.activos.map((a) => [a.id, costoOperacion(a, e.datos, desde, hasta)]))
-    const porKm = new Map(e.datos.activos.map((a) => [a.id, costoKmActivo(a, e.datos)]))
+    const porKm = new Map(e.datos.activos.map((a) => [a.id, costoKmActivo(a, e.datos, undefined, { completo: e.tiene('costo_completo') })]))
     // Dinero perdido por presión fuera de la ideal (curva TMC)
     const perdidas = perdidaPorPresion(e.datos, desde, hasta)
     const perdida = [...perdidas.values()].filter((p) => !activoId || p.activoId === activoId).reduce((t, p) => ({ total: t.total + p.total, desgaste: t.desgaste + p.desgaste, combustible: t.combustible + p.combustible }), { total: 0, desgaste: 0, combustible: 0 })
@@ -59,9 +61,12 @@ export default function Costos() {
       <div className="titulo-pagina">
         <div>
           <h1>Costos</h1>
-          <div className="sec chico">Por sistema del vehículo (15 cuentas). Incluye facturas, servicios de aceite y combustible.</div>
+          <div className="sec chico">Todo en dólares. Por sistema del vehículo (15 cuentas): facturas, servicios de aceite y combustible.</div>
         </div>
-        {e.puedeEscribir && <button className="primario" onClick={() => setNuevo(true)}>Registrar gasto</button>}
+        <div className="fila">
+          <button onClick={() => setNormas(true)}>Normas: gastos en Bs</button>
+          {e.puedeEscribir && <button className="primario" onClick={() => setNuevo(true)}>Registrar gasto</button>}
+        </div>
       </div>
       <div className="fila">
         <select value={periodo} onChange={(x) => setPeriodo(x.target.value)} style={{ maxWidth: 200 }}>
@@ -191,6 +196,8 @@ export default function Costos() {
           </div>
         )}
       </section>
+      <TarjetaIndirectos />
+      {normas && <NormasBs onCerrar={() => setNormas(false)} />}
       {nuevo && <FormCosto activoId={activoId || undefined} abierto onCerrar={() => setNuevo(false)} />}
     </div>
   )
