@@ -52,6 +52,15 @@
   (`flota_costos_fijos`, `fijosDelActivo`), costo por km cargado con el %
   de retorno vacío, indicador de completitud (`completitud`) y
   calculadora de flete (`/flete`, `calcularFlete`). En `src/components/costoCompleto.tsx`.
+- **IVA** (Andrea, 30/nov/2026): es crédito fiscal; los gastos se anotan
+  **sin IVA**. Si la empresa no lo recupera, el dueño le indica a su
+  equipo sumarlo al costo (lo dicen las normas, `NormasBs`).
+- **Informe mensual** al dueño (`/informe`, `informeMensual`): costo por
+  km del mes y estructural por activo, en qué se fue el dinero, lo
+  perdido por presión, lo fortuito aparte, la comparación con el mes
+  anterior y lo que hay que atender. Se guarda en PDF imprimiendo
+  (estilos `@media print`, A4). La productividad (ingresos por activo)
+  queda para después.
 - Inspección de neumáticos: la lectura de km u horas es **obligatoria
   antes** de medir. Cada neumático muestra profundidad de nuevo, la
   última y la proyección con la medida que se anota (`evaluarMedida`).

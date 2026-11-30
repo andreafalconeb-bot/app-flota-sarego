@@ -557,7 +557,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
         </Campo>
       </div>
       <div className="fila-entre">
-        <b className="chico">Costos ({enBs ? 'Bs de la factura' : 'US$'})</b>
+        <b className="chico">Costos sin IVA ({enBs ? 'Bs de la factura' : 'US$'})</b>
         <span className="fila chico" role="group" aria-label="Moneda de la factura">
           <button type="button" className={'chico' + (!enBs ? ' primario' : '')} onClick={() => setEnBs(false)}>US$</button>
           <button type="button" className={'chico' + (enBs ? ' primario' : '')} onClick={() => { setEnBs(true); if (!tasa && conocida?.fecha === f.fecha) setTasa(String(conocida.tasa)) }}>Factura en Bs</button>
@@ -770,7 +770,7 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
         <Campo etiqueta="Fecha">
           <input type="date" value={f.fecha} max={hoyISO()} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
         </Campo>
-        <CampoMonto etiqueta="Monto" fechaFactura={f.fecha} valor={monto} onCambio={setMonto} />
+        <CampoMonto etiqueta="Monto sin IVA" fechaFactura={f.fecha} valor={monto} onCambio={setMonto} />
         <Campo etiqueta="Proveedor">
           <input value={f.proveedor} onChange={(e) => setF({ ...f, proveedor: e.target.value })} />
         </Campo>
