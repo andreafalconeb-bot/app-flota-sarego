@@ -426,3 +426,13 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
   .informe h2 { break-after: avoid; }
   .tabla-wrap { overflow: visible !important; }
 }
+
+/* Nota de operaciones en los campos de costo (tooltip al pasar el mouse o tocar) */
+.campo, .campo-monto { position: relative; }
+.ayuda-calc { display: inline-block; font-size: .72rem; font-weight: 700; line-height: 1; padding: 2px 5px; border-radius: 6px; border: 1px solid var(--borde); color: var(--acento); background: var(--superficie-2); cursor: help; vertical-align: middle; }
+.ayuda-calc:hover::after, .ayuda-calc:focus::after {
+  /* Se abre dentro del ancho del campo, para no salirse de la ventana */
+  content: attr(data-ayuda); position: absolute; left: 0; right: 0; top: 1.6em; z-index: 50; min-width: 180px;
+  white-space: normal; font-weight: 400; font-size: .8rem; line-height: 1.35; padding: 8px 10px; border-radius: 8px;
+  background: var(--texto); color: var(--superficie); box-shadow: 0 4px 14px rgb(0 0 0 / .2);
+}

@@ -49,12 +49,27 @@ export function Modal({ abierto, titulo, onCerrar, children, pie, ancho }: {
   )
 }
 
-export function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+export function Campo({ etiqueta, children, calc }: { etiqueta: string; children: ReactNode; calc?: boolean }) {
   return (
     <label className="campo">
-      <span>{etiqueta}</span>
+      <span>{etiqueta}{calc && <> <AyudaCalculo /></>}</span>
       {children}
     </label>
+  )
+}
+
+/** Texto de la nota de operaciones en los campos numéricos. */
+export const NOTA_CALCULO = 'Admite operaciones, como en Excel: 350/1,16*0,4 · (100+50)*2 · =120+35. Al salir del campo queda el resultado.'
+
+/**
+ * Ícono junto al título de un campo de costo: al pasar el mouse (o
+ * tocarlo, en tablet) muestra que el campo admite operaciones.
+ */
+export function AyudaCalculo() {
+  return (
+    <span className="ayuda-calc" tabIndex={0} role="note" aria-label={NOTA_CALCULO} data-ayuda={NOTA_CALCULO} onClick={(e) => e.preventDefault()}>
+      ±×÷
+    </span>
   )
 }
 

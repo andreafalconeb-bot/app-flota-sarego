@@ -631,19 +631,19 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
       )}
       {verNormas && <NormasBs onCerrar={() => setVerNormas(false)} />}
       <div className="grid grid-4">
-        <Campo etiqueta={nombreFluido(grasa)}>
+        <Campo etiqueta={nombreFluido(grasa)} calc>
           <input inputMode="decimal" value={f.costo_lubricante} onChange={(e) => setF({ ...f, costo_lubricante: e.target.value })} />
           <ResultadoCalculo texto={f.costo_lubricante} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
-        <Campo etiqueta="Filtros">
+        <Campo etiqueta="Filtros" calc>
           <input inputMode="decimal" value={f.costo_filtros} onChange={(e) => setF({ ...f, costo_filtros: e.target.value })} />
           <ResultadoCalculo texto={f.costo_filtros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
-        <Campo etiqueta="Mano de obra">
+        <Campo etiqueta="Mano de obra" calc>
           <input inputMode="decimal" value={f.costo_mano_obra} onChange={(e) => setF({ ...f, costo_mano_obra: e.target.value })} />
           <ResultadoCalculo texto={f.costo_mano_obra} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
-        <Campo etiqueta="Otros">
+        <Campo etiqueta="Otros" calc>
           <input inputMode="decimal" value={f.costo_otros} onChange={(e) => setF({ ...f, costo_otros: e.target.value })} />
           <ResultadoCalculo texto={f.costo_otros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
@@ -988,7 +988,7 @@ export function FormNeumatico({ neumatico, abierto, onCerrar }: { neumatico?: Ne
           <Campo etiqueta="Presión ideal (psi)">
             <input inputMode="decimal" value={f.presion_ideal_psi} onChange={(e) => setF({ ...f, presion_ideal_psi: e.target.value })} />
           </Campo>
-          <Campo etiqueta={cant > 1 ? 'Costo por neumático (US$)' : 'Costo (US$)'}>
+          <Campo etiqueta={cant > 1 ? 'Costo por neumático (US$)' : 'Costo (US$)'} calc>
             <input inputMode="decimal" value={f.costo} onChange={(e) => setF({ ...f, costo: e.target.value })} />
           </Campo>
           <Campo etiqueta="Fecha de compra">
