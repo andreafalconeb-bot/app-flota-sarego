@@ -15,6 +15,7 @@ import Neumaticos from './pages/Neumaticos'
 import Combustible from './pages/Combustible'
 import { CalculadoraFlete } from './components/costoCompleto'
 import Costos from './pages/Costos'
+import Informe from './pages/Informe'
 import Usuarios from './pages/Usuarios'
 import ConfigEmpresa from './pages/ConfigEmpresa'
 
@@ -89,6 +90,7 @@ export default function App() {
         <Route path="combustible" element={<Combustible />} />
         <Route path="costos" element={<Costos />} />
         <Route path="flete" element={<CalculadoraFlete />} />
+        <Route path="informe" element={<Informe />} />
         <Route path="usuarios" element={<Usuarios />} />
         <Route path="empresa" element={<ConfigEmpresa />} />
       </Route>

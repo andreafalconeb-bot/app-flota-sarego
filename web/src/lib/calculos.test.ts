@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -548,6 +548,29 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(r.costo).toBeCloseTo(550 + (3100 / DIAS_MES) * 2, 6)
     expect(r.precio).toBeCloseTo(r.costo / 0.8, 6)
     expect(r.porKmCargado).toBeCloseTo(r.precio / 500, 6)
+  })
+
+  it('informe mensual', () => {
+    expect(limitesMes('2026-02')).toEqual({ desde: '2026-02-01', hasta: '2026-02-28' })
+    const d = base()
+    d.lecturas = [
+      { id: 'l1', empresa_id: 'e', activo_id: 'a1', fecha: '2026-10-31', km: 121000, horas: null, notas: null },
+      { id: 'l2', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-30', km: 125000, horas: null, notas: null },
+    ]
+    d.combustible = [carga('2026-11-10', 122000, 400, { costo_total: 300 })]
+    d.costos = [
+      { id: 'k1', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-12', cuenta: 'frenos', tipo: 'repuesto', descripcion: 'Pastillas', proveedor: null, factura: null, monto: 100, km: null, horas: null },
+      { id: 'k2', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-15', cuenta: 'carroceria', tipo: 'repuesto', descripcion: 'Espejo retrovisor roto', proveedor: null, factura: null, monto: 80, km: null, horas: null },
+    ]
+    const inf = informeMensual(d, '2026-11', { hoy: '2026-11-30' })
+    const f = inf.filas[0]
+    expect(f.uso).toBe(4000) // 125.000 − 121.000
+    expect(f.rubros.combustible).toBe(300)
+    expect(f.rubros.mantenimiento).toBe(100)
+    expect(f.fortuito).toBe(80) // aparte
+    expect(f.porUnidad).toBeCloseTo(400 / 4000, 8)
+    expect(inf.flota.porKm).toBeCloseTo(0.1, 8)
+    expect(inf.alertas.some((a) => a.texto.includes('fortuitos'))).toBe(true)
   })
 
   it('pareja dual', () => {

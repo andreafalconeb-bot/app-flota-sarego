@@ -82,7 +82,7 @@ export function NormasBs({ onCerrar }: { onCerrar: () => void }) {
           <li><b>Factura en divisas:</b> se anota el monto en US$ tal cual.</li>
           <li><b>Pago mixto</b> (parte en US$ y parte en Bs): se registra la factura completa por su total; la parte en Bs se convierte con la tasa del día de la factura.</li>
           <li><b>Gasto sin factura</b> (propina, viático, peaje en efectivo): la tasa BCV del día en que se pagó, con una nota de qué fue.</li>
-          <li><b>IVA:</b> si la empresa es contribuyente ordinaria y recupera el IVA como crédito fiscal, se anota el monto <b>sin IVA</b> (no es costo). Si no lo recupera, va con IVA: sí es costo.</li>
+          <li><b>IVA: es crédito fiscal.</b> Se anota el monto <b>sin IVA</b>: el IVA se recupera y no es costo. Si la empresa no lo recupera, el dueño le indica a su equipo que lo sume al costo de los gastos, y entonces va con IVA.</li>
           <li><b>IGTF y comisiones bancarias</b> que se pagaron por el gasto: sí son costo; se suman al monto.</li>
           <li><b>Sueldos, seguros y demás fijos en Bs:</b> se convierten con la tasa del día en que se causan (nómina: el día del pago de la quincena o del mes) y se actualizan cuando cambian. No se deja un monto en US$ viejo si el sueldo en Bs subió.</li>
           <li><b>Valor de reposición del vehículo:</b> lo que costaría hoy uno equivalente, en US$, no lo que se pagó cuando se compró.</li>

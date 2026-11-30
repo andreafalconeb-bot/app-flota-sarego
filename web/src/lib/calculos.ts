@@ -1707,3 +1707,159 @@ export function calcularFlete(costoKm: number, fijosMensuales: number, f: Flete)
   const precio = f.margen < 1 ? costo / (1 - f.margen) : costo
   return { rodar, espera, costo, precio, porKmCargado: f.kmIda > 0 ? precio / f.kmIda : null }
 }
+
+// ------------------------------------------------------------
+// Informe mensual al dueño de la flota (Andrea, 30/nov/2026)
+// ------------------------------------------------------------
+export type RubroInforme = 'combustible' | 'aceites' | 'neumaticos' | 'mantenimiento' | 'fijos'
+
+export interface FilaInforme {
+  activo: Activo
+  unidad: Unidad
+  /** Km u horas del mes */
+  uso: number | null
+  rubros: Record<RubroInforme, number>
+  /** Gasto del mes por uso (sin fortuitos), con los fijos si es versión paga */
+  total: number
+  /** Gasto del mes ÷ lo trabajado en el mes */
+  porUnidad: number | null
+  /** Costo por km estructural (neumáticos y aceites proyectados) al cierre del mes */
+  estructural: number | null
+  cargado: number | null
+  completitud: number
+  fortuito: number
+  perdidaPresion: number
+}
+
+export interface AlertaInforme {
+  tono: 'critico' | 'alerta' | 'info'
+  texto: string
+}
+
+export interface InformeMensual {
+  mes: string
+  desde: string
+  hasta: string
+  filas: FilaInforme[]
+  /** Solo los activos por km: la flota en US$ por km */
+  flota: { km: number; total: number; porKm: number | null; rubros: Record<RubroInforme, number>; fortuito: number; perdidaPresion: number }
+  /** El mismo cálculo del mes anterior, para comparar */
+  anterior: { km: number; total: number; porKm: number | null }
+  alertas: AlertaInforme[]
+  completo: boolean
+}
+
+const rubrosVacios = (): Record<RubroInforme, number> => ({ combustible: 0, aceites: 0, neumaticos: 0, mantenimiento: 0, fijos: 0 })
+
+/** Primer y último día del mes 'AAAA-MM'. */
+export function limitesMes(mes: string): { desde: string; hasta: string } {
+  const [a, m] = mes.split('-').map(Number)
+  const fin = new Date(Date.UTC(a, m, 0)).getUTCDate()
+  return { desde: `${mes}-01`, hasta: `${mes}-${String(fin).padStart(2, '0')}` }
+}
+
+function filaDelMes(a: Activo, d: Datos, desde: string, hasta: string, completo: boolean, perdidas: Map<string, PerdidaActivo>): FilaInforme {
+  const u = unidadPrincipal(a.medidor)
+  const en = (f: string) => f.slice(0, 10) >= desde && f.slice(0, 10) <= hasta
+  const rubros = rubrosVacios()
+  rubros.combustible = d.combustible.filter((c) => c.activo_id === a.id && en(c.fecha)).reduce((t, c) => t + (c.costo_total ?? 0), 0)
+  rubros.aceites = d.servicios.filter((s) => s.activo_id === a.id && en(s.fecha)).reduce((t, s) => t + totalServicio(s), 0)
+  const costos = d.costos.filter((c) => c.activo_id === a.id && en(c.fecha))
+  const fortuito = costos.filter(esFortuito).reduce((t, c) => t + c.monto, 0)
+  for (const c of costos.filter((x) => !esFortuito(x))) rubros[c.cuenta === 'neumaticos_rines' ? 'neumaticos' : 'mantenimiento'] += c.monto
+  // Neumáticos: el desgaste medido en el mes, a su costo por mm
+  for (const n of d.neumaticos) {
+    const mm = desgasteEnActivo(historialBanda(n, d), a.id, u, desde, hasta)
+    const porMm = mm > 0 ? costoPorMm(n) : null
+    if (porMm != null) rubros.neumaticos += mm * porMm
+  }
+  if (completo) {
+    const f = fijosDelActivo(a, d, hasta)
+    rubros.fijos = f.fijos.reduce((t, x) => t + x.mensual, 0) + (f.depreciacion?.mensual ?? 0) + (f.indirecto?.mensual ?? 0)
+  }
+  const uso = usoEnPeriodo(lecturasActivo(a, d, u), desde, hasta)?.uso ?? null
+  const total = Object.values(rubros).reduce((t, v) => t + v, 0)
+  const ck = costoKmActivo(a, d, hasta, { completo })
+  return {
+    activo: a,
+    unidad: u,
+    uso,
+    rubros,
+    total,
+    porUnidad: uso ? total / uso : null,
+    estructural: ck.lineas.length ? ck.porUnidad : null,
+    cargado: ck.porUnidadCargado,
+    completitud: completitud(a, d).pct,
+    fortuito,
+    perdidaPresion: perdidas.get(a.id)?.total ?? 0,
+  }
+}
+
+function sumarFlota(filas: FilaInforme[]) {
+  const km = filas.filter((f) => f.unidad === 'km')
+  const rubros = rubrosVacios()
+  for (const f of km) for (const k of Object.keys(rubros) as RubroInforme[]) rubros[k] += f.rubros[k]
+  const usoKm = km.reduce((t, f) => t + (f.uso ?? 0), 0)
+  const total = km.reduce((t, f) => t + f.total, 0)
+  // Por km solo con los activos que tienen km en el mes
+  const conUso = km.filter((f) => f.uso)
+  const totalConUso = conUso.reduce((t, f) => t + f.total, 0)
+  return { km: usoKm, total, porKm: usoKm > 0 ? totalConUso / usoKm : null, rubros }
+}
+
+/**
+ * Informe del mes para el dueño: cuánto gastó cada activo por uso, su
+ * costo por km del mes y el estructural, lo fortuito aparte, lo perdido
+ * por presión, la comparación con el mes anterior y lo que hay que
+ * atender. Todo en US$. La productividad (ingresos) queda para después.
+ */
+export function informeMensual(d: Datos, mes: string, opciones: { completo?: boolean; hoy?: string } = {}): InformeMensual {
+  const completo = !!opciones.completo
+  const hoy = opciones.hoy ?? new Date().toISOString().slice(0, 10)
+  const { desde, hasta: finMes } = limitesMes(mes)
+  const hasta = finMes < hoy ? finMes : hoy
+  const activos = d.activos.filter((a) => a.activo)
+  const perdidas = perdidaPorPresion(d, desde, hasta)
+  const filas = activos.map((a) => filaDelMes(a, d, desde, hasta, completo, perdidas)).sort((x, y) => (y.porUnidad ?? -1) - (x.porUnidad ?? -1))
+  const flota = { ...sumarFlota(filas), fortuito: filas.reduce((t, f) => t + f.fortuito, 0), perdidaPresion: filas.reduce((t, f) => t + f.perdidaPresion, 0) }
+
+  const [a, m] = mes.split('-').map(Number)
+  const mesAnt = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`
+  const lAnt = limitesMes(mesAnt)
+  const perdAnt = perdidaPorPresion(d, lAnt.desde, lAnt.hasta)
+  const anterior = sumarFlota(activos.map((x) => filaDelMes(x, d, lAnt.desde, lAnt.hasta, completo, perdAnt)))
+
+  // Lo que hay que atender
+  const alertas: AlertaInforme[] = []
+  const fmt = (v: number) => `US$ ${v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const nombres: Record<RubroInforme, string> = { combustible: 'el combustible', aceites: 'los aceites', neumaticos: 'los neumáticos', mantenimiento: 'el mantenimiento', fijos: 'los costos fijos' }
+  if (flota.porKm != null && anterior.porKm != null && anterior.porKm > 0) {
+    const v = flota.porKm / anterior.porKm - 1
+    if (Math.abs(v) >= 0.1) alertas.push({ tono: v > 0 ? 'alerta' : 'info', texto: `El costo por km de la flota ${v > 0 ? 'subió' : 'bajó'} ${Math.round(Math.abs(v) * 100)} % frente al mes anterior.` })
+  }
+  for (const f of filas.filter((x) => x.unidad === 'km' && x.porUnidad != null && flota.porKm != null && x.porUnidad > flota.porKm * 1.2)) {
+    const mayor = (Object.keys(f.rubros) as RubroInforme[]).sort((p, q) => f.rubros[q] - f.rubros[p])[0]
+    alertas.push({ tono: 'alerta', texto: `${f.activo.codigo} cuesta ${Math.round((f.porUnidad! / flota.porKm! - 1) * 100)} % más por km que el promedio de la flota; lo que más pesa es ${nombres[mayor]}.` })
+  }
+  if (flota.perdidaPresion > 0) alertas.push({ tono: 'alerta', texto: `Se perdieron ${fmt(flota.perdidaPresion)} por rodar con presión fuera de la ideal (neumáticos gastados de más y combustible).` })
+  if (flota.fortuito > 0) alertas.push({ tono: 'info', texto: `Hubo ${fmt(flota.fortuito)} en gastos fortuitos (choques, daños, robos): son reales, pero no entran en el costo por km.` })
+  for (const ac of activos) {
+    for (const c of d.compartimientos.filter((x) => x.activo_id === ac.id)) {
+      if (proximoCambio(c, ac, d.servicios, new Date(hasta + 'T12:00:00').getTime()).estado === 'vencido') alertas.push({ tono: 'critico', texto: `${ac.codigo}: cambio de aceite vencido (${c.componente.replace(/_/g, ' ')}).` })
+    }
+    const montados = d.neumaticos.filter((n) => n.estado === 'montado' && n.activo_id === ac.id)
+    const remanente = montados.filter((n) => proyeccionNeumatico(n, d, hasta).proyeccion?.llego).length
+    if (remanente) alertas.push({ tono: 'critico', texto: `${ac.codigo}: ${remanente} ${remanente === 1 ? 'neumático llegó' : 'neumáticos llegaron'} a ${REMANENTE_MM.toLocaleString('es-VE')} mm: sustituir o renovar.` })
+    const ilogicos = montados.filter((n) => profundidadIlogica(n, d)).length
+    if (ilogicos) alertas.push({ tono: 'alerta', texto: `${ac.codigo}: ${ilogicos} ${ilogicos === 1 ? 'neumático tiene' : 'neumáticos tienen'} una profundidad ilógica por revisar.` })
+  }
+  for (const x of (d.analisis ?? []).filter((y) => y.semaforo === 'critico' && (y.fecha_resultado ?? '').slice(0, 10) >= desde && (y.fecha_resultado ?? '').slice(0, 10) <= hasta)) {
+    const ac = activos.find((y) => y.id === x.activo_id)
+    alertas.push({ tono: 'critico', texto: `${ac?.codigo ?? 'Un activo'}: análisis de aceite crítico (${x.componente.replace(/_/g, ' ')})${x.recomendacion ? `: ${x.recomendacion}` : ''}.` })
+  }
+  const incompletos = filas.filter((f) => f.completitud < 70).length
+  if (incompletos) alertas.push({ tono: 'info', texto: `${incompletos} ${incompletos === 1 ? 'activo tiene' : 'activos tienen'} el costo por km incompleto (menos del 70 % de los datos): su costo real es mayor.` })
+
+  const orden = { critico: 0, alerta: 1, info: 2 }
+  return { mes, desde, hasta, filas, flota, anterior: { km: anterior.km, total: anterior.total, porKm: anterior.porKm }, alertas: alertas.sort((p, q) => orden[p.tono] - orden[q.tono]), completo }
+}
