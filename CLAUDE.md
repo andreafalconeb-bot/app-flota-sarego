@@ -82,6 +82,11 @@
   de aceite usado" se queda (nombre del laboratorio). La cantidad va en
   la misma columna (`litros`, `capacidad_l`) y la unidad la da el
   compartimiento.
+- **Operaciones en los campos numéricos** (Andrea, 30/nov/2026): todo
+  campo con teclado decimal acepta "+350/1.16*.4" o "=350/1,16*0,4"
+  (`evaluarExpresion`, analizador propio, sin eval). Mientras se escribe
+  se ve el resultado (`ResultadoCalculo`) y al salir del campo queda el
+  número (`instalarCalculoAlSalir`, en main.tsx).
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a

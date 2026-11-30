@@ -11,7 +11,7 @@ import { MedidaYCapacidad, capacidadInicial } from './medidaNeumatico'
 import { SelectorEjes, SelectorTipo } from './dibujos'
 import { SelectorFluido } from './fluidos'
 import type { Activo, Carga, Compartimiento, Costo, Neumatico, Servicio } from '../lib/tipos'
-import { Campo, ErrorMsg, Modal, Selector, mensajeError, num } from './ui'
+import { Campo, ErrorMsg, Modal, ResultadoCalculo, Selector, mensajeError, num } from './ui'
 
 function usaKm(a: Activo | null | undefined) {
   return !a || a.medidor !== 'horas'
@@ -633,15 +633,19 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
       <div className="grid grid-4">
         <Campo etiqueta={nombreFluido(grasa)}>
           <input inputMode="decimal" value={f.costo_lubricante} onChange={(e) => setF({ ...f, costo_lubricante: e.target.value })} />
+          <ResultadoCalculo texto={f.costo_lubricante} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
         <Campo etiqueta="Filtros">
           <input inputMode="decimal" value={f.costo_filtros} onChange={(e) => setF({ ...f, costo_filtros: e.target.value })} />
+          <ResultadoCalculo texto={f.costo_filtros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
         <Campo etiqueta="Mano de obra">
           <input inputMode="decimal" value={f.costo_mano_obra} onChange={(e) => setF({ ...f, costo_mano_obra: e.target.value })} />
+          <ResultadoCalculo texto={f.costo_mano_obra} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
         <Campo etiqueta="Otros">
           <input inputMode="decimal" value={f.costo_otros} onChange={(e) => setF({ ...f, costo_otros: e.target.value })} />
+          <ResultadoCalculo texto={f.costo_otros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
       </div>
       <Campo etiqueta="Notas">
