@@ -23,10 +23,16 @@ export function desdePeriodo(periodo: string): string | null {
 export const un = (u: Unidad) => (u === 'km' ? 'km' : 'h')
 export const porUn = (u: Unidad) => (u === 'km' ? 'por km' : 'por hora')
 
-/** Costo por unidad: 3 decimales por debajo de US$ 1 (los centavos por km importan), 2 desde ahí. */
+/**
+ * Costo por unidad con los decimales que hacen falta para que las líneas
+ * sumen a la vista (Andrea, 30/nov/2026: 6 × 0,002 no daba el 0,011 del
+ * total): 4 decimales por debajo de US$ 0,10 por km, 3 por debajo de
+ * US$ 1 y 2 desde ahí.
+ */
 export function dineroUnidad(v: number | null | undefined): string {
   if (v == null) return '—'
-  const dec = Math.abs(v) < 1 ? 3 : 2
+  const a = Math.abs(v)
+  const dec = a < 0.1 ? 4 : a < 1 ? 3 : 2
   return `US$ ${new Intl.NumberFormat('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v)}`
 }
 
@@ -380,6 +386,7 @@ export function TarjetaCostoKm({ activo }: { activo: Activo }) {
               </tbody>
             </table>
           </div>
+          <span className="sec chico">Cada línea va redondeada; los subtotales y el total se calculan sin redondear, así que la suma a la vista puede diferir en el último decimal.</span>
           {c.perdidaPresion != null && (
             <div className="aviso alerta chico">
               De ese costo, <b>{c.unidad === 'km' ? dineroUnidad(c.perdidaPresion) : dinero(c.perdidaPresion)} por {u}</b> se pierden por rodar con presión fuera de la ideal (últimos 6 meses):
