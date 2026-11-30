@@ -326,7 +326,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
             <Campo etiqueta="Índice de carga"><input value={l.indice} onChange={(e) => cambiar(l.clave, { indice: e.target.value })} placeholder="Ej.: 152/148" /></Campo>
             <Campo etiqueta="DOT"><input value={l.dot} onChange={(e) => cambiar(l.clave, { dot: e.target.value })} placeholder="Ej.: 3524" /></Campo>
             <Campo etiqueta="Cantidad"><input inputMode="numeric" value={l.cantidad} onChange={(e) => cambiar(l.clave, { cantidad: e.target.value.replace(/\D/g, '') })} /></Campo>
-            <Campo etiqueta="Precio por neumático (US$)"><input inputMode="decimal" value={l.costo} onChange={(e) => cambiar(l.clave, { costo: e.target.value })} /></Campo>
+            <Campo etiqueta="Precio por neumático (US$)" calc><input inputMode="decimal" value={l.costo} onChange={(e) => cambiar(l.clave, { costo: e.target.value })} /></Campo>
             <Campo etiqueta="Presión máx. costado (psi)"><input inputMode="numeric" value={l.pmax} onChange={(e) => cambiar(l.clave, { pmax: e.target.value })} /></Campo>
             <Campo etiqueta="Profundidad nueva (mm)"><input inputMode="decimal" value={l.profundidad} onChange={(e) => cambiar(l.clave, { profundidad: e.target.value })} /></Campo>
             <Campo etiqueta="Presión ideal (psi)"><input inputMode="decimal" value={l.presion} onChange={(e) => cambiar(l.clave, { presion: e.target.value })} /></Campo>

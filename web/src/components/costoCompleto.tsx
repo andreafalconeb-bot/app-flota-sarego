@@ -6,7 +6,7 @@ import { useEmpresa } from '../lib/empresa'
 import { dinero, fecha, hoyISO, numero } from '../lib/formato'
 import { CONCEPTOS_FIJOS, aDolares, calcularFlete, costoKmActivo, fijosDelActivo, tasaConocida, vigente } from '../lib/calculos'
 import type { Activo, CostoFijo, EnBolivares } from '../lib/tipos'
-import { Campo, ErrorMsg, Modal, Pill, ResultadoCalculo, Selector, SoloPago, Vacio, mensajeError, num } from './ui'
+import { AyudaCalculo, Campo, ErrorMsg, Modal, Pill, ResultadoCalculo, Selector, SoloPago, Vacio, mensajeError, num } from './ui'
 
 // ------------------------------------------------------------
 // Monto en dólares (con conversión desde Bs a la tasa BCV)
@@ -42,9 +42,9 @@ export function CampoMonto({ etiqueta, fechaFactura, valor, onCambio }: {
     }
   }
   return (
-    <div className="pila" style={{ gap: 4 }}>
+    <div className="pila campo-monto" style={{ gap: 4 }}>
       <div className="fila-entre">
-        <span className="chico">{etiqueta}</span>
+        <span className="chico">{etiqueta} <AyudaCalculo /></span>
         <span className="fila chico" role="group" aria-label="Moneda de la factura">
           <button type="button" className={'chico' + (!enBs ? ' primario' : '')} onClick={() => { setEnBs(false); enviar(false, usd, bs, tasa) }}>US$</button>
           <button type="button" className={'chico' + (enBs ? ' primario' : '')} onClick={() => { setEnBs(true); enviar(true, usd, bs, tasa) }}>Factura en Bs</button>
@@ -156,8 +156,8 @@ export function TarjetaCostosFijos({ activo }: { activo: Activo }) {
       </div>
       <Bloqueado que="Los costos fijos, la depreciación y el retorno vacío">
         <div className="grid grid-4">
-          <Campo etiqueta="Valor de reposición (US$)"><input inputMode="decimal" value={rep} disabled={!puede} onChange={(x) => setRep(x.target.value)} placeholder="Lo que costaría hoy" /></Campo>
-          <Campo etiqueta="Valor residual (US$)"><input inputMode="decimal" value={res} disabled={!puede} onChange={(x) => setRes(x.target.value)} placeholder="Al final de su vida útil" /></Campo>
+          <Campo etiqueta="Valor de reposición (US$)" calc><input inputMode="decimal" value={rep} disabled={!puede} onChange={(x) => setRep(x.target.value)} placeholder="Lo que costaría hoy" /></Campo>
+          <Campo etiqueta="Valor residual (US$)" calc><input inputMode="decimal" value={res} disabled={!puede} onChange={(x) => setRes(x.target.value)} placeholder="Al final de su vida útil" /></Campo>
           <Campo etiqueta="Vida útil (años)"><input inputMode="decimal" value={vida} disabled={!puede} onChange={(x) => setVida(x.target.value)} /></Campo>
           <Campo etiqueta="Retorno vacío (% de los km)"><input inputMode="decimal" value={vacio} disabled={!puede} onChange={(x) => setVacio(x.target.value)} placeholder="Ej.: 40" /></Campo>
         </div>
@@ -323,8 +323,8 @@ export function CalculadoraFlete() {
               <Campo etiqueta="Km de ida (cargado)"><input inputMode="decimal" value={f.kmIda} onChange={(x) => set('kmIda', x.target.value)} /></Campo>
               <Campo etiqueta="Regreso"><Selector valor={f.regreso} onCambio={(v) => set('regreso', v)} opciones={{ vacio: 'Vacío', cargado: 'Cargado (otro flete)' }} /></Campo>
               {f.regreso === 'vacio' && <Campo etiqueta="Km de regreso vacío"><input inputMode="decimal" value={f.kmRegreso} placeholder={f.kmIda || 'igual a la ida'} onChange={(x) => set('kmRegreso', x.target.value)} /></Campo>}
-              <Campo etiqueta="Peajes (US$)"><input inputMode="decimal" value={f.peajes} onChange={(x) => set('peajes', x.target.value)} /></Campo>
-              <Campo etiqueta="Viáticos del viaje (US$)"><input inputMode="decimal" value={f.viaticos} onChange={(x) => set('viaticos', x.target.value)} /></Campo>
+              <Campo etiqueta="Peajes (US$)" calc><input inputMode="decimal" value={f.peajes} onChange={(x) => set('peajes', x.target.value)} /></Campo>
+              <Campo etiqueta="Viáticos del viaje (US$)" calc><input inputMode="decimal" value={f.viaticos} onChange={(x) => set('viaticos', x.target.value)} /></Campo>
               <Campo etiqueta="Días de espera (carga, descarga)"><input inputMode="decimal" value={f.diasEspera} onChange={(x) => set('diasEspera', x.target.value)} /></Campo>
               <Campo etiqueta="Margen (%)"><input inputMode="decimal" value={f.margen} onChange={(x) => set('margen', x.target.value)} /></Campo>
             </div>
