@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -571,6 +571,14 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(f.porUnidad).toBeCloseTo(400 / 4000, 8)
     expect(inf.flota.porKm).toBeCloseTo(0.1, 8)
     expect(inf.alertas.some((a) => a.texto.includes('fortuitos'))).toBe(true)
+  })
+
+  it('una lectura nueva tiene que cuadrar con las anteriores y las posteriores', () => {
+    const p = [{ fecha: '2026-10-01', valor: 120000 }, { fecha: '2026-11-20', valor: 124000 }]
+    expect(coherenciaLectura(p, '2026-11-25', 125000, 'km')).toBeNull()
+    expect(coherenciaLectura(p, '2026-11-01', 122000, 'km')).toBeNull() // entre las dos
+    expect(coherenciaLectura(p, '2026-11-25', 123000, 'km')).toMatch(/ya marcaba 124\.000 km/)
+    expect(coherenciaLectura(p, '2026-11-01', 126000, 'km')).toMatch(/marcaba 124\.000 km, menos/)
   })
 
   it('pareja dual', () => {

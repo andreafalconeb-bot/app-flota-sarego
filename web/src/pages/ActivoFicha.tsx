@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
-import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS, TIPOS_COSTO, TIPOS_SERVICIO, etiqueta } from '../lib/catalogos'
+import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS, TIPOS_COSTO, esGrasa, etiqueta, tiposServicio, unidadFluido } from '../lib/catalogos'
 import { PLANTILLAS } from '../lib/ejes'
 import { dinero, fecha, fechaHora, hoyISO, numero, textoRestante } from '../lib/formato'
 import { esFortuito, AHORRO_PROMETIDO, DIAS_LECTURA, compararAditivo, estadoLectura, costoPorUso, proximoCambio, totalServicio, tramosConsumo, unidadPrincipal } from '../lib/calculos'
@@ -112,7 +112,7 @@ function Fluidos({ activo }: { activo: Activo }) {
         <div>
           {verCostos && total && (
             <span>
-              Costo real de fluidos: <b>{dinero(total.porUnidad)} por {unidadTxt(total.unidad)}</b>{' '}
+              Costo real de lubricantes y grasa: <b>{dinero(total.porUnidad)} por {unidadTxt(total.unidad)}</b>{' '}
               <span className="sec chico">({dinero(total.total)} en {numero(total.uso)} {unidadTxt(total.unidad)})</span>
             </span>
           )}
@@ -126,7 +126,7 @@ function Fluidos({ activo }: { activo: Activo }) {
       </div>
       {!e.tiene('costo_por_hora') && <SoloPago que="El costo real por hora o por km" />}
       {comps.length === 0 ? (
-        <Vacio>Agrega los compartimientos de aceite de este activo (motor, transmisión, hidráulico…).</Vacio>
+        <Vacio>Agrega los compartimientos de lubricante y grasa de este activo (motor, transmisión, hidráulico, engrase…).</Vacio>
       ) : (
         <div className="grid grid-2">
           {comps.map((c) => {
@@ -150,7 +150,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                   <span className="sec chico">En uso</span>
                   <b>{c.producto ?? 'Sin indicar'}</b>
                   {c.producto && (c.producto_codigo ? <Pill tono="ok">SAREGO</Pill> : <Pill>Otro proveedor</Pill>)}
-                  {c.capacidad_l ? <span className="sec chico">· {numero(c.capacidad_l, 1)} L</span> : null}
+                  {c.capacidad_l ? <span className="sec chico">· {numero(c.capacidad_l, 1)} {unidadFluido(esGrasa(c.componente))}</span> : null}
                 </div>
                 <span className="chico">
                   Cambia cada {p.intervalo ? `${numero(p.intervalo)} ${unidadTxt(u)}` : '—'}
@@ -175,7 +175,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                 {p.ultimo && e.puedeEscribir && (!c.producto || !p.intervalo) && (
                   <div className="aviso chico pila" style={{ gap: 6 }}>
                     <span>
-                      Falta {[!c.producto && 'el fluido que tiene en uso', !p.intervalo && 'cada cuánto se cambia'].filter(Boolean).join(' y ')}
+                      Falta {[!c.producto && 'el lubricante o grasa que tiene en uso', !p.intervalo && 'cada cuánto se cambia'].filter(Boolean).join(' y ')}
                       {!p.intervalo ? ' para calcular el próximo cambio.' : '.'}
                     </span>
                     <button className="chico primario" style={{ alignSelf: 'flex-start' }} onClick={() => setEditar(c)}>Completar</button>
@@ -221,7 +221,7 @@ function Fluidos({ activo }: { activo: Activo }) {
           <div className="tabla-wrap">
             <table>
               <thead>
-                <tr><th>Fecha</th><th>Qué</th><th>Lectura</th><th>Aceite</th>{!e.reportesBloqueados && <th>Costo</th>}<th /></tr>
+                <tr><th>Fecha</th><th>Qué</th><th>Lectura</th><th>Lubricante o grasa</th>{!e.reportesBloqueados && <th>Costo</th>}<th /></tr>
               </thead>
               <tbody>
                 {servicios.map((s) => {
@@ -230,12 +230,12 @@ function Fluidos({ activo }: { activo: Activo }) {
                     <tr key={s.id}>
                       <td>{fecha(s.fecha)}</td>
                       <td>
-                        {etiqueta(TIPOS_SERVICIO, s.tipo)}
+                        {etiqueta(tiposServicio(esGrasa(c?.componente, s.tipo)), s.tipo)}
                         <div className="sec chico">{c ? etiqueta(COMPONENTES, c.componente) : 'General'}</div>
                       </td>
                       <td className="num chico">{s.km != null && `${numero(s.km)} km`} {s.horas != null && `${numero(s.horas)} h`}</td>
                       <td className="chico">
-                        {s.producto ?? '—'}{s.litros ? ` · ${numero(s.litros, 1)} L` : ''}
+                        {s.producto ?? '—'}{s.litros ? ` · ${numero(s.litros, 1)} ${unidadFluido(esGrasa(c?.componente, s.tipo))}` : ''}
                         {s.filtros && <div className="sec">Filtros: {s.filtros}</div>}
                       </td>
                       {!e.reportesBloqueados && <td className="num">{dinero(totalServicio(s))}</td>}
@@ -387,7 +387,7 @@ function CostosActivo({ activo }: { activo: Activo }) {
       <TarjetaCostosFijos activo={activo} />
       <TarjetaCostoOperacion activo={activo} />
       <div className="fila-entre">
-        <span className="sec chico">Facturas y gastos de este activo por cuenta. El combustible, los servicios de aceite y el desgaste de los neumáticos se suman solos en el costo de operación.</span>
+        <span className="sec chico">Facturas y gastos de este activo por cuenta. El combustible, los lubricantes y grasa y el desgaste de los neumáticos se suman solos en el costo de operación.</span>
         {e.puedeEscribir && <button className="primario" onClick={() => setNuevo(true)}>Registrar gasto</button>}
       </div>
       {costos.length === 0 ? (

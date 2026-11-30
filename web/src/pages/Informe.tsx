@@ -10,7 +10,7 @@ import { Bloqueado } from '../components/costoCompleto'
 
 const RUBROS: Record<RubroInforme, string> = {
   combustible: 'Combustible',
-  aceites: 'Aceites, filtros y engrase',
+  aceites: 'Lubricantes, grasa y filtros',
   neumaticos: 'Neumáticos (desgaste y reparaciones)',
   mantenimiento: 'Mantenimiento por uso',
   fijos: 'Fijos, depreciación e indirectos',
@@ -109,10 +109,10 @@ export default function Informe() {
           <section className="sec chico pila" style={{ gap: 4 }}>
             <b>Cómo se calcula</b>
             <span>
-              <b>Gasto del mes por uso</b>: combustible, aceites, desgaste medido de neumáticos y sus reparaciones, mantenimiento por uso
+              <b>Gasto del mes por uso</b>: combustible, lubricantes y grasa, desgaste medido de neumáticos y sus reparaciones, mantenimiento por uso
               {inf.completo ? ', costos fijos, depreciación e indirectos de la empresa' : ''}, en US$. Los gastos fortuitos (choques, robos) van aparte.
-              <b> Costo por km del mes</b> = gasto del mes ÷ km recorridos en el mes: sube los meses en que tocó cambiar aceite o comprar.
-              <b> Costo por km estructural</b>: neumáticos (costo ÷ vida proyectada) y aceites (cambio ÷ intervalo) repartidos en el tiempo; es la base
+              <b> Costo por km del mes</b> = gasto del mes ÷ km recorridos en el mes: sube los meses en que tocó cambiar lubricante o comprar.
+              <b> Costo por km estructural</b>: neumáticos (costo ÷ vida proyectada) y lubricantes (cambio ÷ intervalo) repartidos en el tiempo; es la base
               para el precio del flete. <b>Completo</b>: cuánto de los datos necesarios está cargado.
             </span>
             <span>Facturas en Bs pasadas a US$ con la tasa BCV del día de la factura. Montos sin IVA (crédito fiscal), salvo que la empresa no lo recupere.</span>

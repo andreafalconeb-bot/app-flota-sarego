@@ -32,7 +32,7 @@ export function dineroUnidad(v: number | null | undefined): string {
 
 const RUBROS: Record<Rubro, string> = {
   combustible: 'Combustible',
-  fluidos: 'Aceites, filtros y engrase',
+  fluidos: 'Lubricantes, grasa y filtros',
   neumaticos: 'Neumáticos (desgaste medido)',
   mantenimiento: 'Mantenimiento',
 }
@@ -279,7 +279,7 @@ export function PerdidaPresionActivo({ activo }: { activo: Activo }) {
 
 const RUBROS_KM: Record<RubroKm, string> = {
   neumaticos: 'Neumáticos',
-  aceites: 'Aceites (cambios)',
+  aceites: 'Lubricantes y grasa (cambios)',
   rellenos: 'Rellenos y engrase',
   combustible: 'Combustible',
   mantenimiento: 'Mantenimiento',
@@ -307,7 +307,7 @@ export function TarjetaCostoKm({ activo }: { activo: Activo }) {
       <section className="tarjeta pila">
         <h2>Cuánto cuesta cada km de {activo.codigo}</h2>
         <span className="sec chico">
-          Neumáticos y aceites proyectados, combustible y mantenimiento reales, costos fijos del chofer y el seguro, depreciación, indirectos de la
+          Neumáticos, lubricantes y grasa proyectados, combustible y mantenimiento reales, costos fijos del chofer y el seguro, depreciación, indirectos de la
           empresa y el costo por km cargado con el retorno vacío. Todo en dólares.
         </span>
         <SoloPago que="El costo por km completo" />
@@ -320,10 +320,10 @@ export function TarjetaCostoKm({ activo }: { activo: Activo }) {
     <section className="tarjeta pila costo-km">
       <div>
         <h2>Cuánto cuesta cada {c.unidad === 'km' ? 'km' : 'hora'} de {activo.codigo}</h2>
-        <span className="sec chico">Neumáticos y aceites proyectados (no dependen de si este mes tocó comprar); combustible y mantenimiento, lo real.</span>
+        <span className="sec chico">Neumáticos, lubricantes y grasa proyectados (no dependen de si este mes tocó comprar); combustible y mantenimiento, lo real.</span>
       </div>
       {c.lineas.length === 0 ? (
-        <Vacio>Todavía no hay datos para calcularlo: registra lecturas, cambios de aceite con su costo y neumáticos con su costo.</Vacio>
+        <Vacio>Todavía no hay datos para calcularlo: registra lecturas, cambios de lubricante con su costo y neumáticos con su costo.</Vacio>
       ) : (
         <>
           <div className="costo-km-total">

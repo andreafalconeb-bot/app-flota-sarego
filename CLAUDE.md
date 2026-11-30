@@ -69,6 +69,19 @@
   **sube** respecto a la anterior (ilógico), se pide revisar en el
   momento y marcar lo encontrado antes de guardar. Se aconseja hacerla
   con tablet, frente al vehículo.
+- **Lecturas desde los registros** (Andrea, 30/nov/2026): un servicio de
+  lubricante o grasa pide km u horas (obligatorio, arranca vacío) y,
+  como las cargas y los gastos, guarda esa lectura en `flota_lecturas`
+  con su fecha; si es la más reciente actualiza el activo y avisa
+  "ACTUALIZADO KM a la fecha actual en REGISTRO LECTURA". Si no cuadra
+  con las lecturas de antes y después, no deja guardar
+  (`coherenciaLectura`).
+- **Lubricante o Grasa** (Andrea, 30/nov/2026): una sola palabra.
+  Lubricante en Lt; Grasa en Kg (compartimiento o servicio de engrase,
+  `esGrasa`). Se dice "cambio de lubricante", no "de aceite"; "análisis
+  de aceite usado" se queda (nombre del laboratorio). La cantidad va en
+  la misma columna (`litros`, `capacidad_l`) y la unidad la da el
+  compartimiento.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a

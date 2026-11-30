@@ -76,7 +76,7 @@ export default function Activos() {
         <div className="tarjeta tabla-wrap" style={{ padding: 0 }}>
           <table>
             <thead>
-              <tr><th>Unidad</th><th>Tipo</th><th>Marca y modelo</th><th>Lectura</th><th>Aceite</th>{e.tiene('costo_por_hora') && !e.reportesBloqueados && <th className="num">Costo por km u hora</th>}</tr>
+              <tr><th>Unidad</th><th>Tipo</th><th>Marca y modelo</th><th>Lectura</th><th>Lubricante</th>{e.tiene('costo_por_hora') && !e.reportesBloqueados && <th className="num">Costo por km u hora</th>}</tr>
             </thead>
             <tbody>
               {filas.map(({ a, peor, cuales, costo }) => (

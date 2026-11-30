@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useSesion } from '../lib/sesion'
 import { useEmpresa } from '../lib/empresa'
@@ -13,6 +13,12 @@ export default function Layout() {
   const e = useEmpresa()
   const [msg, setMsg] = useState<string | null>(null)
   const base = `/e/${e.empresa?.id ?? ''}`
+  // Avisos de los formularios (p. ej. "ACTUALIZADO KM … en REGISTRO LECTURA")
+  useEffect(() => {
+    const oir = (x: Event) => setMsg((x as CustomEvent<string>).detail)
+    window.addEventListener('flota-aviso', oir)
+    return () => window.removeEventListener('flota-aviso', oir)
+  }, [])
   const varias = yo?.esSarego || (yo?.membresias.length ?? 0) > 1
 
   const sincronizar = async () => {

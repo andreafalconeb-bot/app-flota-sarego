@@ -1863,3 +1863,19 @@ export function informeMensual(d: Datos, mes: string, opciones: { completo?: boo
   const orden = { critico: 0, alerta: 1, info: 2 }
   return { mes, desde, hasta, filas, flota, anterior: { km: anterior.km, total: anterior.total, porKm: anterior.porKm }, alertas: alertas.sort((p, q) => orden[p.tono] - orden[q.tono]), completo }
 }
+
+/**
+ * Una lectura nueva (km u horas en una fecha) tiene que cuadrar con las
+ * que ya están: no puede ser menor que una anterior ni mayor que una
+ * posterior. Devuelve el problema en palabras, o null.
+ */
+export function coherenciaLectura(puntos: PuntoUso[], fecha: string, valor: number, unidad: Unidad): string | null {
+  const f = fecha.slice(0, 10)
+  const un = unidad === 'km' ? 'km' : 'h'
+  const fmtF = (x: string) => x.split('-').reverse().join('/')
+  const antes = puntos.filter((p) => p.fecha <= f && p.valor > valor).sort((a, b) => b.valor - a.valor)[0]
+  if (antes) return `No cuadra: el ${fmtF(antes.fecha)} ya marcaba ${antes.valor.toLocaleString('es-VE')} ${un} y aquí anotas ${valor.toLocaleString('es-VE')} ${un} al ${fmtF(f)}. Revisa el tablero o la fecha.`
+  const despues = puntos.filter((p) => p.fecha > f && p.valor < valor).sort((a, b) => a.valor - b.valor)[0]
+  if (despues) return `No cuadra: el ${fmtF(despues.fecha)} marcaba ${despues.valor.toLocaleString('es-VE')} ${un}, menos que los ${valor.toLocaleString('es-VE')} ${un} que anotas al ${fmtF(f)}. Revisa el tablero o la fecha.`
+  return null
+}
