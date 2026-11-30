@@ -325,7 +325,7 @@ export function CalculadoraFlete() {
           </section>
           <section className="tarjeta pila">
             {!costo || costo.porUnidad <= 0 ? (
-              <Vacio>Este camión todavía no tiene costo por km. Carga sus lecturas, combustible, aceites, neumáticos y costos fijos.</Vacio>
+              <Vacio>Este camión todavía no tiene costo por km. Carga sus lecturas, combustible, lubricantes, neumáticos y costos fijos.</Vacio>
             ) : !r ? (
               <Vacio>Anota los km de ida.</Vacio>
             ) : (

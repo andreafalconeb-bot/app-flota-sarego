@@ -61,7 +61,7 @@ export default function Costos() {
       <div className="titulo-pagina">
         <div>
           <h1>Costos</h1>
-          <div className="sec chico">Todo en dólares. Por sistema del vehículo (15 cuentas): facturas, servicios de aceite y combustible.</div>
+          <div className="sec chico">Todo en dólares. Por sistema del vehículo (15 cuentas): facturas, lubricantes, grasa y combustible.</div>
         </div>
         <div className="fila">
           <button onClick={() => setNormas(true)}>Normas: gastos en Bs</button>
@@ -81,7 +81,7 @@ export default function Costos() {
       <div className="grid grid-4">
         <Metrica valor={dinero(r.totalMantenimiento + r.totalCombustible)} etiqueta="Total" />
         <Metrica valor={dinero(r.totalMantenimiento)} etiqueta="Mantenimiento" />
-        <Metrica valor={dinero(r.fluidos)} etiqueta="De eso, servicios de aceite" />
+        <Metrica valor={dinero(r.fluidos)} etiqueta="De eso, lubricantes y grasa" />
         <Metrica valor={dinero(r.totalCombustible)} etiqueta="Combustible" />
       </div>
       {r.fortuito > 0 && (

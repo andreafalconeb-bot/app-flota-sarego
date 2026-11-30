@@ -108,7 +108,7 @@ export default function Resumen() {
         <Metrica valor={activos.length} etiqueta="Activos" />
         {alarmas && (
           <>
-            <Metrica valor={vencidos} etiqueta="Cambios de aceite vencidos" tono={vencidos ? 'critico' : undefined} />
+            <Metrica valor={vencidos} etiqueta="Cambios de lubricante vencidos" tono={vencidos ? 'critico' : undefined} />
             <Metrica valor={servicios.length - vencidos} etiqueta="Cambios próximos" tono={servicios.length - vencidos ? 'alerta' : undefined} />
             <Metrica valor={llantas.length} etiqueta="Neumáticos con alerta" tono={llantas.some((l) => l.critico) ? 'critico' : llantas.length ? 'alerta' : undefined} />
           </>
@@ -150,12 +150,12 @@ export default function Resumen() {
       )}
 
       {!alarmas && activos.length > 0 && (
-        <SoloPago que="El aviso automático de cambios de aceite vencidos o próximos y de neumáticos con alerta" />
+        <SoloPago que="El aviso automático de cambios de lubricante vencidos o próximos y de neumáticos con alerta" />
       )}
 
       {alarmas && <div className="grid grid-2">
         <section className="tarjeta pila">
-          <h2>Cambios de aceite</h2>
+          <h2>Cambios de lubricante</h2>
           {servicios.length === 0 ? (
             <Vacio>Nada vencido ni próximo. {datos.compartimientos.some((c) => c.intervalo_km || c.intervalo_horas || c.intervalo_dias) ? '' : 'Carga los intervalos de cada compartimiento para recibir avisos.'}</Vacio>
           ) : (

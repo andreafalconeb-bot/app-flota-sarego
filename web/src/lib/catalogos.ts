@@ -85,7 +85,7 @@ export const COMBUSTIBLES: Mapa = { diesel: 'Diésel', gasolina: 'Gasolina', gas
 export const MEDIDORES: Mapa = { km: 'Odómetro (km)', horas: 'Horómetro (horas)', km_horas: 'Ambos' }
 
 export const TIPOS_SERVICIO: Mapa = {
-  cambio: 'Cambio de aceite',
+  cambio: 'Cambio de lubricante',
   relleno: 'Relleno',
   filtro: 'Solo filtro',
   engrase: 'Engrase',
@@ -140,4 +140,21 @@ export const RAZONES_DESECHO: Mapa = {
   impacto_corte: 'Daño por impacto o corte',
   baja_presion: 'Rodado con baja presión',
   desgaste_irregular: 'Desgaste irregular',
+}
+
+/**
+ * Una sola palabra (Andrea, 30/nov/2026): Lubricante, en litros (Lt), o
+ * Grasa, en kilos (Kg). Es grasa el compartimiento de engrase y el
+ * servicio de engrase. La cantidad se guarda en la misma columna
+ * (`litros`, `capacidad_l`); la unidad la da el compartimiento.
+ */
+export function esGrasa(componente?: string | null, tipo?: string | null): boolean {
+  return componente === 'engrase' || tipo === 'engrase'
+}
+export const nombreFluido = (grasa: boolean) => (grasa ? 'Grasa' : 'Lubricante')
+export const unidadFluido = (grasa: boolean) => (grasa ? 'Kg' : 'Lt')
+
+/** Tipos de servicio con la palabra que toca: "Cambio de grasa" si es grasa. */
+export function tiposServicio(grasa: boolean): Mapa {
+  return grasa ? { ...TIPOS_SERVICIO, cambio: 'Cambio de grasa', relleno: 'Relleno de grasa' } : { ...TIPOS_SERVICIO, relleno: 'Relleno de lubricante' }
 }

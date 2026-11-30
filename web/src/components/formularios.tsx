@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
-import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, TIPOS_SERVICIO, compartimientosSugeridos } from '../lib/catalogos'
-import { aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
+import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, nombreFluido, tiposServicio, unidadFluido } from '../lib/catalogos'
+import { coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
 import { CampoMonto, NormasBs, type MontoEnDolares } from './costoCompleto'
 import { plantillaPorTipo } from '../lib/ejes'
 import { MedidaYCapacidad, capacidadInicial } from './medidaNeumatico'
@@ -56,6 +56,53 @@ function useEnvio(onCerrar: () => void) {
   return { error, enviando, enviar }
 }
 
+/** Muestra un aviso en la cabecera de la app (lo escucha Layout). */
+export function avisar(texto: string) {
+  window.dispatchEvent(new CustomEvent('flota-aviso', { detail: texto }))
+}
+
+/**
+ * Lectura que trae un servicio, una carga o un gasto (Andrea, 30/nov/2026):
+ * queda en el REGISTRO DE LECTURAS del activo con esa fecha y cantidad, y
+ * si es la más reciente actualiza el km u horas del activo. Antes de
+ * guardar se revisa que cuadre con las demás lecturas.
+ */
+function useLecturaDeRegistro() {
+  const { datos, guardar, parchar } = useEmpresa()
+  const validar = (activo: Activo, fecha: string, km: number | null, horas: number | null): string | null => {
+    for (const u of ['km', 'horas'] as const) {
+      const v = u === 'km' ? km : horas
+      if (v == null) continue
+      const e = coherenciaLectura(lecturasActivo(activo, datos, u), fecha, v, u)
+      if (e) return e
+    }
+    return null
+  }
+  const registrar = async (activo: Activo, fecha: string, km: number | null, horas: number | null, origen: string) => {
+    if (km == null && horas == null) return
+    const dia = fecha.slice(0, 10)
+    // Ya está esa misma lectura ese día: no se repite
+    const repetida = datos.lecturas.some((l) => l.activo_id === activo.id && l.fecha.slice(0, 10) === dia && l.km === km && l.horas === horas)
+    const cuando = dia === hoyISO() ? new Date().toISOString() : new Date(dia + 'T12:00:00').toISOString()
+    if (!repetida) await guardar('lecturas', { activo_id: activo.id, fecha: cuando, km, horas, notas: origen })
+    const masNueva = (!activo.lectura_at || dia >= activo.lectura_at.slice(0, 10)) && (km ?? -1) >= (activo.km_actual ?? -1) && (horas ?? -1) >= (activo.horas_actual ?? -1)
+    if (masNueva) {
+      await parchar('activos', activo.id, { km_actual: km ?? activo.km_actual, horas_actual: horas ?? activo.horas_actual, lectura_at: cuando })
+    }
+    const u = unidadPrincipal(activo.medidor)
+    const valor = u === 'km' ? km : horas
+    const que = [km != null ? `${km.toLocaleString('es-VE')} km` : null, horas != null ? `${horas.toLocaleString('es-VE')} h` : null].filter(Boolean).join(' y ')
+    const sigla = km != null && horas != null ? 'KM y HR' : km != null ? 'KM' : 'HR'
+    const fechaTxt = dia.split('-').reverse().join('/')
+    avisar(
+      masNueva
+        ? `ACTUALIZADO ${sigla} a la fecha ${dia === hoyISO() ? 'actual' : fechaTxt} en REGISTRO LECTURA: ${activo.codigo}, ${que}.`
+        : `REGISTRO LECTURA: se agregó ${que} al ${fechaTxt} para ${activo.codigo}${valor != null ? ` (su lectura actual es más reciente: ${(u === 'km' ? activo.km_actual : activo.horas_actual)?.toLocaleString('es-VE')} ${u === 'km' ? 'km' : 'h'})` : ''}.`,
+    )
+  }
+  return { validar, registrar }
+}
+
 /** Campos de odómetro / horómetro según el medidor del activo. */
 function Medidores({ activo, km, horas, setKm, setHoras }: {
   activo: Activo | null | undefined
@@ -68,12 +115,12 @@ function Medidores({ activo, km, horas, setKm, setHoras }: {
     <>
       {usaKm(activo) && (
         <Campo etiqueta="Odómetro (km)">
-          <input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} />
+          <input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} placeholder={activo?.km_actual != null ? `Última: ${activo.km_actual.toLocaleString('es-VE')} km` : ''} />
         </Campo>
       )}
       {usaHoras(activo) && (
         <Campo etiqueta="Horómetro (horas)">
-          <input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} />
+          <input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} placeholder={activo?.horas_actual != null ? `Última: ${activo.horas_actual.toLocaleString('es-VE')} h` : ''} />
         </Campo>
       )}
     </>
@@ -274,7 +321,7 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
       </div>
       {nuevo && (
         <div className="pila">
-          <span className="chico sec">Compartimientos de aceite que vas a controlar (puedes cambiarlos después)</span>
+          <span className="chico sec">Compartimientos de lubricante y grasa que vas a controlar (puedes cambiarlos después)</span>
           <div className="fila">
             {Object.entries(COMPONENTES).map(([k, v]) => (
               <label key={k} className="check chico" style={{ minWidth: 170 }}>
@@ -294,7 +341,7 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
 }
 
 // ------------------------------------------------------------
-// Compartimiento de aceite
+// Compartimiento (lubricante o grasa)
 // ------------------------------------------------------------
 export function FormCompartimiento({ activo, comp, abierto, onCerrar }: {
   activo: Activo
@@ -367,12 +414,12 @@ export function FormCompartimiento({ activo, comp, abierto, onCerrar }: {
         <Campo etiqueta="Compartimiento">
           <Selector valor={f.componente} onCambio={(v) => setF({ ...f, componente: v })} opciones={opciones} vacio="Elige…" />
         </Campo>
-        <Campo etiqueta="Capacidad (litros)">
+        <Campo etiqueta={`Capacidad (${unidadFluido(esGrasa(f.componente))})`}>
           <input inputMode="decimal" value={f.capacidad_l} onChange={(e) => setF({ ...f, capacidad_l: e.target.value })} />
         </Campo>
       </div>
       <div className="campo">
-        <span>Fluido en uso</span>
+        <span>{nombreFluido(esGrasa(f.componente))} en uso</span>
         <SelectorFluido
           valor={{ producto: f.producto, codigo: f.producto_codigo }}
           onCambio={(x) => setF({ ...f, producto: x.producto, producto_codigo: x.codigo })}
@@ -451,8 +498,10 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
       notas: '',
     }
   })
-  const [km, setKm] = useState(txt(activo.km_actual))
-  const [horas, setHoras] = useState(txt(activo.horas_actual))
+  // Arrancan vacíos: se leen del tablero, no se copia la lectura vieja
+  const [km, setKm] = useState('')
+  const [horas, setHoras] = useState('')
+  const lecturaReg = useLecturaDeRegistro()
   // Factura en Bs: se pasa cada monto a US$ con la tasa BCV del día de la factura
   const { datos: datosEmpresa } = useEmpresa()
   const [enBs, setEnBs] = useState(false)
@@ -462,6 +511,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   const enUso = comps.find((x) => x.id === f.compartimiento_id)
+  // Lubricante (Lt) o grasa (Kg), según el compartimiento o el servicio
+  const grasa = esGrasa(enUso?.componente, f.tipo)
   const elegirComp = (id: string) => {
     const c = comps.find((x) => x.id === id)
     setF({
@@ -476,7 +527,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   return (
     <Modal
       abierto={abierto}
-      titulo={`Servicio de fluidos — ${activo.codigo}`}
+      titulo={`Servicio de lubricante o grasa — ${activo.codigo}`}
       onCerrar={onCerrar}
       pie={
         <Pie
@@ -486,6 +537,10 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
             void enviar(async () => {
               if (f.tipo !== 'engrase' && !f.compartimiento_id) return 'Elige el compartimiento.'
               if (enBs && !(num(tasa)! > 0)) return 'Anota la tasa BCV del día de la factura.'
+              const principal = unidadPrincipal(activo.medidor) === 'km' ? num(km) : num(horas)
+              if (principal == null) return `Anota ${unidadPrincipal(activo.medidor) === 'km' ? 'el odómetro (km)' : 'el horómetro (horas)'} del día del servicio: queda en el registro de lecturas.`
+              const noCuadra = lecturaReg.validar(activo, f.fecha, num(km), num(horas))
+              if (noCuadra) return noCuadra
               const usd = (v: string) => {
                 const n = num(v) ?? 0
                 return enBs ? aDolares(n, num(tasa)!) ?? 0 : n
@@ -516,6 +571,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
               if (f.tipo === 'cambio' && comp && f.producto.trim()) {
                 await guardar('compartimientos', { ...comp, producto: f.producto.trim(), producto_codigo: f.producto_codigo })
               }
+              await lecturaReg.registrar(activo, f.fecha, num(km), num(horas), `Servicio: ${tiposServicio(grasa)[f.tipo] ?? f.tipo}`)
             })
           }
         />
@@ -523,7 +579,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
     >
       <div className="grid grid-2">
         <Campo etiqueta="Qué se hizo">
-          <Selector valor={f.tipo} onCambio={(v) => setF({ ...f, tipo: v })} opciones={TIPOS_SERVICIO} />
+          <Selector valor={f.tipo} onCambio={(v) => setF({ ...f, tipo: v })} opciones={tiposServicio(grasa)} />
         </Campo>
         <Campo etiqueta="Compartimiento">
           <Selector
@@ -538,22 +594,22 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
         </Campo>
         <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} />
         <div className="campo ancho-completo">
-          <span>{f.tipo === 'engrase' ? 'Grasa' : 'Aceite / fluido'}</span>
+          <span>{nombreFluido(grasa)}</span>
           <SelectorFluido
             valor={{ producto: f.producto, codigo: f.producto_codigo }}
             onCambio={(x) => setF({ ...f, producto: x.producto, producto_codigo: x.codigo })}
             componente={f.tipo === 'engrase' ? 'engrase' : comps.find((x) => x.id === f.compartimiento_id)?.componente}
           />
           {f.tipo === 'relleno' && enUso?.producto && f.producto && f.producto !== enUso.producto && (
-            <span className="aviso alerta chico">Ojo: es distinto al que tiene en uso ({enUso.producto}). Mezclar fluidos puede afectar el análisis de aceite.</span>
+            <span className="aviso alerta chico">Ojo: es distinto al que tiene en uso ({enUso.producto}). Mezclar {grasa ? 'grasas' : 'lubricantes'} puede afectar el análisis de aceite.</span>
           )}
-          {f.tipo === 'cambio' && <span className="sec chico">Con el cambio, este pasa a ser el fluido en uso del compartimiento.</span>}
+          {f.tipo === 'cambio' && <span className="sec chico">Con el cambio, {grasa ? 'esta pasa a ser la grasa en uso' : 'este pasa a ser el lubricante en uso'} del compartimiento.</span>}
         </div>
-        <Campo etiqueta="Litros">
+        <Campo etiqueta={`Cantidad (${unidadFluido(grasa)})`}>
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
         <Campo etiqueta="Filtros cambiados">
-          <input value={f.filtros} onChange={(e) => setF({ ...f, filtros: e.target.value })} placeholder="Ej.: aceite y combustible" />
+          <input value={f.filtros} onChange={(e) => setF({ ...f, filtros: e.target.value })} placeholder="Ej.: de lubricante y de combustible" />
         </Campo>
       </div>
       <div className="fila-entre">
@@ -575,7 +631,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
       )}
       {verNormas && <NormasBs onCerrar={() => setVerNormas(false)} />}
       <div className="grid grid-4">
-        <Campo etiqueta="Lubricante">
+        <Campo etiqueta={nombreFluido(grasa)}>
           <input inputMode="decimal" value={f.costo_lubricante} onChange={(e) => setF({ ...f, costo_lubricante: e.target.value })} />
         </Campo>
         <Campo etiqueta="Filtros">
@@ -614,6 +670,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
   const [costo, setCosto] = useState<MontoEnDolares>({ usd: null })
+  const lecturaReg = useLecturaDeRegistro()
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   return (
@@ -629,6 +686,8 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
           onGuardar={() =>
             void enviar(async () => {
               if (num(km) == null && num(horas) == null) return 'Anota el odómetro u horómetro: sin eso no se puede calcular el rendimiento.'
+              const noCuadra = lecturaReg.validar(activo, f.fecha, num(km), num(horas))
+              if (noCuadra) return noCuadra
               const fila: Partial<Carga> = {
                 activo_id: activo.id,
                 fecha: new Date(f.fecha + 'T12:00:00').toISOString(),
@@ -646,6 +705,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
                 notas: f.notas.trim() || null,
               }
               await guardar('combustible', fila)
+              await lecturaReg.registrar(activo, f.fecha, num(km), num(horas), 'Carga de combustible')
             })
           }
         />
@@ -705,6 +765,7 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
     factura: '',
   })
   const [monto, setMonto] = useState<MontoEnDolares>({ usd: null })
+  const lecturaReg = useLecturaDeRegistro()
   const activo = datos.activos.find((a) => a.id === f.activo_id)
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
@@ -728,6 +789,10 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
               if (!f.cuenta) return 'Elige la cuenta.'
               if (!f.descripcion.trim()) return 'Describe el gasto.'
               if (monto.usd == null) return monto.monto_bs != null ? 'Anota la tasa BCV del día de la factura.' : 'Falta el monto.'
+              if (activo) {
+                const noCuadra = lecturaReg.validar(activo, f.fecha, num(km), num(horas))
+                if (noCuadra) return noCuadra
+              }
               const fila: Partial<Costo> = {
                 activo_id: f.activo_id || null,
                 fecha: f.fecha,
@@ -745,6 +810,7 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
                 naturaleza_motivo: eleccion && eleccion !== reconocida.naturaleza ? 'elegido por quien lo cargó' : reconocida.motivo ?? (eleccion ? 'confirmado por quien lo cargó' : null),
               }
               await guardar('costos', fila)
+              if (activo) await lecturaReg.registrar(activo, f.fecha, num(km), num(horas), 'Gasto: ' + f.descripcion.trim())
             })
           }
         />
