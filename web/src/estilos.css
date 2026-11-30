@@ -436,3 +436,6 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
   white-space: normal; font-weight: 400; font-size: .8rem; line-height: 1.35; padding: 8px 10px; border-radius: 8px;
   background: var(--texto); color: var(--superficie); box-shadow: 0 4px 14px rgb(0 0 0 / .2);
 }
+
+/* Campo obligatorio que falta: marcado en rojo */
+.entrada-falta { border-color: var(--critico) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--critico) 20%, transparent); }
