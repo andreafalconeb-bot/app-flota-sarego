@@ -103,26 +103,55 @@ function useLecturaDeRegistro() {
   return { validar, registrar }
 }
 
-/** Campos de odómetro / horómetro según el medidor del activo. */
-function Medidores({ activo, km, horas, setKm, setHoras }: {
+/**
+ * Campos de odómetro / horómetro según el medidor del activo. Si falta la
+ * lectura (`falta`), el campo se marca, toma el foco y dice que se
+ * escribe ahí mismo, con un botón para usar la última si no se movió:
+ * nunca hay que salir del formulario (Andrea, 30/nov/2026).
+ */
+function Medidores({ activo, km, horas, setKm, setHoras, falta }: {
   activo: Activo | null | undefined
   km: string
   horas: string
   setKm: (v: string) => void
   setHoras: (v: string) => void
+  falta?: boolean
 }) {
+  const fecha = activo?.lectura_at ? ` del ${activo.lectura_at.slice(0, 10).split('-').reverse().join('/')}` : ''
+  const campo = (u: 'km' | 'horas') => {
+    const valor = u === 'km' ? km : horas
+    const set = u === 'km' ? setKm : setHoras
+    const ultima = u === 'km' ? activo?.km_actual : activo?.horas_actual
+    const un = u === 'km' ? 'km' : 'h'
+    const marcar = falta && !valor.trim()
+    return (
+      <Campo etiqueta={u === 'km' ? 'Odómetro de ese día (km)' : 'Horómetro de ese día (horas)'}>
+        <input
+          key={marcar ? 'falta' : 'ok'}
+          autoFocus={marcar}
+          className={marcar ? 'entrada-falta' : undefined}
+          inputMode="decimal"
+          value={valor}
+          onChange={(e) => set(e.target.value)}
+          placeholder={ultima != null ? `${u === 'km' ? 'Km' : 'Horas'} de hoy (última: ${ultima.toLocaleString('es-VE')})` : `${u === 'km' ? 'Km' : 'Horas'} del tablero`}
+        />
+        {marcar && (
+          <span className="chico pila" style={{ gap: 4, color: 'var(--critico)' }}>
+            Escríbelo aquí: se guarda junto con este registro, no tienes que salir.
+            {ultima != null && (
+              <button type="button" className="chico" onClick={(e) => { e.preventDefault(); set(String(ultima)) }}>
+                Es la misma: {ultima.toLocaleString('es-VE')} {un}{fecha}
+              </button>
+            )}
+          </span>
+        )}
+      </Campo>
+    )
+  }
   return (
     <>
-      {usaKm(activo) && (
-        <Campo etiqueta="Odómetro (km)">
-          <input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} placeholder={activo?.km_actual != null ? `Última: ${activo.km_actual.toLocaleString('es-VE')} km` : ''} />
-        </Campo>
-      )}
-      {usaHoras(activo) && (
-        <Campo etiqueta="Horómetro (horas)">
-          <input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} placeholder={activo?.horas_actual != null ? `Última: ${activo.horas_actual.toLocaleString('es-VE')} h` : ''} />
-        </Campo>
-      )}
+      {usaKm(activo) && campo('km')}
+      {usaHoras(activo) && campo('horas')}
     </>
   )
 }
@@ -501,6 +530,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   // Arrancan vacíos: se leen del tablero, no se copia la lectura vieja
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
+  const [faltaLectura, setFaltaLectura] = useState(false)
   const lecturaReg = useLecturaDeRegistro()
   // Factura en Bs: se pasa cada monto a US$ con la tasa BCV del día de la factura
   const { datos: datosEmpresa } = useEmpresa()
@@ -538,7 +568,10 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
               if (f.tipo !== 'engrase' && !f.compartimiento_id) return 'Elige el compartimiento.'
               if (enBs && !(num(tasa)! > 0)) return 'Anota la tasa BCV del día de la factura.'
               const principal = unidadPrincipal(activo.medidor) === 'km' ? num(km) : num(horas)
-              if (principal == null) return `Anota ${unidadPrincipal(activo.medidor) === 'km' ? 'el odómetro (km)' : 'el horómetro (horas)'} del día del servicio: queda en el registro de lecturas.`
+              if (principal == null) {
+                setFaltaLectura(true)
+                return `Falta ${unidadPrincipal(activo.medidor) === 'km' ? 'el odómetro (km)' : 'el horómetro (horas)'}: escríbelo arriba, en el campo marcado. Se guarda con este servicio en el registro de lecturas; no tienes que salir.`
+              }
               const noCuadra = lecturaReg.validar(activo, f.fecha, num(km), num(horas))
               if (noCuadra) return noCuadra
               const usd = (v: string) => {
@@ -592,7 +625,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
         <Campo etiqueta="Fecha">
           <input type="date" value={f.fecha} max={hoyISO()} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
         </Campo>
-        <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} />
+        <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} falta={faltaLectura} />
         <div className="campo ancho-completo">
           <span>{nombreFluido(grasa)}</span>
           <SelectorFluido
@@ -675,6 +708,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
   const [horas, setHoras] = useState('')
   const [costo, setCosto] = useState<MontoEnDolares>({ usd: null })
   const lecturaReg = useLecturaDeRegistro()
+  const [faltaLectura, setFaltaLectura] = useState(false)
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   return (
@@ -689,7 +723,10 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
           deshabilitado={!num(f.litros)}
           onGuardar={() =>
             void enviar(async () => {
-              if (num(km) == null && num(horas) == null) return 'Anota el odómetro u horómetro: sin eso no se puede calcular el rendimiento.'
+              if (num(km) == null && num(horas) == null) {
+                setFaltaLectura(true)
+                return 'Falta el odómetro u horómetro: escríbelo arriba, en el campo marcado (sin eso no se calcula el rendimiento). No tienes que salir.'
+              }
               const noCuadra = lecturaReg.validar(activo, f.fecha, num(km), num(horas))
               if (noCuadra) return noCuadra
               const fila: Partial<Carga> = {
@@ -722,7 +759,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
         <Campo etiqueta="Litros">
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
-        <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} />
+        <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} falta={faltaLectura} />
         <CampoMonto etiqueta="Costo total" fechaFactura={f.fecha} valor={costo} onCambio={setCosto} />
         <Campo etiqueta="Estación o proveedor">
           <input value={f.proveedor} onChange={(e) => setF({ ...f, proveedor: e.target.value })} />
