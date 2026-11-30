@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
 import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, TIPOS_SERVICIO, compartimientosSugeridos } from '../lib/catalogos'
-import { marcasParaLote, reconocerNaturaleza, type Naturaleza } from '../lib/calculos'
+import { aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
+import { CampoMonto, NormasBs, type MontoEnDolares } from './costoCompleto'
 import { plantillaPorTipo } from '../lib/ejes'
 import { MedidaYCapacidad, capacidadInicial } from './medidaNeumatico'
 import { SelectorEjes, SelectorTipo } from './dibujos'
@@ -452,6 +453,12 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   })
   const [km, setKm] = useState(txt(activo.km_actual))
   const [horas, setHoras] = useState(txt(activo.horas_actual))
+  // Factura en Bs: se pasa cada monto a US$ con la tasa BCV del día de la factura
+  const { datos: datosEmpresa } = useEmpresa()
+  const [enBs, setEnBs] = useState(false)
+  const [tasa, setTasa] = useState('')
+  const [verNormas, setVerNormas] = useState(false)
+  const conocida = tasaConocida(datosEmpresa, f.fecha)
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   const enUso = comps.find((x) => x.id === f.compartimiento_id)
@@ -478,7 +485,15 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           onGuardar={() =>
             void enviar(async () => {
               if (f.tipo !== 'engrase' && !f.compartimiento_id) return 'Elige el compartimiento.'
+              if (enBs && !(num(tasa)! > 0)) return 'Anota la tasa BCV del día de la factura.'
+              const usd = (v: string) => {
+                const n = num(v) ?? 0
+                return enBs ? aDolares(n, num(tasa)!) ?? 0 : n
+              }
+              const totalBs = [f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)
               const fila: Partial<Servicio> = {
+                monto_bs: enBs ? totalBs : null,
+                tasa_bcv: enBs ? num(tasa) : null,
                 activo_id: activo.id,
                 compartimiento_id: f.compartimiento_id || null,
                 tipo: f.tipo as Servicio['tipo'],
@@ -489,10 +504,10 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 producto_codigo: f.producto.trim() ? f.producto_codigo : null,
                 litros: num(f.litros),
                 filtros: f.filtros.trim() || null,
-                costo_lubricante: num(f.costo_lubricante) ?? 0,
-                costo_filtros: num(f.costo_filtros) ?? 0,
-                costo_mano_obra: num(f.costo_mano_obra) ?? 0,
-                costo_otros: num(f.costo_otros) ?? 0,
+                costo_lubricante: usd(f.costo_lubricante),
+                costo_filtros: usd(f.costo_filtros),
+                costo_mano_obra: usd(f.costo_mano_obra),
+                costo_otros: usd(f.costo_otros),
                 notas: f.notas.trim() || null,
               }
               await guardar('servicios', fila)
@@ -541,7 +556,24 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           <input value={f.filtros} onChange={(e) => setF({ ...f, filtros: e.target.value })} placeholder="Ej.: aceite y combustible" />
         </Campo>
       </div>
-      <b className="chico">Costos (US$)</b>
+      <div className="fila-entre">
+        <b className="chico">Costos ({enBs ? 'Bs de la factura' : 'US$'})</b>
+        <span className="fila chico" role="group" aria-label="Moneda de la factura">
+          <button type="button" className={'chico' + (!enBs ? ' primario' : '')} onClick={() => setEnBs(false)}>US$</button>
+          <button type="button" className={'chico' + (enBs ? ' primario' : '')} onClick={() => { setEnBs(true); if (!tasa && conocida?.fecha === f.fecha) setTasa(String(conocida.tasa)) }}>Factura en Bs</button>
+        </span>
+      </div>
+      {enBs && (
+        <div className="fila chico">
+          <input inputMode="decimal" aria-label="Tasa BCV del día de la factura" placeholder="Tasa BCV del día de la factura" value={tasa} onChange={(e) => setTasa(e.target.value)} style={{ maxWidth: 240 }} />
+          <span className="sec">
+            Cada monto se divide entre la tasa oficial BCV del {f.fecha.split('-').reverse().join('/')}.
+            {num(tasa) != null && <> Total: <b>US$ {(([f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)) / num(tasa)!).toFixed(2).replace('.', ',')}</b>.</>}
+            {' '}<button type="button" className="enlace chico" onClick={() => setVerNormas(true)}>Normas</button>
+          </span>
+        </div>
+      )}
+      {verNormas && <NormasBs onCerrar={() => setVerNormas(false)} />}
       <div className="grid grid-4">
         <Campo etiqueta="Lubricante">
           <input inputMode="decimal" value={f.costo_lubricante} onChange={(e) => setF({ ...f, costo_lubricante: e.target.value })} />
@@ -572,7 +604,6 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
   const [f, setF] = useState({
     fecha: hoyISO(),
     litros: '',
-    costo_total: '',
     tanque_lleno: true,
     con_aditivo: Boolean(activo.aditivo),
     aditivo: activo.aditivo ?? '',
@@ -582,6 +613,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
   })
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
+  const [costo, setCosto] = useState<MontoEnDolares>({ usd: null })
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   return (
@@ -601,7 +633,9 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
                 activo_id: activo.id,
                 fecha: new Date(f.fecha + 'T12:00:00').toISOString(),
                 litros: num(f.litros)!,
-                costo_total: num(f.costo_total),
+                costo_total: costo.usd,
+                monto_bs: costo.monto_bs ?? null,
+                tasa_bcv: costo.tasa_bcv ?? null,
                 km: num(km),
                 horas: num(horas),
                 tanque_lleno: f.tanque_lleno,
@@ -625,9 +659,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
         <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} />
-        <Campo etiqueta="Costo total (US$)">
-          <input inputMode="decimal" value={f.costo_total} onChange={(e) => setF({ ...f, costo_total: e.target.value })} />
-        </Campo>
+        <CampoMonto etiqueta="Costo total" fechaFactura={f.fecha} valor={costo} onCambio={setCosto} />
         <Campo etiqueta="Estación o proveedor">
           <input value={f.proveedor} onChange={(e) => setF({ ...f, proveedor: e.target.value })} />
         </Campo>
@@ -671,8 +703,8 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
     descripcion: '',
     proveedor: '',
     factura: '',
-    monto: '',
   })
+  const [monto, setMonto] = useState<MontoEnDolares>({ usd: null })
   const activo = datos.activos.find((a) => a.id === f.activo_id)
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
@@ -695,7 +727,7 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
             void enviar(async () => {
               if (!f.cuenta) return 'Elige la cuenta.'
               if (!f.descripcion.trim()) return 'Describe el gasto.'
-              if (num(f.monto) == null) return 'Falta el monto.'
+              if (monto.usd == null) return monto.monto_bs != null ? 'Anota la tasa BCV del día de la factura.' : 'Falta el monto.'
               const fila: Partial<Costo> = {
                 activo_id: f.activo_id || null,
                 fecha: f.fecha,
@@ -704,7 +736,9 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
                 descripcion: f.descripcion.trim(),
                 proveedor: f.proveedor.trim() || null,
                 factura: f.factura.trim() || null,
-                monto: num(f.monto)!,
+                monto: monto.usd,
+                monto_bs: monto.monto_bs ?? null,
+                tasa_bcv: monto.tasa_bcv ?? null,
                 km: num(km),
                 horas: num(horas),
                 naturaleza,
@@ -736,9 +770,7 @@ export function FormCosto({ activoId, abierto, onCerrar }: { activoId?: string; 
         <Campo etiqueta="Fecha">
           <input type="date" value={f.fecha} max={hoyISO()} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
         </Campo>
-        <Campo etiqueta="Monto (US$)">
-          <input inputMode="decimal" value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />
-        </Campo>
+        <CampoMonto etiqueta="Monto" fechaFactura={f.fecha} valor={monto} onCambio={setMonto} />
         <Campo etiqueta="Proveedor">
           <input value={f.proveedor} onChange={(e) => setF({ ...f, proveedor: e.target.value })} />
         </Campo>

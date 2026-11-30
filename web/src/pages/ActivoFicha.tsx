@@ -11,6 +11,7 @@ import { NeumaticosActivo } from '../components/neumaticos'
 import { AnalisisActivo, UltimoAnalisis } from '../components/analisis'
 import { AvisoLectura, FormInactividad, Semana } from '../components/inactividad'
 import { TarjetaCostoKm, TarjetaCostoOperacion } from '../components/costoOperacion'
+import { TarjetaCostosFijos } from '../components/costoCompleto'
 import { Campo, ErrorMsg, Metrica, Pill, Selector, SoloPago, Vacio, mensajeError } from '../components/ui'
 
 const PESTANAS = { fluidos: 'Fluidos', analisis: 'Análisis de aceite', combustible: 'Combustible', neumaticos: 'Neumáticos', costos: 'Costos', lecturas: 'Lecturas', datos: 'Datos' }
@@ -383,6 +384,7 @@ function CostosActivo({ activo }: { activo: Activo }) {
   return (
     <div className="pila" style={{ gap: 14 }}>
       <TarjetaCostoKm activo={activo} />
+      <TarjetaCostosFijos activo={activo} />
       <TarjetaCostoOperacion activo={activo} />
       <div className="fila-entre">
         <span className="sec chico">Facturas y gastos de este activo por cuenta. El combustible, los servicios de aceite y el desgaste de los neumáticos se suman solos en el costo de operación.</span>

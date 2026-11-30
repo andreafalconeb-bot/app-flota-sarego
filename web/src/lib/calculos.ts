@@ -1,6 +1,6 @@
 // Cálculos de Flota SAREGO. Funciones puras, con pruebas en
 // calculos.test.ts.
-import type { Activo, Carga, Compartimiento, Costo, Datos, Medidor, Neumatico, Plan, Servicio } from './tipos'
+import type { Activo, Carga, Compartimiento, Costo, CostoFijo, Datos, Medidor, Neumatico, Plan, Servicio } from './tipos'
 
 const DIA = 86_400_000
 
@@ -40,6 +40,8 @@ export type Funcion =
   | 'sin_conexion'
   | 'combustible'
   | 'costo_por_hora'
+  /** Costos fijos, indirectos, depreciación, retorno vacío y calculadora de flete (0144) */
+  | 'costo_completo'
   | 'intervalo_sugerido'
   | 'informe_aditivo'
   | 'alarmas'
@@ -50,7 +52,7 @@ export type Funcion =
  * alerta): solo pago (Andrea, 23/nov/2026); en la gratis el cliente ve
  * los datos y lo verifica a mano.
  */
-const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
+const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
 
 export function disponible(plan: Plan, f: Funcion): boolean {
   return plan === 'pago' || !SOLO_PAGO.includes(f)
@@ -1331,7 +1333,7 @@ export function profundidadIlogica(n: { id: string }, d: Pick<Datos, 'movimiento
 // ------------------------------------------------------------
 // Costo por km (u hora) proyectado de cada activo
 // ------------------------------------------------------------
-export type RubroKm = 'neumaticos' | 'aceites' | 'rellenos' | 'combustible' | 'mantenimiento'
+export type RubroKm = 'neumaticos' | 'aceites' | 'rellenos' | 'combustible' | 'mantenimiento' | 'fijos' | 'depreciacion' | 'indirectos'
 
 export interface LineaKm {
   rubro: RubroKm
@@ -1356,6 +1358,12 @@ export interface CostoKmActivo {
   perdidaPresion: number | null
   /** Gastos fortuitos de los últimos 12 meses (choque, robo…): reales, pero fuera del costo por km */
   fortuitos: Costo[]
+  /** Km (u horas) que trabaja al mes, al ritmo de sus lecturas */
+  usoMes: number | null
+  /** Costo por km cargado, si tiene el % de retorno vacío */
+  porUnidadCargado: number | null
+  /** Con costos fijos, depreciación e indirectos (versión paga) */
+  completo: boolean
 }
 
 /**
@@ -1372,7 +1380,7 @@ export interface CostoKmActivo {
  * Lo que se gasta seguido va como real: combustible (6 meses), rellenos y
  * engrase y mantenimiento (12 meses), lo gastado ÷ lo trabajado.
  */
-export function costoKmActivo(activo: Activo, d: Datos, hoy = new Date().toISOString().slice(0, 10)): CostoKmActivo {
+export function costoKmActivo(activo: Activo, d: Datos, hoy = new Date().toISOString().slice(0, 10), opciones: { completo?: boolean } = {}): CostoKmActivo {
   const u = unidadPrincipal(activo.medidor)
   const un = u === 'km' ? 'km' : 'h'
   const fmt = (v: number) => Math.round(v).toLocaleString('es-VE')
@@ -1468,12 +1476,33 @@ export function costoKmActivo(activo: Activo, d: Datos, hoy = new Date().toISOSt
   const desde12 = mesesAtras(12)
   const fortuitos = d.costos.filter((c) => c.activo_id === activo.id && esFortuito(c) && enRango(c.fecha, desde12)).sort((a, b) => b.fecha.localeCompare(a.fecha))
 
+  // Fijos, depreciación e indirectos (versión paga): mensuales ÷ lo que trabaja al mes
+  const usoMes = diario ? diario * DIAS_MES : null
+  if (opciones.completo) {
+    const fijos = fijosDelActivo(activo, d, hoy)
+    const porMes = (rubro: RubroKm, detalle: string, mensual: number, base: string) => {
+      if (usoMes) lineas.push({ rubro, detalle, porUnidad: mensual / usoMes, tipo: 'proyectado', base: `${base} ÷ ${fmt(usoMes)} ${un} al mes` })
+      else faltan.push({ rubro, detalle, motivo: 'faltan lecturas para saber cuánto trabaja al mes' })
+    }
+    for (const f of fijos.fijos) porMes('fijos', f.detalle, f.mensual, `US$ ${fmt(f.mensual)} al mes`)
+    if (fijos.depreciacion) porMes('depreciacion', 'Depreciación', fijos.depreciacion.mensual, fijos.depreciacion.base)
+    else faltan.push({ rubro: 'depreciacion', detalle: 'Depreciación', motivo: 'falta el valor de reposición y la vida útil del activo' })
+    if (fijos.indirecto) porMes('indirectos', 'Costos indirectos de la empresa', fijos.indirecto.mensual, fijos.indirecto.base)
+    if (!fijos.fijos.some((f) => f.concepto === 'chofer')) faltan.push({ rubro: 'fijos', detalle: 'Chofer', motivo: 'falta el sueldo del chofer con prestaciones' })
+    if (!fijos.fijos.some((f) => f.concepto === 'seguro')) faltan.push({ rubro: 'fijos', detalle: 'Seguro', motivo: 'falta la póliza (si no tiene, ignóralo)' })
+  }
+
   // Lo perdido por presión, en los últimos 6 meses, por km
   const perd = perdidaPorPresion(d, mesesAtras(6), hoy).get(activo.id)
   const periodo6 = usoEnPeriodo(puntos, mesesAtras(6), hoy)
+  const total = lineas.reduce((t, l) => t + l.porUnidad, 0)
+  const vacio = activo.pct_retorno_vacio
   return {
+    usoMes,
+    completo: !!opciones.completo,
+    porUnidadCargado: vacio != null && vacio >= 0 && vacio < 100 && total > 0 ? total / (1 - vacio / 100) : null,
     unidad: u,
-    porUnidad: lineas.reduce((t, l) => t + l.porUnidad, 0),
+    porUnidad: total,
     lineas,
     faltan,
     perdidaPresion: perd && periodo6 && perd.total > 0 ? perd.total / periodo6.uso : null,
@@ -1539,3 +1568,142 @@ export function naturalezaDe(c: Pick<Costo, 'descripcion' | 'naturaleza' | 'natu
 }
 
 export const esFortuito = (c: Pick<Costo, 'descripcion' | 'naturaleza' | 'naturaleza_motivo'> & { cuenta?: string | null }) => naturalezaDe(c).naturaleza === 'fortuito'
+
+// ------------------------------------------------------------
+// Costos fijos, depreciación e indirectos (versión paga, 0144)
+// ------------------------------------------------------------
+/** Días promedio de un mes. */
+export const DIAS_MES = 30.4
+
+/** Un monto en Bs a US$ con la tasa BCV del día de la factura. */
+export function aDolares(montoBs: number, tasaBcv: number): number | null {
+  if (!(montoBs >= 0) || !(tasaBcv > 0)) return null
+  return Math.round((montoBs / tasaBcv) * 100) / 100
+}
+
+/** La última tasa BCV anotada para esa fecha (o la más cercana anterior), para no volver a escribirla. */
+export function tasaConocida(d: Pick<Datos, 'costos' | 'combustible' | 'servicios' | 'costosFijos'>, fecha: string): { tasa: number; fecha: string } | null {
+  const todas = [
+    ...d.costos.map((x) => ({ f: x.fecha, t: x.tasa_bcv })),
+    ...d.combustible.map((x) => ({ f: x.fecha, t: x.tasa_bcv })),
+    ...d.servicios.map((x) => ({ f: x.fecha, t: x.tasa_bcv })),
+    ...d.costosFijos.map((x) => ({ f: x.desde, t: x.tasa_bcv })),
+  ]
+    .filter((x): x is { f: string; t: number } => x.t != null && x.t > 0 && x.f.slice(0, 10) <= fecha)
+    .sort((a, b) => b.f.localeCompare(a.f))
+  return todas[0] ? { tasa: todas[0].t, fecha: todas[0].f.slice(0, 10) } : null
+}
+
+export function vigente(c: { desde: string; hasta: string | null }, fecha: string): boolean {
+  return c.desde <= fecha && (!c.hasta || c.hasta >= fecha)
+}
+
+export const CONCEPTOS_FIJOS: Record<CostoFijo['concepto'], string> = {
+  chofer: 'Chofer (sueldo, prestaciones, viáticos)',
+  seguro: 'Seguro',
+  permisos: 'Permisos, impuestos y trámites',
+  gps: 'GPS y monitoreo',
+  financiamiento: 'Financiamiento (cuota o costo del capital)',
+  estacionamiento: 'Estacionamiento y vigilancia',
+  administracion: 'Administración',
+  oficina: 'Oficina',
+  otro: 'Otro',
+}
+
+/** Uso al mes de un activo (km u horas), al ritmo de sus lecturas. */
+export function usoMensual(a: Activo, d: Datos): number | null {
+  const v = usoPorDia(lecturasActivo(a, d))
+  return v ? v * DIAS_MES : null
+}
+
+/**
+ * Costos fijos mensuales de un activo: los suyos vigentes, su depreciación
+ * ((reposición − residual) ÷ vida útil) y su parte de los indirectos de
+ * la empresa. Los indirectos se reparten según lo que trabaja cada activo
+ * entre los de su misma unidad (km con km, horas con horas); entre
+ * unidades, según cuántos activos hay de cada una.
+ */
+export function fijosDelActivo(a: Activo, d: Datos, hoy: string): {
+  fijos: { concepto: CostoFijo['concepto']; detalle: string; mensual: number }[]
+  depreciacion: { mensual: number; base: string } | null
+  indirecto: { mensual: number; base: string } | null
+} {
+  const fmt = (v: number) => Math.round(v).toLocaleString('es-VE')
+  const fijos = d.costosFijos
+    .filter((c) => c.activo_id === a.id && vigente(c, hoy))
+    .map((c) => ({ concepto: c.concepto, detalle: c.descripcion || CONCEPTOS_FIJOS[c.concepto], mensual: c.monto_mensual }))
+  const rep = a.valor_reposicion_usd
+  const vida = a.vida_util_anios
+  const depreciacion =
+    rep != null && rep > 0 && vida != null && vida > 0
+      ? {
+          mensual: (rep - (a.valor_residual_usd ?? 0)) / (vida * 12),
+          base: `(US$ ${fmt(rep)} de reposición − US$ ${fmt(a.valor_residual_usd ?? 0)} residual) ÷ ${vida} años = US$ ${fmt((rep - (a.valor_residual_usd ?? 0)) / (vida * 12))} al mes`,
+        }
+      : null
+  const totalIndirecto = d.costosFijos.filter((c) => c.activo_id == null && vigente(c, hoy)).reduce((t, c) => t + c.monto_mensual, 0)
+  let indirecto: { mensual: number; base: string } | null = null
+  if (totalIndirecto > 0) {
+    const activos = d.activos.filter((x) => x.activo && !x.en_inactividad)
+    const u = unidadPrincipal(a.medidor)
+    const mismos = activos.filter((x) => unidadPrincipal(x.medidor) === u)
+    const usos = new Map(mismos.map((x) => [x.id, usoMensual(x, d) ?? 0]))
+    const suma = [...usos.values()].reduce((t, v) => t + v, 0)
+    const deUnidad = activos.length ? totalIndirecto * (mismos.length / activos.length) : 0
+    const parte = suma > 0 ? (usos.get(a.id) ?? 0) / suma : mismos.length ? 1 / mismos.length : 0
+    if (parte > 0) indirecto = { mensual: deUnidad * parte, base: `US$ ${fmt(totalIndirecto)} de indirectos al mes × ${Math.round(parte * (mismos.length / Math.max(1, activos.length)) * 100)} % que le toca por lo que trabaja` }
+  }
+  return { fijos, depreciacion, indirecto }
+}
+
+export interface ItemCompletitud {
+  clave: string
+  texto: string
+  listo: boolean
+}
+
+/** Qué tanto del costo por km está calculado con datos reales: lo que falta, en palabras. */
+export function completitud(a: Activo, d: Datos): { pct: number; items: ItemCompletitud[] } {
+  const u = unidadPrincipal(a.medidor)
+  const suyos = <T extends { activo_id: string | null }>(xs: T[]) => xs.filter((x) => x.activo_id === a.id)
+  const comps = d.compartimientos.filter((c) => c.activo_id === a.id)
+  const montados = d.neumaticos.filter((n) => n.estado === 'montado' && n.activo_id === a.id)
+  const fijos = d.costosFijos.filter((c) => c.activo_id === a.id)
+  const items: ItemCompletitud[] = [
+    { clave: 'lecturas', texto: `Lecturas de ${u === 'km' ? 'odómetro' : 'horómetro'} de al menos una semana`, listo: usoMensual(a, d) != null },
+    { clave: 'combustible', texto: 'Cargas de combustible con su costo', listo: suyos(d.combustible).some((c) => c.costo_total != null) },
+    { clave: 'aceites', texto: 'Cambios de aceite con su costo', listo: comps.length > 0 && comps.every((c) => d.servicios.some((s) => s.compartimiento_id === c.id && s.tipo === 'cambio' && totalServicio(s) > 0)) },
+    { clave: 'neumaticos', texto: 'Neumáticos montados con su costo', listo: montados.length > 0 && montados.every((n) => n.costo != null && n.costo > 0) },
+    { clave: 'chofer', texto: 'Sueldo del chofer con prestaciones', listo: fijos.some((c) => c.concepto === 'chofer') },
+    { clave: 'seguro', texto: 'Seguro, permisos y demás fijos', listo: fijos.some((c) => c.concepto !== 'chofer') },
+    { clave: 'depreciacion', texto: 'Valor de reposición y vida útil (depreciación)', listo: (a.valor_reposicion_usd ?? 0) > 0 && (a.vida_util_anios ?? 0) > 0 },
+    { clave: 'indirectos', texto: 'Costos indirectos de la empresa (oficina, administración)', listo: d.costosFijos.some((c) => c.activo_id == null) },
+    { clave: 'vacio', texto: '% de retorno vacío', listo: a.pct_retorno_vacio != null },
+  ]
+  return { pct: Math.round((items.filter((i) => i.listo).length / items.length) * 100), items }
+}
+
+export interface Flete {
+  kmIda: number
+  /** Km de regreso que van vacíos (0 si regresa cargado) */
+  kmVacio: number
+  peajes: number
+  viaticos: number
+  /** Días de espera (carga, descarga, aduana): los fijos siguen corriendo */
+  diasEspera: number
+  /** Margen sobre el precio (0,2 = 20 %) */
+  margen: number
+}
+
+/**
+ * Precio de un flete: lo que cuesta rodar (km de ida + km vacíos) al
+ * costo por km del activo, más peajes, viáticos y los fijos de los días
+ * de espera; el precio con margen es costo ÷ (1 − margen).
+ */
+export function calcularFlete(costoKm: number, fijosMensuales: number, f: Flete): { rodar: number; espera: number; costo: number; precio: number; porKmCargado: number | null } {
+  const rodar = (f.kmIda + f.kmVacio) * costoKm
+  const espera = (fijosMensuales / DIAS_MES) * f.diasEspera
+  const costo = rodar + f.peajes + f.viaticos + espera
+  const precio = f.margen < 1 ? costo / (1 - f.margen) : costo
+  return { rodar, espera, costo, precio, porKmCargado: f.kmIda > 0 ? precio / f.kmIda : null }
+}

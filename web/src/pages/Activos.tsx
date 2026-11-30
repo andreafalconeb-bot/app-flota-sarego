@@ -37,7 +37,7 @@ export default function Activos() {
               : ''
           return { nombre, motivo, ayuda: `${nombre}: último cambio ${p.ultimo ? fecha(p.ultimo.fecha) : '—'}${p.vence != null ? `, toca a los ${numero(p.vence)} ${p.unidad === 'km' ? 'km' : 'h'}` : ''}${p.venceFecha ? ` o el ${fecha(p.venceFecha)}` : ''}; ${motivo}` }
         })
-        const costo = e.tiene('costo_por_hora') && !e.reportesBloqueados ? costoKmActivo(a, e.datos) : null
+        const costo = e.tiene('costo_por_hora') && !e.reportesBloqueados ? costoKmActivo(a, e.datos, undefined, { completo: e.tiene('costo_completo') }) : null
         return { a, peor, cuales, costo }
       })
       .sort((x, y) => x.a.codigo.localeCompare(y.a.codigo, 'es', { numeric: true }))

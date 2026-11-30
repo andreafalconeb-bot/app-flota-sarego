@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -503,6 +503,51 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(op.partes.find((p) => p.rubro === 'mantenimiento')!.monto).toBe(600) // la elección guardada manda
     const km = costoKmActivo(d.activos[0], d, '2026-11-27')
     expect(km.fortuitos.map((c) => c.id)).toEqual(['2'])
+  })
+
+  it('todo en dólares: Bs ÷ tasa BCV del día de la factura', () => {
+    expect(aDolares(36500, 36.5)).toBe(1000)
+    expect(aDolares(100, 0)).toBeNull()
+    const d = base()
+    d.costos = [{ id: 'k', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-20', cuenta: 'frenos', tipo: 'repuesto', descripcion: 'x', proveedor: null, factura: null, monto: 10, km: null, horas: null, monto_bs: 450, tasa_bcv: 45 }]
+    expect(tasaConocida(d, '2026-11-25')).toEqual({ tasa: 45, fecha: '2026-11-20' })
+    expect(tasaConocida(d, '2026-11-19')).toBeNull()
+  })
+
+  it('costo por km completo: fijos, depreciación, indirectos y km cargado', () => {
+    const d = base()
+    d.activos[0] = { ...d.activos[0], valor_reposicion_usd: 120000, valor_residual_usd: 30000, vida_util_anios: 10, pct_retorno_vacio: 40 }
+    const fijo = (id: string, activo_id: string | null, concepto: 'chofer' | 'oficina', monto_mensual: number) => ({ id, empresa_id: 'e', activo_id, concepto, descripcion: null, monto_mensual, desde: '2026-01-01', hasta: null })
+    d.costosFijos = [fijo('f1', 'a1', 'chofer', 800), fijo('f2', null, 'oficina', 400), { ...fijo('f3', 'a1', 'chofer', 999), hasta: '2026-03-01' }]
+    const f = fijosDelActivo(d.activos[0], d, '2026-11-27')
+    expect(f.fijos.map((x) => x.mensual)).toEqual([800]) // el terminado no cuenta
+    expect(f.depreciacion!.mensual).toBe(750) // (120.000 − 30.000) ÷ 120 meses
+    expect(f.indirecto!.mensual).toBe(400) // único activo: todo el indirecto
+    const sinFijos = costoKmActivo(d.activos[0], d, '2026-11-27')
+    const c = costoKmActivo(d.activos[0], d, '2026-11-27', { completo: true })
+    const usoMes = (4000 / 31) * DIAS_MES
+    expect(c.usoMes).toBeCloseTo(usoMes, 6)
+    expect(c.porUnidad - sinFijos.porUnidad).toBeCloseTo((800 + 750 + 400) / usoMes, 8)
+    expect(c.porUnidadCargado).toBeCloseTo(c.porUnidad / 0.6, 8)
+    expect(sinFijos.lineas.some((l) => l.rubro === 'fijos')).toBe(false) // gratis: no suma fijos
+  })
+
+  it('completitud del costo por km', () => {
+    const d = base()
+    const c = completitud(d.activos[0], d)
+    expect(c.items.find((i) => i.clave === 'lecturas')!.listo).toBe(true)
+    expect(c.items.find((i) => i.clave === 'chofer')!.listo).toBe(false)
+    expect(c.pct).toBeGreaterThan(0)
+    expect(c.pct).toBeLessThan(100)
+  })
+
+  it('calculadora de flete', () => {
+    const r = calcularFlete(0.5, 3100, { kmIda: 500, kmVacio: 500, peajes: 20, viaticos: 30, diasEspera: 2, margen: 0.2 })
+    expect(r.rodar).toBe(500)
+    expect(r.espera).toBeCloseTo((3100 / DIAS_MES) * 2, 6)
+    expect(r.costo).toBeCloseTo(550 + (3100 / DIAS_MES) * 2, 6)
+    expect(r.precio).toBeCloseTo(r.costo / 0.8, 6)
+    expect(r.porKmCargado).toBeCloseTo(r.precio / 500, 6)
   })
 
   it('pareja dual', () => {

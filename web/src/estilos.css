@@ -397,3 +397,13 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .rubro-combustible { background: #5b8c51; }
 .rubro-mantenimiento { background: #8a6db0; }
 .costo-km td.num { white-space: nowrap; }
+
+/* Versión gratis: se ve pero no se usa */
+.bloqueado { opacity: .55; filter: grayscale(.4); pointer-events: none; user-select: none; }
+.enlace { background: none; border: 0; padding: 0; color: var(--acento); text-decoration: underline; cursor: pointer; }
+.completitud { display: grid; gap: 4px; }
+.completitud .barra { height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.completitud .barra > span { display: block; height: 100%; background: var(--acento); }
+.rubro-fijos { background: #b5532a; }
+.rubro-depreciacion { background: #7a7a7a; }
+.rubro-indirectos { background: #3d8c8c; }
