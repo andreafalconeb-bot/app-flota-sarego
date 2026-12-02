@@ -595,6 +595,13 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(esOperacion('+350/1.16')).toBe(true)
   })
 
+  it('el símbolo % no cambia el número', async () => {
+    const { num } = await import('../components/ui')
+    expect(num('50%')).toBe(50)
+    expect(num('50 %')).toBe(50)
+    expect(num('abc')).toBeNull()
+  })
+
   it('pareja dual', () => {
     expect(parejaDual('2IE')).toBe('2II')
     expect(parejaDual('3DE')).toBe('3DI')

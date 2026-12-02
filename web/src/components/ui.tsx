@@ -124,6 +124,8 @@ export function mensajeError(e: unknown): string {
  * hoja de cálculo ("+350/1.16*.4"): se guarda el resultado.
  */
 export function num(v: string): number | null {
+  // "50%" o "50 %" es 50: el símbolo de porcentaje no cambia el número
+  v = v.replace(/\s*%\s*$/, '')
   if (v.trim() === '') return null
   if (esOperacion(v)) return evaluarExpresion(v)
   const n = Number(v.trim().replace(/^[=+]/, '').replace(',', '.'))
