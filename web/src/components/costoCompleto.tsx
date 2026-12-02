@@ -134,6 +134,9 @@ export function TarjetaCostosFijos({ activo }: { activo: Activo }) {
   const guardarDatos = async () => {
     setError(null)
     setOk(false)
+    // Un campo escrito que no es un número no se descarta en silencio
+    const malos = ([['Valor de reposición', rep], ['Valor residual', res], ['Vida útil', vida], ['Retorno vacío', vacio]] as const).filter(([, t]) => t.trim() && num(t) == null)
+    if (malos.length) return setError(`No entiendo el número en: ${malos.map(([n]) => n).join(', ')}.`)
     const v = num(vacio)
     if (v != null && (v < 0 || v >= 100)) return setError('El retorno vacío va de 0 a 99 %.')
     if (num(res) != null && num(rep) != null && num(res)! > num(rep)!) return setError('El valor residual no puede ser mayor que el de reposición.')
@@ -190,40 +193,56 @@ export function TarjetaCostosFijos({ activo }: { activo: Activo }) {
 function FilaFijo({ c, puede }: { c: CostoFijo; puede: boolean }) {
   const e = useEmpresa()
   const activo = vigente(c, hoyISO())
+  const [editar, setEditar] = useState(false)
   return (
+    <>
     <tr style={activo ? undefined : { opacity: 0.55 }}>
       <td>{CONCEPTOS_FIJOS[c.concepto]}{c.descripcion && <div className="sec chico">{c.descripcion}</div>}</td>
       <td className="num">{dinero(c.monto_mensual)}{c.monto_bs != null && <div className="sec chico">Bs {numero(c.monto_bs, 2)} ÷ {numero(c.tasa_bcv, 4)}</div>}</td>
       <td className="chico">desde {fecha(c.desde)}{c.hasta ? ` hasta ${fecha(c.hasta)}` : ''}</td>
       <td>
-        {puede && activo && (
-          <button className="chico" onClick={() => confirm('¿Ya no se paga desde hoy? Queda en el historial.') && void e.guardar('costosFijos', { ...c, hasta: hoyISO() })}>
-            Terminar
-          </button>
+        {puede && (
+          <div className="fila" style={{ gap: 6, flexWrap: 'nowrap' }}>
+            <button className="chico" onClick={() => setEditar(true)}>Editar</button>
+            {activo && (
+              <button className="chico" onClick={() => confirm('¿Ya no se paga desde hoy? Queda en el historial.') && void e.guardar('costosFijos', { ...c, hasta: hoyISO() })}>
+                Terminar
+              </button>
+            )}
+          </div>
         )}
       </td>
     </tr>
+    {editar && <FormCostoFijo activoId={c.activo_id} existente={c} onCerrar={() => setEditar(false)} />}
+    </>
   )
 }
 
-/** Alta de un costo fijo mensual (de un activo, o indirecto de la empresa si activoId es null). */
-export function FormCostoFijo({ activoId, onCerrar }: { activoId: string | null; onCerrar: () => void }) {
+/**
+ * Alta o edición de un costo fijo mensual (de un activo, o indirecto de
+ * la empresa si activoId es null). Editar cambia el registro tal cual
+ * (Andrea, 2/dic/2026); si el monto cambió desde una fecha, conviene
+ * "Terminar" el viejo y crear uno nuevo para no alterar los meses pasados.
+ */
+export function FormCostoFijo({ activoId, existente, onCerrar }: { activoId: string | null; existente?: CostoFijo; onCerrar: () => void }) {
   const e = useEmpresa()
   const indirecto = activoId == null
-  const [concepto, setConcepto] = useState<string>(indirecto ? 'oficina' : 'chofer')
-  const [descripcion, setDescripcion] = useState('')
-  const [desde, setDesde] = useState(hoyISO())
-  const [monto, setMonto] = useState<MontoEnDolares>({ usd: null })
+  const [concepto, setConcepto] = useState<string>(existente?.concepto ?? (indirecto ? 'oficina' : 'chofer'))
+  const [descripcion, setDescripcion] = useState(existente?.descripcion ?? '')
+  const [desde, setDesde] = useState(existente?.desde ?? hoyISO())
+  const [hasta, setHasta] = useState(existente?.hasta ?? '')
+  const [monto, setMonto] = useState<MontoEnDolares>(existente ? { usd: existente.monto_mensual, monto_bs: existente.monto_bs ?? null, tasa_bcv: existente.tasa_bcv ?? null } : { usd: null })
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const opciones = Object.fromEntries(
     Object.entries(CONCEPTOS_FIJOS).filter(([k]) => (indirecto ? ['administracion', 'oficina', 'otro'].includes(k) : !['administracion', 'oficina'].includes(k))),
   )
   const guardar = async () => {
-    if (monto.usd == null) return setError('Falta el monto mensual.')
+    if (monto.usd == null) return setError(monto.monto_bs != null ? 'Anota la tasa BCV.' : 'Falta el monto mensual.')
+    if (hasta && hasta < desde) return setError('"Hasta" no puede ser antes de "Desde".')
     setEnviando(true)
     try {
-      await e.guardar('costosFijos', { activo_id: activoId, concepto, descripcion: descripcion.trim() || null, monto_mensual: monto.usd, monto_bs: monto.monto_bs ?? null, tasa_bcv: monto.tasa_bcv ?? null, desde, hasta: null })
+      await e.guardar('costosFijos', { ...(existente ?? {}), activo_id: activoId, concepto, descripcion: descripcion.trim() || null, monto_mensual: monto.usd, monto_bs: monto.monto_bs ?? null, tasa_bcv: monto.tasa_bcv ?? null, desde, hasta: hasta || null })
       onCerrar()
     } catch (x) {
       setError(mensajeError(x))
@@ -234,18 +253,20 @@ export function FormCostoFijo({ activoId, onCerrar }: { activoId: string | null;
   return (
     <Modal
       abierto
-      titulo={indirecto ? 'Costo indirecto de la empresa' : 'Costo fijo del activo'}
+      titulo={`${existente ? 'Editar' : 'Nuevo'} ${indirecto ? 'costo indirecto de la empresa' : 'costo fijo del activo'}`}
       onCerrar={onCerrar}
       pie={<><button onClick={onCerrar}>Cancelar</button><button className="primario" disabled={enviando} onClick={() => void guardar()}>Guardar</button></>}
     >
       <div className="grid grid-2">
         <Campo etiqueta="Concepto"><Selector valor={concepto} onCambio={setConcepto} opciones={opciones} /></Campo>
         <Campo etiqueta="Desde"><input type="date" value={desde} onChange={(x) => setDesde(x.target.value)} /></Campo>
+        {existente && <Campo etiqueta="Hasta (vacío = vigente)"><input type="date" value={hasta} onChange={(x) => setHasta(x.target.value)} /></Campo>}
       </div>
       <Campo etiqueta="Detalle (opcional)"><input value={descripcion} onChange={(x) => setDescripcion(x.target.value)} placeholder={concepto === 'chofer' ? 'Ej.: sueldo + prestaciones + viáticos' : ''} /></Campo>
       <CampoMonto etiqueta="Monto al mes" fechaFactura={desde} valor={monto} onCambio={setMonto} />
       {concepto === 'chofer' && <span className="chico sec">Suma todo lo que cuesta el chofer al mes: sueldo, bonos, prestaciones, vacaciones, utilidades, cesta ticket y viáticos fijos.</span>}
       {concepto === 'financiamiento' && <span className="chico sec">La cuota del crédito o, si el vehículo está pagado, lo que rendiría ese dinero (costo del capital).</span>}
+      {existente && <span className="chico sec">Editar cambia este registro en todos los meses donde aplica. Si el monto cambió desde una fecha (p. ej. aumento de sueldo), mejor "Terminar" el anterior y crear uno nuevo: así los meses pasados conservan su costo.</span>}
       <ErrorMsg error={error} />
     </Modal>
   )
