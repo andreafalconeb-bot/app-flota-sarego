@@ -104,6 +104,18 @@
   con alertas de compra (`previsionNeumaticos`). Un activo sin ningún
   neumático registrado no cuenta como vacío. La viscosidad no se pide
   aparte al registrar el servicio: va en el nombre del producto.
+- **Fichas técnicas** (0153, Andrea 6/dic/2026): PDF por parte del
+  activo (cada compartimiento, neumáticos y el equipo en general) en
+  `src/components/fichas.tsx`. Las suben el personal de SAREGO asignado o
+  el cliente con permiso de carga; depósito privado `flota-documentos`,
+  registro en `documentos` (`flota_documentos`). Subir y abrir piden
+  internet (enlace firmado de 10 minutos).
+- **Medida de neumáticos por eje** (0153, `medidas_eje`): obligatoria al
+  crear un activo con neumáticos; la previsión la usa para las
+  posiciones vacías y, si falta, toma la de los montados.
+- **Otro proveedor**: la nota ⓘ pide la descripción completa del
+  lubricante (marca, nombre comercial, viscosidad y niveles de servicio
+  o aprobaciones de la ficha técnica del equipo).
 - **Facturas de neumáticos**: las importa solo el personal de SAREGO
   asignado a la empresa (y la gestión); el cliente solo las recibe. Lo
   exige la base (`flota_factura_erp`, políticas de `flota_facturas` y

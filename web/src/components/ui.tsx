@@ -66,9 +66,14 @@ export const NOTA_CALCULO = 'Admite operaciones, como en Excel: 350/1,16*0,4 · 
  * tocarlo, en tablet) muestra que el campo admite operaciones.
  */
 export function AyudaCalculo() {
+  return <Ayuda texto={NOTA_CALCULO} icono="±×÷" />
+}
+
+/** Ícono con una nota que se lee al pasar el mouse o tocarlo. */
+export function Ayuda({ texto, icono = 'ⓘ' }: { texto: string; icono?: string }) {
   return (
-    <span className="ayuda-calc" tabIndex={0} role="note" aria-label={NOTA_CALCULO} data-ayuda={NOTA_CALCULO} onClick={(e) => e.preventDefault()}>
-      ±×÷
+    <span className="ayuda-calc" tabIndex={0} role="note" aria-label={texto} data-ayuda={texto} onClick={(e) => e.preventDefault()}>
+      {icono}
     </span>
   )
 }

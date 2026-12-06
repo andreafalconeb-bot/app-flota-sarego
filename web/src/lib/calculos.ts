@@ -2239,7 +2239,10 @@ export function previsionNeumaticos(d: Datos, dias: number, hoy = new Date().toI
     const medidas = montados.map((n) => norm(n.medida)).filter((m) => m !== 'Sin medida')
     const comun = medidas.sort((x, y) => medidas.filter((m) => m === y).length - medidas.filter((m) => m === x).length)[0] ?? 'Sin medida'
     for (const pos of posicionesDeActivo(a)) {
-      if (pos !== 'R' && !montados.some((n) => n.posicion === pos)) necesidades.push({ activo: a, posicion: pos, neumatico: null, medida: comun, motivo: 'vacia', fecha: hoy })
+      // La medida del eje que se definió en el activo; si no, la más usada en él
+      const eje = /^(\d+)/.exec(pos)?.[1] ?? pos
+      const medida = a.medidas_eje?.[eje] ? norm(a.medidas_eje[eje]) : comun
+      if (pos !== 'R' && !montados.some((n) => n.posicion === pos)) necesidades.push({ activo: a, posicion: pos, neumatico: null, medida, motivo: 'vacia', fecha: hoy })
     }
   }
   const porMedida = new Map<string, StockMedida>()

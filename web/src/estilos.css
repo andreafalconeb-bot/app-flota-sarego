@@ -448,3 +448,7 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .vida-ok { background: var(--ok); }
 .vida-alerta { background: var(--alerta); }
 .vida-critico { background: var(--critico); }
+
+/* Fichas técnicas */
+.fichas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ficha { display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie-2); }
