@@ -4,6 +4,7 @@
 // guarda en el equipo para poder elegir sin internet (versión pago).
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Ayuda } from './ui'
 
 export interface Fluido {
   codigo: string
@@ -94,7 +95,10 @@ export function SelectorFluido({ valor, onCambio, componente }: {
 
   if (otro) {
     return (
-      <div className="pila" style={{ gap: 4 }}>
+      <div className="pila campo-monto" style={{ gap: 4 }}>
+        <span className="chico">
+          Otro proveedor <Ayuda texto="Recuerda anotar la descripción completa del lubricante: marca, nombre comercial, viscosidad y niveles de servicio y/o aprobaciones necesarias especificadas en la ficha técnica del equipo." />
+        </span>
         <input value={valor.producto} onChange={(e) => onCambio({ producto: e.target.value, codigo: null })} placeholder="Marca, producto y viscosidad de otro proveedor (ej.: Shell Rimula R4 15W-40)" />
         <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => { setOtro(false); onCambio({ producto: '', codigo: null }) }}>
           Elegir del catálogo de SAREGO

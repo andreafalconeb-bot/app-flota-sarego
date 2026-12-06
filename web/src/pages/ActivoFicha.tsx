@@ -13,6 +13,7 @@ import { AvisoLectura, FormInactividad, Semana } from '../components/inactividad
 import { TarjetaCostoKm, TarjetaCostoOperacion } from '../components/costoOperacion'
 import { TarjetaCostosFijos } from '../components/costoCompleto'
 import { BarraVida } from '../components/prevision'
+import { FichasTecnicas } from '../components/fichas'
 import { Campo, ErrorMsg, Metrica, Pill, Selector, SoloPago, Vacio, mensajeError } from '../components/ui'
 
 const PESTANAS = { fluidos: 'Fluidos', analisis: 'Análisis de aceite', combustible: 'Combustible', neumaticos: 'Neumáticos', costos: 'Costos', lecturas: 'Lecturas', datos: 'Datos' }
@@ -191,6 +192,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                     {p.venceFecha && ` el ${fecha(p.venceFecha)}`}
                   </span>
                 )}
+                <FichasTecnicas activo={activo} comp={c} parte={c.componente} />
                 <UltimoAnalisis comp={c} />
                 {e.tiene('intervalo_sugerido') && sugerido && (
                   <div className="aviso chico">
@@ -461,6 +463,7 @@ function Datos({ activo }: { activo: Activo }) {
     ['Combustible', etiqueta(COMBUSTIBLES, activo.combustible)],
     ['Medidor', etiqueta(MEDIDORES, activo.medidor)],
     ['Ejes y neumáticos', PLANTILLAS[activo.configuracion ?? '']?.nombre ?? '—'],
+    ['Medida de neumáticos', Object.entries(activo.medidas_eje ?? {}).map(([eje, m]) => `Eje ${eje}: ${m}`).join(' · ') || 'Sin definir (edita el activo para proyectar compras)'],
     ['Sede', e.datos.sitios.find((s) => s.id === activo.sitio_id)?.nombre ?? '—'],
     ['Notas', activo.notas ?? '—'],
   ]
@@ -473,6 +476,7 @@ function Datos({ activo }: { activo: Activo }) {
           ))}
         </tbody>
       </table>
+      <FichasTecnicas activo={activo} parte="activo" titulo="Fichas técnicas del equipo" />
       <ErrorMsg error={error} />
       {e.puedeEscribir && (
         <div className="fila">

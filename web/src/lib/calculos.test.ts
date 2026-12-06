@@ -658,6 +658,10 @@ describe('costo por km y proyección de neumáticos', () => {
     // En 300 días también llega al remanente: hacen falta 2 y hay 1
     r = previsionNeumaticos(d, 300, '2026-11-27', pos)
     expect(r.stock[0]).toMatchObject({ necesarios: 2, nuevos: 1, faltan: 1 })
+    // La posición vacía toma la medida definida para su eje
+    d.activos[0] = { ...d.activos[0], medidas_eje: { '1': '11r22.5' } }
+    r = previsionNeumaticos(d, 30, '2026-11-27', pos)
+    expect(r.necesidades.find((x) => x.motivo === 'vacia')!.medida).toBe('11R22.5')
     // Un activo sin ningún neumático registrado no cuenta como vacío
     d.activos.push(activo({ id: 'a2', codigo: 'U-02' }))
     r = previsionNeumaticos(d, 30, '2026-11-27', pos)

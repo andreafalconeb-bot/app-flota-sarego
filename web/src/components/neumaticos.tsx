@@ -10,6 +10,7 @@ import { InspeccionGrafica, PATRONES, type FilaInspeccion } from './inspeccionGr
 import { LeyendaEstados, PlantaVehiculo, type Celda } from './planta'
 import { ResumenPresiones } from './presiones'
 import { PerdidaPresionActivo, ProyeccionNeumaticos } from './costoOperacion'
+import { FichasTecnicas } from './fichas'
 import { RAZONES_DESECHO, VALVULAS, etiqueta } from '../lib/catalogos'
 import { Campo, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, num } from './ui'
 
@@ -129,6 +130,10 @@ export function NeumaticosActivo({ activo }: { activo: Activo }) {
         </div>
       )}
       <ResumenPresiones activo={activo} montados={montados} puedeEditar={esAdminEmpresa} />
+      {!Object.keys(activo.medidas_eje ?? {}).length && (
+        <div className="aviso alerta chico">Falta la medida de los neumáticos de este activo: edítalo en "Datos" para proyectar sus compras.</div>
+      )}
+      <FichasTecnicas activo={activo} parte="neumaticos" titulo="Fichas técnicas de neumáticos" />
       <PlantaVehiculo configuracion={activo.configuracion} celda={celda} onElegir={setPosicion} />
       <LeyendaEstados />
       <ProyeccionNeumaticos activo={activo} montados={montados} />

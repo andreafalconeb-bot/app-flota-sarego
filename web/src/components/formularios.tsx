@@ -6,7 +6,8 @@ import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato
 import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, nombreFluido, tiposServicio, unidadFluido } from '../lib/catalogos'
 import { coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
 import { CampoMonto, NormasBs, type MontoEnDolares } from './costoCompleto'
-import { plantillaPorTipo } from '../lib/ejes'
+import { PLANTILLAS, ejeDe, plantillaPorTipo } from '../lib/ejes'
+import { ID_LISTA_MEDIDAS } from '../lib/medidas'
 import { MedidaYCapacidad, capacidadInicial } from './medidaNeumatico'
 import { SelectorEjes, SelectorTipo } from './dibujos'
 import { SelectorFluido } from './fluidos'
@@ -242,6 +243,19 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
   }))
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
+  // Medida de los neumáticos por eje (Andrea, 6/dic/2026): sin ella no se
+  // pueden proyectar las compras. Al editar, se toma la guardada o la de
+  // los neumáticos montados.
+  const [medidas, setMedidas] = useState<Record<string, string>>(() => {
+    const m: Record<string, string> = { ...(activo?.medidas_eje ?? {}) }
+    if (activo) {
+      for (const n of datos.neumaticos.filter((x) => x.activo_id === activo.id && x.estado === 'montado' && x.medida && x.posicion)) {
+        const eje = ejeDe(n.posicion!)
+        if (eje !== 'R' && !m[eje]) m[eje] = n.medida!
+      }
+    }
+    return m
+  })
   const [comps, setComps] = useState<string[]>(() => compartimientosSugeridos('camion'))
   const { error, enviando, enviar } = useEnvio(onCerrar)
   const nuevo = !activo
@@ -259,6 +273,9 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
       const codigo = f.codigo.trim()
       if (!codigo) return 'Falta el número de unidad.'
       if (datos.activos.some((a) => a.codigo.toLowerCase() === codigo.toLowerCase() && a.id !== activo?.id)) return 'Ya hay un activo con ese número.'
+      const ejes = (PLANTILLAS[f.configuracion ?? ''] ?? PLANTILLAS.ninguna).ejes.map((e) => ejeDe(e.posiciones[0]))
+      const faltanMedidas = ejes.filter((e) => !medidas[e]?.trim())
+      if (nuevo && faltanMedidas.length) return `Falta la medida de los neumáticos del eje ${faltanMedidas.join(', ')}: sin ella no se pueden proyectar las compras.`
       const fila: Partial<Activo> = {
         ...(activo ?? {
           activo: true,
@@ -278,6 +295,12 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
         combustible: f.combustible as Activo['combustible'],
         medidor: f.medidor as Activo['medidor'],
         configuracion: f.configuracion,
+        medidas_eje: Object.fromEntries(
+          (PLANTILLAS[f.configuracion ?? ''] ?? PLANTILLAS.ninguna).ejes
+            .map((e) => ejeDe(e.posiciones[0]))
+            .filter((e) => medidas[e]?.trim())
+            .map((e) => [e, medidas[e].trim().toUpperCase()]),
+        ),
         sitio_id: f.sitio_id || null,
         notas: f.notas.trim() || null,
       }
@@ -341,6 +364,35 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
           <span>Ejes y neumáticos (visto desde arriba, el frente arriba)</span>
           <SelectorEjes valor={f.configuracion ?? 'ninguna'} onCambio={(v) => setF({ ...f, configuracion: v })} />
         </div>
+        {(PLANTILLAS[f.configuracion ?? ''] ?? PLANTILLAS.ninguna).ejes.length > 0 && (
+          <div className="campo ancho-completo pila" style={{ gap: 6 }}>
+            <span>Medida de los neumáticos por eje {nuevo ? '(obligatoria)' : ''}</span>
+            <div className="fila">
+              {(PLANTILLAS[f.configuracion ?? ''] ?? PLANTILLAS.ninguna).ejes.map((e, i) => {
+                const eje = ejeDe(e.posiciones[0])
+                const falta = !medidas[eje]?.trim()
+                return (
+                  <label key={eje} className="campo" style={{ minWidth: 190, flex: 1 }}>
+                    <span className="chico">Eje {eje} · {e.nombre}</span>
+                    <input
+                      list={ID_LISTA_MEDIDAS}
+                      className={falta && !nuevo ? 'entrada-falta' : undefined}
+                      value={medidas[eje] ?? ''}
+                      placeholder="Ej.: 295/80R22.5"
+                      onChange={(x) => setMedidas({ ...medidas, [eje]: x.target.value })}
+                    />
+                    {i === 0 && medidas[eje]?.trim() && (PLANTILLAS[f.configuracion ?? '']?.ejes.length ?? 0) > 1 && (
+                      <button type="button" className="chico" onClick={(x) => { x.preventDefault(); setMedidas(Object.fromEntries(PLANTILLAS[f.configuracion!].ejes.map((y) => [ejeDe(y.posiciones[0]), medidas[eje]]))) }}>
+                        La misma en todos los ejes
+                      </button>
+                    )}
+                  </label>
+                )
+              })}
+            </div>
+            <span className="chico sec">Con la medida se proyectan las compras de neumáticos aunque todavía no estén cargados en la app.</span>
+          </div>
+        )}
         {datos.sitios.length > 0 && (
           <Campo etiqueta="Sede">
             <Selector valor={f.sitio_id} onCambio={(v) => setF({ ...f, sitio_id: v })} opciones={Object.fromEntries(datos.sitios.map((s) => [s.id, s.nombre]))} vacio="Sin sede" />
