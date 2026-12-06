@@ -44,6 +44,8 @@ export type Funcion =
   | 'costo_completo'
   /** Acumulado de lubricantes y grasa por tipo, marca, producto y viscosidad */
   | 'consumo_fluidos'
+  /** Previsión de lubricantes, grasa y neumáticos para los próximos días */
+  | 'prevision'
   | 'intervalo_sugerido'
   | 'informe_aditivo'
   | 'alarmas'
@@ -54,7 +56,7 @@ export type Funcion =
  * alerta): solo pago (Andrea, 23/nov/2026); en la gratis el cliente ve
  * los datos y lo verifica a mano.
  */
-const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
+const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
 
 export function disponible(plan: Plan, f: Funcion): boolean {
   return plan === 'pago' || !SOLO_PAGO.includes(f)
@@ -2072,4 +2074,189 @@ export function agruparFluidos(usos: UsoFluido[], por: AgruparFluidos): GrupoFlu
     m.set(k, g)
   }
   return [...m.values()].sort((a, b) => b.costo - a.costo || a.clave.localeCompare(b.clave))
+}
+
+// ------------------------------------------------------------
+// Vida útil de cada lubricante y previsión de compras (Andrea, 6/dic/2026)
+// ------------------------------------------------------------
+export interface VidaFluido {
+  /** Lo que le queda, de 0 a 1 */
+  pct: number
+  /** Fecha aproximada del cambio */
+  fecha: string | null
+  /** Qué manda: la lectura (km u horas) o los días */
+  manda: 'lectura' | 'dias'
+}
+
+const masDias = (hoy: string, dias: number) => {
+  const f = new Date(hoy + 'T12:00:00')
+  f.setDate(f.getDate() + Math.round(dias))
+  return f.toISOString().slice(0, 10)
+}
+
+/**
+ * Vida útil restante del lubricante o grasa de un compartimiento: lo que
+ * le queda del intervalo (por lectura o por días, el que llegue primero)
+ * y la fecha aproximada del cambio, al ritmo de uso del activo. Null si
+ * no hay último cambio ni intervalo.
+ */
+export function vidaFluido(c: Compartimiento, activo: Activo, d: Datos, hoy = new Date().toISOString().slice(0, 10)): VidaFluido | null {
+  const p = proximoCambio(c, activo, d.servicios, new Date(hoy + 'T12:00:00').getTime())
+  if (!p.ultimo) return null
+  const diario = activo.en_inactividad ? 0 : usoPorDia(lecturasActivo(activo, d, p.unidad)) ?? 0
+  const opciones: VidaFluido[] = []
+  if (p.intervalo && p.restante != null) {
+    const pct = Math.max(0, Math.min(1, p.restante / p.intervalo))
+    opciones.push({ pct, fecha: p.restante <= 0 ? hoy : diario > 0 ? masDias(hoy, p.restante / diario) : null, manda: 'lectura' })
+  }
+  if (c.intervalo_dias && p.diasRestantes != null) {
+    opciones.push({ pct: Math.max(0, Math.min(1, p.diasRestantes / c.intervalo_dias)), fecha: p.diasRestantes <= 0 ? hoy : p.venceFecha, manda: 'dias' })
+  }
+  if (!opciones.length) return null
+  return opciones.sort((a, b) => a.pct - b.pct)[0]
+}
+
+export interface NecesidadFluido {
+  activo: Activo
+  comp: Compartimiento
+  producto: string
+  codigo: string | null
+  tipo: string
+  unidad: 'Lt' | 'Kg'
+  /** 'cambio' (los que tocan en el periodo) o 'relleno' (consumo estimado) */
+  clase: 'cambio' | 'relleno'
+  veces: number
+  cantidad: number
+  costo: number | null
+  /** Primer cambio del periodo */
+  fecha: string
+}
+
+/**
+ * Lubricante y grasa que van a hacer falta en los próximos `dias`: los
+ * cambios que tocan (al ritmo de uso de cada activo, y si el intervalo es
+ * corto, más de uno) y los rellenos, estimados con lo que se rellenó por
+ * km u hora en los últimos 6 meses. El costo sale del último precio por
+ * Lt o Kg pagado en ese compartimiento.
+ */
+export function previsionFluidos(d: Datos, dias: number, hoy = new Date().toISOString().slice(0, 10)): { necesidades: NecesidadFluido[]; sinDatos: { activo: Activo; comp: Compartimiento; motivo: string }[] } {
+  const necesidades: NecesidadFluido[] = []
+  const sinDatos: { activo: Activo; comp: Compartimiento; motivo: string }[] = []
+  const hace6 = masDias(hoy, -182)
+  for (const a of d.activos.filter((x) => x.activo)) {
+    const u = unidadPrincipal(a.medidor)
+    const diario = a.en_inactividad ? 0 : usoPorDia(lecturasActivo(a, d, u)) ?? 0
+    for (const c of d.compartimientos.filter((x) => x.activo_id === a.id)) {
+      const grasa = esGrasaComp(c.componente)
+      const base = { activo: a, comp: c, producto: c.producto?.trim() || 'Sin indicar (anota el que tiene en uso)', codigo: c.producto_codigo ?? null, tipo: grasa ? 'Grasa' : TIPO_DE_COMPONENTE[c.componente] ?? 'Otro', unidad: (grasa ? 'Kg' : 'Lt') as 'Lt' | 'Kg' }
+      const suyos = d.servicios.filter((s) => s.compartimiento_id === c.id)
+      const conPrecio = suyos.filter((s) => (s.litros ?? 0) > 0 && (s.costo_lubricante ?? 0) > 0).sort((x, y) => y.fecha.localeCompare(x.fecha))[0]
+      const precio = conPrecio ? conPrecio.costo_lubricante / conPrecio.litros! : null
+      const p = proximoCambio(c, a, d.servicios, new Date(hoy + 'T12:00:00').getTime())
+      const intervalo = p.intervalo
+      if (!p.ultimo || (!intervalo && !c.intervalo_dias)) {
+        sinDatos.push({ activo: a, comp: c, motivo: !p.ultimo ? 'sin cambios registrados' : 'sin intervalo de cambio' })
+      } else {
+        // Días hasta el primer cambio y cada cuántos días se repite
+        const porLectura = intervalo && p.restante != null && diario > 0 ? { primero: Math.max(0, p.restante / diario), cada: intervalo / diario } : intervalo && p.restante != null && p.restante <= 0 ? { primero: 0, cada: Infinity } : null
+        const porDias = c.intervalo_dias && p.diasRestantes != null ? { primero: Math.max(0, p.diasRestantes), cada: c.intervalo_dias } : null
+        const primero = Math.min(porLectura?.primero ?? Infinity, porDias?.primero ?? Infinity)
+        const cada = Math.min(porLectura?.cada ?? Infinity, porDias?.cada ?? Infinity)
+        if (primero <= dias) {
+          const veces = cada === Infinity || cada <= 0 ? 1 : 1 + Math.floor((dias - primero) / cada)
+          const cap = c.capacidad_l ?? conPrecio?.litros ?? 0
+          necesidades.push({ ...base, clase: 'cambio', veces, cantidad: cap * veces, costo: precio != null && cap ? precio * cap * veces : null, fecha: masDias(hoy, primero) })
+        }
+      }
+      // Rellenos: lo rellenado por unidad de uso en 6 meses, por lo que se va a usar
+      if (diario > 0) {
+        const rellenos = suyos.filter((s) => s.tipo === 'relleno' && s.fecha.slice(0, 10) >= hace6 && (s.litros ?? 0) > 0)
+        const uso = usoEnPeriodo(lecturasActivo(a, d, u), hace6, hoy)?.uso
+        if (rellenos.length && uso) {
+          const porUso = rellenos.reduce((t, s) => t + s.litros!, 0) / uso
+          const cantidad = porUso * diario * dias
+          if (cantidad > 0) necesidades.push({ ...base, clase: 'relleno', veces: 0, cantidad, costo: precio != null ? precio * cantidad : null, fecha: hoy })
+        }
+      }
+    }
+  }
+  return { necesidades: necesidades.sort((x, y) => x.fecha.localeCompare(y.fecha)), sinDatos }
+}
+
+const esGrasaComp = (componente: string) => componente === 'engrase'
+
+export interface NecesidadNeumatico {
+  activo: Activo
+  posicion: string
+  /** El que se va a sacar (null si la posición está vacía) */
+  neumatico: Neumatico | null
+  medida: string
+  motivo: 'remanente' | 'vacia'
+  fecha: string
+}
+
+export interface StockMedida {
+  medida: string
+  necesarios: number
+  /** En inventario: nuevos o renovados, y usados con banda útil */
+  nuevos: number
+  usados: number
+  faltan: number
+}
+
+/**
+ * Neumáticos que van a hacer falta en los próximos `dias`: los montados
+ * que llegan al remanente de 1,5 mm al ritmo de uso del activo, y las
+ * posiciones vacías. Se comparan con el inventario por medida: lo que
+ * falta es lo que hay que comprar. Los montados sin desgaste medido no se
+ * pueden prever (`sinProyeccion`).
+ */
+export function previsionNeumaticos(d: Datos, dias: number, hoy = new Date().toISOString().slice(0, 10), posicionesDeActivo: (a: Activo) => string[] = () => []): { necesidades: NecesidadNeumatico[]; stock: StockMedida[]; sinProyeccion: number; sinNeumaticos: Activo[] } {
+  const necesidades: NecesidadNeumatico[] = []
+  let sinProyeccion = 0
+  // Activos con posiciones pero ningún neumático registrado: lo más
+  // probable es que no se cargaron, no que rueden sin ellos
+  const sinNeumaticos: Activo[] = []
+  const norm = (m: string | null | undefined) => (m ?? '').trim().toUpperCase() || 'Sin medida'
+  for (const a of d.activos.filter((x) => x.activo)) {
+    const montados = d.neumaticos.filter((n) => n.estado === 'montado' && n.activo_id === a.id)
+    const diario = a.en_inactividad ? 0 : usoPorDia(lecturasActivo(a, d, unidadPrincipal(a.medidor))) ?? 0
+    for (const n of montados) {
+      const p = proyeccionNeumatico(n, d, hoy).proyeccion
+      if (!p) {
+        sinProyeccion++
+        continue
+      }
+      const queda = p.restanteHoy ?? p.restante
+      if (p.llego || queda <= 0) necesidades.push({ activo: a, posicion: n.posicion ?? '', neumatico: n, medida: norm(n.medida), motivo: 'remanente', fecha: hoy })
+      else if (diario > 0 && queda <= diario * dias) necesidades.push({ activo: a, posicion: n.posicion ?? '', neumatico: n, medida: norm(n.medida), motivo: 'remanente', fecha: masDias(hoy, queda / diario) })
+    }
+    if (!montados.length) {
+      if (posicionesDeActivo(a).length) sinNeumaticos.push(a)
+      continue
+    }
+    // Posiciones vacías: la medida más usada en el activo
+    const medidas = montados.map((n) => norm(n.medida)).filter((m) => m !== 'Sin medida')
+    const comun = medidas.sort((x, y) => medidas.filter((m) => m === y).length - medidas.filter((m) => m === x).length)[0] ?? 'Sin medida'
+    for (const pos of posicionesDeActivo(a)) {
+      if (pos !== 'R' && !montados.some((n) => n.posicion === pos)) necesidades.push({ activo: a, posicion: pos, neumatico: null, medida: comun, motivo: 'vacia', fecha: hoy })
+    }
+  }
+  const porMedida = new Map<string, StockMedida>()
+  const fila = (m: string) => porMedida.get(m) ?? porMedida.set(m, { medida: m, necesarios: 0, nuevos: 0, usados: 0, faltan: 0 }).get(m)!
+  for (const x of necesidades) fila(x.medida).necesarios++
+  const medidasEn = new Set(necesidades.map((x) => x.medida))
+  const conds = new Map(d.neumaticos.map((n) => [n.id, condicionNeumatico(n, d.movimientos, [])]))
+  for (const n of d.neumaticos.filter((x) => x.estado === 'inventario' && medidasEn.has(norm(x.medida)))) {
+    const c = conds.get(n.id)!
+    if (c.nuevo || (n.renovaciones ?? 0) > 0) fila(norm(n.medida)).nuevos++
+    else if (c.mm == null || c.mm > REMANENTE_MM + 2) fila(norm(n.medida)).usados++
+  }
+  for (const s of porMedida.values()) s.faltan = Math.max(0, s.necesarios - s.nuevos - s.usados)
+  return {
+    necesidades: necesidades.sort((x, y) => x.fecha.localeCompare(y.fecha)),
+    stock: [...porMedida.values()].sort((x, y) => y.faltan - x.faltan || x.medida.localeCompare(y.medida)),
+    sinProyeccion,
+    sinNeumaticos,
+  }
 }

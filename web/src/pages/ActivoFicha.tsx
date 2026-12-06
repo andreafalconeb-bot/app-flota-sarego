@@ -12,6 +12,7 @@ import { AnalisisActivo, UltimoAnalisis } from '../components/analisis'
 import { AvisoLectura, FormInactividad, Semana } from '../components/inactividad'
 import { TarjetaCostoKm, TarjetaCostoOperacion } from '../components/costoOperacion'
 import { TarjetaCostosFijos } from '../components/costoCompleto'
+import { BarraVida } from '../components/prevision'
 import { Campo, ErrorMsg, Metrica, Pill, Selector, SoloPago, Vacio, mensajeError } from '../components/ui'
 
 const PESTANAS = { fluidos: 'Fluidos', analisis: 'Análisis de aceite', combustible: 'Combustible', neumaticos: 'Neumáticos', costos: 'Costos', lecturas: 'Lecturas', datos: 'Datos' }
@@ -156,6 +157,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                   Cambia cada {p.intervalo ? `${numero(p.intervalo)} ${unidadTxt(u)}` : '—'}
                   {c.intervalo_dias ? ` o ${c.intervalo_dias} días` : ''}
                 </span>
+                <BarraVida comp={c} activo={activo} />
                 {p.ultimo ? (
                   <span className="chico sec">
                     Último cambio: {fecha(p.ultimo.fecha)}

@@ -440,3 +440,11 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 
 /* Campo obligatorio que falta: marcado en rojo */
 .entrada-falta { border-color: var(--critico) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--critico) 20%, transparent); }
+
+/* Vida útil del lubricante o grasa */
+.vida { display: grid; gap: 4px; }
+.vida-barra { height: 10px; border-radius: 5px; background: var(--superficie-2); border: 1px solid var(--borde); overflow: hidden; }
+.vida-barra > span { display: block; height: 100%; }
+.vida-ok { background: var(--ok); }
+.vida-alerta { background: var(--alerta); }
+.vida-critico { background: var(--critico); }

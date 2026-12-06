@@ -8,6 +8,7 @@ import { estadoProfundidad } from '../lib/calculos'
 import { FormNeumatico } from '../components/formularios'
 import { Pill, Vacio } from '../components/ui'
 import { TarjetaFacturas } from '../components/facturas'
+import { PrevisionNeumaticos } from '../components/prevision'
 import { condiciones } from '../components/neumaticos'
 import { claseNeumatico, profundidadIlogica, proyeccionNeumatico, resumenInventario, type FilaResumen } from '../lib/calculos'
 import { dineroUnidad, textoProyeccion, un } from '../components/costoOperacion'
@@ -53,6 +54,7 @@ export default function Neumaticos() {
         </select>
       </div>
       <TarjetaFacturas />
+      <PrevisionNeumaticos />
       {estado === 'inventario' && <ResumenInventario resumen={resumen} />}
       <p className="sec chico" style={{ margin: 0 }}>Para montar, rotar o inspeccionar, entra al activo y abre la pestaña Neumáticos.</p>
       {lista.length === 0 ? (

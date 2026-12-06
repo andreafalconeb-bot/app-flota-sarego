@@ -95,7 +95,7 @@ export function SelectorFluido({ valor, onCambio, componente }: {
   if (otro) {
     return (
       <div className="pila" style={{ gap: 4 }}>
-        <input value={valor.producto} onChange={(e) => onCambio({ producto: e.target.value, codigo: null })} placeholder="Marca y producto de otro proveedor (ej.: Shell Rimula R4 15W-40)" />
+        <input value={valor.producto} onChange={(e) => onCambio({ producto: e.target.value, codigo: null })} placeholder="Marca, producto y viscosidad de otro proveedor (ej.: Shell Rimula R4 15W-40)" />
         <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => { setOtro(false); onCambio({ producto: '', codigo: null }) }}>
           Elegir del catálogo de SAREGO
         </button>
