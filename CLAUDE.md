@@ -87,6 +87,17 @@
   (`evaluarExpresion`, analizador propio, sin eval). Mientras se escribe
   se ve el resultado (`ResultadoCalculo`) y al salir del campo queda el
   número (`instalarCalculoAlSalir`, en main.tsx).
+- **Lubricantes y grasa** (Andrea, 6/dic/2026, versión pago,
+  `consumo_fluidos`): pestaña `/lubricantes` con lo usado y su costo (solo
+  el producto, sin filtros ni mano de obra), agrupado por tipo (según el
+  compartimiento), marca, producto o viscosidad (`viscosidadDe`, leída del
+  nombre). Tocar una fila muestra dónde se usó: por activo y cada
+  servicio (`usosDeFluidos`, `agruparFluidos`). Lo apagado para la
+  gratis va desenfocado: se ve cómo es, no los datos.
+- **Facturas de neumáticos**: las importa solo el personal de SAREGO
+  asignado a la empresa (y la gestión); el cliente solo las recibe. Lo
+  exige la base (`flota_factura_erp`, políticas de `flota_facturas` y
+  `flota_proteger_neumatico`), no solo la pantalla.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a

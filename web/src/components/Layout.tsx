@@ -50,6 +50,7 @@ export default function Layout() {
           <NavLink to={`${base}/activos`}>Activos</NavLink>
           <NavLink to={`${base}/neumaticos`}>Neumáticos</NavLink>
           <NavLink to={`${base}/combustible`}>Combustible</NavLink>
+          <NavLink to={`${base}/lubricantes`}>Lubricantes</NavLink>
           <NavLink to={`${base}/costos`}>Costos</NavLink>
           <NavLink to={`${base}/flete`}>Flete</NavLink>
           <NavLink to={`${base}/informe`}>Informe</NavLink>
