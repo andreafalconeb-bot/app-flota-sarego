@@ -94,6 +94,16 @@
   nombre). Tocar una fila muestra dónde se usó: por activo y cada
   servicio (`usosDeFluidos`, `agruparFluidos`). Lo apagado para la
   gratis va desenfocado: se ve cómo es, no los datos.
+- **Vida útil y previsión** (Andrea, 6/dic/2026): cada compartimiento
+  muestra una barra con el % de vida útil restante y la fecha aproximada
+  del cambio (`vidaFluido`, por lectura o días, lo que llegue primero).
+  Previsión de los próximos N días (30 por defecto, versión pago,
+  `prevision`): en Lubricantes, cambios que tocan y rellenos estimados con
+  cantidad y costo por producto (`previsionFluidos`); en Neumáticos, los
+  que llegan a 1,5 mm y las posiciones vacías contra el stock por medida,
+  con alertas de compra (`previsionNeumaticos`). Un activo sin ningún
+  neumático registrado no cuenta como vacío. La viscosidad no se pide
+  aparte al registrar el servicio: va en el nombre del producto.
 - **Facturas de neumáticos**: las importa solo el personal de SAREGO
   asignado a la empresa (y la gestión); el cliente solo las recibe. Lo
   exige la base (`flota_factura_erp`, políticas de `flota_facturas` y

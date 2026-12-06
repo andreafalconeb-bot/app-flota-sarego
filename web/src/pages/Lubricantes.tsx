@@ -12,6 +12,7 @@ import { useCatalogoFluidos } from '../components/fluidos'
 import { Bloqueado } from '../components/costoCompleto'
 import { desdePeriodo } from '../components/costoOperacion'
 import { Metrica, Pill, Vacio } from '../components/ui'
+import { PrevisionFluidos } from '../components/prevision'
 
 const PERIODOS: Record<string, string> = { '2': 'Últimos 3 meses', '5': 'Últimos 6 meses', '11': 'Últimos 12 meses', todo: 'Todo el historial' }
 const POR: Record<AgruparFluidos, string> = { tipo: 'Tipo', marca: 'Marca', producto: 'Producto', viscosidad: 'Viscosidad' }
@@ -44,6 +45,7 @@ export default function Lubricantes() {
           {Object.entries(PERIODOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
+      <PrevisionFluidos />
       <Bloqueado que="El acumulado de lubricantes y grasa" funcion="consumo_fluidos">
         <div className="grid grid-4">
           <Metrica valor={dinero(total.costo)} etiqueta="Costo de lubricantes y grasa" />

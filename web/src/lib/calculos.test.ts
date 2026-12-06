@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -632,6 +632,37 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(porVisc[0]).toMatchObject({ clave: 'SAE 15W-40', litros: 42 }) // Mobil y Castrol juntos
     expect(agruparFluidos(usos, 'marca').map((g) => g.clave)).toEqual(['MOBIL', 'CASTROL', 'SHELL'])
     expect(usos.find((u) => u.marca === 'MOBIL')!.costo).toBe(190) // sin los filtros
+  })
+
+  it('vida útil del lubricante y previsión de cambios', () => {
+    const d = base() // trabaja 4.000 km en 31 días (~129 km/día) y marca 124.000 km
+    d.compartimientos = [comp({ id: 'c1', componente: 'motor', intervalo_km: 10000, capacidad_l: 38, producto: 'MOBIL DELVAC MX 15W40' })]
+    d.servicios = [serv({ fecha: '2026-10-05', compartimiento_id: 'c1', km: 118000, litros: 38, costo_lubricante: 190 })]
+    const v = vidaFluido(d.compartimientos[0], d.activos[0], d, '2026-11-27')!
+    expect(v.pct).toBeCloseTo(0.4, 6) // le quedan 4.000 de 10.000 km
+    expect(v.fecha).toBe('2026-12-28') // 4.000 km a ~129 km/día = 31 días
+    expect(previsionFluidos(d, 30, '2026-11-27').necesidades).toEqual([]) // todavía no le toca
+    const n = previsionFluidos(d, 60, '2026-11-27').necesidades
+    expect(n).toHaveLength(1)
+    expect(n[0]).toMatchObject({ clase: 'cambio', veces: 1, cantidad: 38, costo: 190, unidad: 'Lt', fecha: '2026-12-28' })
+  })
+
+  it('previsión de neumáticos contra el stock', () => {
+    const d = base()
+    d.neumaticos = [neu({ medida: '295/80R22.5' }), neu({ id: 'n2', medida: '295/80r22.5', estado: 'inventario', activo_id: null, posicion: null })]
+    const pos = () => ['1I', '1D']
+    // En 30 días no llega a 1,5 mm (le quedan ~34.000 km); la 1D está vacía
+    let r = previsionNeumaticos(d, 30, '2026-11-27', pos)
+    expect(r.necesidades.map((x) => [x.posicion, x.motivo])).toEqual([['1D', 'vacia']])
+    expect(r.stock).toEqual([{ medida: '295/80R22.5', necesarios: 1, nuevos: 1, usados: 0, faltan: 0 }])
+    // En 300 días también llega al remanente: hacen falta 2 y hay 1
+    r = previsionNeumaticos(d, 300, '2026-11-27', pos)
+    expect(r.stock[0]).toMatchObject({ necesarios: 2, nuevos: 1, faltan: 1 })
+    // Un activo sin ningún neumático registrado no cuenta como vacío
+    d.activos.push(activo({ id: 'a2', codigo: 'U-02' }))
+    r = previsionNeumaticos(d, 30, '2026-11-27', pos)
+    expect(r.sinNeumaticos.map((a) => a.codigo)).toEqual(['U-02'])
+    expect(r.necesidades.every((x) => x.activo.id === 'a1')).toBe(true)
   })
 
   it('pareja dual', () => {
