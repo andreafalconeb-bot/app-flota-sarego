@@ -399,7 +399,8 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .costo-km td.num { white-space: nowrap; }
 
 /* Versión gratis: se ve pero no se usa */
-.bloqueado { opacity: .55; filter: grayscale(.4); pointer-events: none; user-select: none; }
+/* Versión gratis: se ve cómo es, pero los datos no se leen */
+.bloqueado { opacity: .6; filter: grayscale(.4) blur(3px); pointer-events: none; user-select: none; }
 .enlace { background: none; border: 0; padding: 0; color: var(--acento); text-decoration: underline; cursor: pointer; }
 .completitud { display: grid; gap: 4px; }
 .completitud .barra { height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }

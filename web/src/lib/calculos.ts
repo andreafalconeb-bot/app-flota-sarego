@@ -42,6 +42,8 @@ export type Funcion =
   | 'costo_por_hora'
   /** Costos fijos, indirectos, depreciación, retorno vacío y calculadora de flete (0144) */
   | 'costo_completo'
+  /** Acumulado de lubricantes y grasa por tipo, marca, producto y viscosidad */
+  | 'consumo_fluidos'
   | 'intervalo_sugerido'
   | 'informe_aditivo'
   | 'alarmas'
@@ -52,7 +54,7 @@ export type Funcion =
  * alerta): solo pago (Andrea, 23/nov/2026); en la gratis el cliente ve
  * los datos y lo verifica a mano.
  */
-const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
+const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
 
 export function disponible(plan: Plan, f: Funcion): boolean {
   return plan === 'pago' || !SOLO_PAGO.includes(f)
@@ -1942,4 +1944,132 @@ export function evaluarExpresion(texto: string): number | null {
   }
   const r = suma()
   return r != null && i === s.length && isFinite(r) ? r : null
+}
+
+// ------------------------------------------------------------
+// Acumulado de lubricantes y grasa (Andrea, 6/dic/2026, versión pago)
+// ------------------------------------------------------------
+/** Tipo de lubricante según el compartimiento donde se usó. */
+export const TIPO_DE_COMPONENTE: Record<string, string> = {
+  motor: 'Motor',
+  transmision: 'Transmisión',
+  caja_transferencia: 'Transmisión',
+  convertidor_par: 'Transmisión',
+  diferencial: 'Engranajes (diferencial y mandos)',
+  mando_final: 'Engranajes (diferencial y mandos)',
+  mando_final_delantero: 'Engranajes (diferencial y mandos)',
+  mando_final_trasero: 'Engranajes (diferencial y mandos)',
+  sistema_giro: 'Engranajes (diferencial y mandos)',
+  motor_traslacion: 'Hidráulico',
+  hidraulico: 'Hidráulico',
+  direccion: 'Dirección',
+  frenos: 'Frenos',
+  refrigerante: 'Refrigerante',
+  engrase: 'Grasa',
+}
+
+/**
+ * Viscosidad o grado del producto, leída del nombre: SAE 15W-40, 80W-90,
+ * SAE 50, ISO VG 68 (también "AW 68", "HM 68"), NLGI 2 (también "EP2"),
+ * ATF, DOT 4. Null si el nombre no la dice.
+ */
+export function viscosidadDe(nombre: string | null | undefined): string | null {
+  const t = (nombre ?? '').toUpperCase()
+  let m = /\b(\d{1,2})W[\s-]?(\d{2,3})\b/.exec(t)
+  if (m) return `SAE ${m[1]}W-${m[2]}`
+  m = /\bNLGI\s*(\d{1,3})\b/.exec(t) ?? /\bEP\s?-?(\d)\b/.exec(t)
+  if (m) return `NLGI ${m[1]}`
+  m = /\b(?:ISO\s*)?(?:VG|AW|HM|HLP|HV)\s?-?(\d{2,3})\b/.exec(t)
+  if (m) return `ISO VG ${m[1]}`
+  m = /\bSAE\s*(\d{2,3})\b/.exec(t)
+  if (m) return `SAE ${m[1]}`
+  if (/\bATF\b/.test(t)) return 'ATF'
+  m = /\bDOT\s*(\d(?:\.\d)?)\b/.exec(t)
+  if (m) return `DOT ${m[1]}`
+  return null
+}
+
+export interface ProductoCatalogo {
+  codigo: string
+  marca: string
+  nombre: string
+  categoria: string | null
+}
+
+export interface UsoFluido {
+  servicio: Servicio
+  activo: Activo | null
+  componente: string | null
+  tipo: string
+  marca: string
+  producto: string
+  viscosidad: string
+  /** Lt o Kg (grasa) */
+  cantidad: number
+  unidad: 'Lt' | 'Kg'
+  /** Solo el lubricante o la grasa: sin filtros ni mano de obra */
+  costo: number
+  sarego: boolean
+}
+
+/**
+ * Cada uso de lubricante o grasa en el periodo, con su tipo (según el
+ * compartimiento), marca, producto, viscosidad, cantidad y costo. La
+ * marca viene del catálogo de SAREGO; si es de otro proveedor, la
+ * primera palabra de lo que se escribió.
+ */
+export function usosDeFluidos(d: Pick<Datos, 'servicios' | 'activos' | 'compartimientos'>, desde: string | null, hasta: string, catalogo: ProductoCatalogo[] = []): UsoFluido[] {
+  const cat = new Map(catalogo.map((c) => [c.codigo, c]))
+  const activos = new Map(d.activos.map((a) => [a.id, a]))
+  const comps = new Map(d.compartimientos.map((c) => [c.id, c]))
+  return d.servicios
+    .filter((s) => (s.tipo === 'cambio' || s.tipo === 'relleno' || s.tipo === 'engrase') && (!desde || s.fecha.slice(0, 10) >= desde) && s.fecha.slice(0, 10) <= hasta)
+    .filter((s) => s.producto || s.litros || s.costo_lubricante)
+    .map((s) => {
+      const componente = s.compartimiento_id ? comps.get(s.compartimiento_id)?.componente ?? null : null
+      const grasa = componente === 'engrase' || s.tipo === 'engrase'
+      const c = s.producto_codigo ? cat.get(s.producto_codigo) : undefined
+      const producto = (s.producto ?? '').trim() || 'Sin indicar'
+      const marca = (c?.marca ?? (s.producto ?? '').trim().split(/\s+/)[0] ?? '').toUpperCase() || 'Sin indicar'
+      return {
+        servicio: s,
+        activo: activos.get(s.activo_id) ?? null,
+        componente,
+        tipo: grasa ? 'Grasa' : TIPO_DE_COMPONENTE[componente ?? ''] ?? 'Otro',
+        marca,
+        producto: producto.toUpperCase(),
+        viscosidad: viscosidadDe(c?.nombre ?? s.producto) ?? 'Sin indicar',
+        cantidad: s.litros ?? 0,
+        unidad: grasa ? ('Kg' as const) : ('Lt' as const),
+        costo: s.costo_lubricante || 0,
+        sarego: !!s.producto_codigo,
+      }
+    })
+    .sort((a, b) => b.servicio.fecha.localeCompare(a.servicio.fecha))
+}
+
+export type AgruparFluidos = 'tipo' | 'marca' | 'producto' | 'viscosidad'
+
+export interface GrupoFluido {
+  clave: string
+  /** Litros y kilos por separado: no se suman entre sí */
+  litros: number
+  kilos: number
+  costo: number
+  usos: UsoFluido[]
+}
+
+/** Acumulado por tipo, marca, producto o viscosidad, de mayor a menor costo. */
+export function agruparFluidos(usos: UsoFluido[], por: AgruparFluidos): GrupoFluido[] {
+  const m = new Map<string, GrupoFluido>()
+  for (const u of usos) {
+    const k = u[por]
+    const g = m.get(k) ?? { clave: k, litros: 0, kilos: 0, costo: 0, usos: [] }
+    if (u.unidad === 'Kg') g.kilos += u.cantidad
+    else g.litros += u.cantidad
+    g.costo += u.costo
+    g.usos.push(u)
+    m.set(k, g)
+  }
+  return [...m.values()].sort((a, b) => b.costo - a.costo || a.clave.localeCompare(b.clave))
 }

@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { dinero, fecha, hoyISO, numero } from '../lib/formato'
-import { CONCEPTOS_FIJOS, aDolares, calcularFlete, costoKmActivo, fijosDelActivo, tasaConocida, vigente } from '../lib/calculos'
+import { type Funcion, CONCEPTOS_FIJOS, aDolares, calcularFlete, costoKmActivo, fijosDelActivo, tasaConocida, vigente } from '../lib/calculos'
 import type { Activo, CostoFijo, EnBolivares } from '../lib/tipos'
 import { AyudaCalculo, Campo, ErrorMsg, Modal, Pill, ResultadoCalculo, Selector, SoloPago, Vacio, mensajeError, num } from './ui'
 
@@ -103,9 +103,9 @@ export function NormasBs({ onCerrar }: { onCerrar: () => void }) {
 // ------------------------------------------------------------
 // Versión gratis: lo ve, pero no lo puede usar
 // ------------------------------------------------------------
-export function Bloqueado({ que, children }: { que: string; children: ReactNode }) {
+export function Bloqueado({ que, children, funcion = 'costo_completo' }: { que: string; children: ReactNode; funcion?: Funcion }) {
   const { tiene } = useEmpresa()
-  if (tiene('costo_completo')) return <>{children}</>
+  if (tiene(funcion)) return <>{children}</>
   return (
     <div className="pila" style={{ gap: 8 }}>
       <SoloPago que={que} />
@@ -384,3 +384,4 @@ export function CalculadoraFlete() {
     </div>
   )
 }
+

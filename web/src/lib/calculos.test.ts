@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -600,6 +600,38 @@ describe('costo por km y proyección de neumáticos', () => {
     expect(num('50%')).toBe(50)
     expect(num('50 %')).toBe(50)
     expect(num('abc')).toBeNull()
+  })
+
+  it('viscosidad leída del nombre del producto', () => {
+    expect(viscosidadDe('MOBIL DELVAC MX 15W40')).toBe('SAE 15W-40')
+    expect(viscosidadDe('Shell Spirax S2 A 80W-90')).toBe('SAE 80W-90')
+    expect(viscosidadDe('SHELL TELLUS S2 MX 68')).toBeNull() // sin VG ni AW no se adivina
+    expect(viscosidadDe('Hidráulico AW 68')).toBe('ISO VG 68')
+    expect(viscosidadDe('ISO VG 46')).toBe('ISO VG 46')
+    expect(viscosidadDe('SHELL GADUS S2 V220 2')).toBeNull()
+    expect(viscosidadDe('Grasa EP2 litio')).toBe('NLGI 2')
+    expect(viscosidadDe('Grasa NLGI 2')).toBe('NLGI 2')
+    expect(viscosidadDe('Aceite SAE 50')).toBe('SAE 50')
+    expect(viscosidadDe('Liquido de frenos DOT 4')).toBe('DOT 4')
+  })
+
+  it('acumulado de lubricantes y grasa', () => {
+    const d = base()
+    d.compartimientos = [comp({ id: 'c1', componente: 'motor' }), comp({ id: 'c2', componente: 'engrase' })]
+    d.servicios = [
+      serv({ fecha: '2026-11-01', compartimiento_id: 'c1', producto: 'MOBIL DELVAC MX 15W40', producto_codigo: 'M1', litros: 38, costo_lubricante: 190, costo_filtros: 40 }),
+      serv({ fecha: '2026-11-10', compartimiento_id: 'c1', tipo: 'relleno', producto: 'Castrol CRB 15W-40', litros: 4, costo_lubricante: 22 }),
+      serv({ fecha: '2026-11-15', compartimiento_id: 'c2', producto: 'SHELL GADUS S460', litros: 0.4, costo_lubricante: 8 }),
+      serv({ fecha: '2026-11-15', compartimiento_id: 'c1', tipo: 'filtro', costo_filtros: 30 }),
+    ]
+    const usos = usosDeFluidos(d, '2026-11-01', '2026-11-30', [{ codigo: 'M1', marca: 'Mobil', nombre: 'MOBIL DELVAC MX 15W40', categoria: 'Motor' }])
+    expect(usos).toHaveLength(3) // el de solo filtro no es lubricante
+    const porTipo = agruparFluidos(usos, 'tipo')
+    expect(porTipo.map((g) => [g.clave, g.litros, g.kilos, g.costo])).toEqual([['Motor', 42, 0, 212], ['Grasa', 0, 0.4, 8]])
+    const porVisc = agruparFluidos(usos, 'viscosidad')
+    expect(porVisc[0]).toMatchObject({ clave: 'SAE 15W-40', litros: 42 }) // Mobil y Castrol juntos
+    expect(agruparFluidos(usos, 'marca').map((g) => g.clave)).toEqual(['MOBIL', 'CASTROL', 'SHELL'])
+    expect(usos.find((u) => u.marca === 'MOBIL')!.costo).toBe(190) // sin los filtros
   })
 
   it('pareja dual', () => {
