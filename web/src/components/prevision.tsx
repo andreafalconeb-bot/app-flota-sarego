@@ -9,7 +9,7 @@ import { useEmpresa } from '../lib/empresa'
 import { COMPONENTES, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, nombreNeumatico, numero } from '../lib/formato'
 import { nombrePosicion, posicionesDe } from '../lib/ejes'
-import { previsionFluidos, previsionNeumaticos, vidaFluido } from '../lib/calculos'
+import { USO_MAXIMO_DIA, lecturasActivo, previsionFluidos, previsionNeumaticos, ritmoBruto, vidaFluido } from '../lib/calculos'
 import type { Activo, Compartimiento } from '../lib/tipos'
 import { Bloqueado } from './costoCompleto'
 import { Pill, Vacio, num } from './ui'
@@ -19,6 +19,9 @@ export function BarraVida({ comp, activo }: { comp: Compartimiento; activo: Acti
   const { datos } = useEmpresa()
   const v = vidaFluido(comp, activo, datos)
   if (!v) return null
+  const u = activo.medidor === 'horas' ? 'horas' : 'km'
+  const bruto = ritmoBruto(lecturasActivo(activo, datos, u))
+  const dudoso = bruto != null && bruto > USO_MAXIMO_DIA[u] ? bruto : null
   const pct = Math.round(v.pct * 100)
   const tono = pct <= 10 ? 'critico' : pct <= 30 ? 'alerta' : 'ok'
   return (
@@ -26,7 +29,7 @@ export function BarraVida({ comp, activo }: { comp: Compartimiento; activo: Acti
       <div className="vida-barra"><span className={'vida-' + tono} style={{ width: `${Math.max(pct, 2)}%` }} /></div>
       <span className="chico">
         Le queda <b>{pct} %</b> de vida útil
-        {v.fecha ? <> · cambio aprox. el <b>{fecha(v.fecha)}</b></> : ' · sin lecturas para estimar la fecha'}
+        {v.fecha ? <> · cambio aprox. el <b>{fecha(v.fecha)}</b></> : dudoso ? <span style={{ color: 'var(--critico)' }}> · sus lecturas dan {numero(dudoso)} {activo.medidor === 'horas' ? 'h' : 'km'} por día, que no es creíble: revisa el registro de lecturas</span> : ' · sin lecturas suficientes para estimar la fecha'}
         <span className="sec"> ({v.manda === 'dias' ? 'por días' : activo.medidor === 'horas' ? 'por horas' : 'por km'})</span>
       </span>
     </div>
