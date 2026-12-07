@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -645,6 +645,12 @@ describe('costo por km y proyección de neumáticos', () => {
     const n = previsionFluidos(d, 60, '2026-11-27').necesidades
     expect(n).toHaveLength(1)
     expect(n[0]).toMatchObject({ clase: 'cambio', veces: 1, cantidad: 38, costo: 190, unidad: 'Lt', fecha: '2026-12-28' })
+    // Los filtros del compartimiento entran en la compra
+    d.filtros = [
+      { id: 'f1', empresa_id: 'e', activo_id: 'a1', compartimiento_id: 'c1', tipo: 'aceite', marca: 'Fleetguard', referencia: 'LF9009', cantidad: 1, notas: null },
+      { id: 'f2', empresa_id: 'e', activo_id: 'a1', compartimiento_id: 'c1', tipo: 'combustible_primario', marca: 'Fleetguard', referencia: 'FS1000', cantidad: 2, notas: null },
+    ]
+    expect(filtrosDePrevision(n, d.filtros).map((f) => [f.referencia, f.cantidad])).toEqual([['FS1000', 2], ['LF9009', 1]])
   })
 
   it('previsión de neumáticos contra el stock', () => {

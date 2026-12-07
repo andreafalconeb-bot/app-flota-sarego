@@ -46,6 +46,8 @@ export type Funcion =
   | 'consumo_fluidos'
   /** Previsión de lubricantes, grasa y neumáticos para los próximos días */
   | 'prevision'
+  /** Equivalencias de filtros entre marcas, buscadas con IA */
+  | 'equivalencias'
   | 'intervalo_sugerido'
   | 'informe_aditivo'
   | 'alarmas'
@@ -56,7 +58,7 @@ export type Funcion =
  * alerta): solo pago (Andrea, 23/nov/2026); en la gratis el cliente ve
  * los datos y lo verifica a mano.
  */
-const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
+const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'equivalencias', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
 
 export function disponible(plan: Plan, f: Funcion): boolean {
   return plan === 'pago' || !SOLO_PAGO.includes(f)
@@ -2172,6 +2174,30 @@ export interface NecesidadFluido {
  * km u hora en los últimos 6 meses. El costo sale del último precio por
  * Lt o Kg pagado en ese compartimiento.
  */
+export interface NecesidadFiltro {
+  marca: string
+  referencia: string
+  tipo: string
+  cantidad: number
+  /** Activo, compartimiento y fecha del primer cambio */
+  usos: { activo: Activo; comp: Compartimiento; cantidad: number; fecha: string }[]
+}
+
+/** Filtros que piden los cambios previstos: los del compartimiento × las veces que toca. */
+export function filtrosDePrevision(necesidades: NecesidadFluido[], filtros: Datos['filtros']): NecesidadFiltro[] {
+  const m = new Map<string, NecesidadFiltro>()
+  for (const n of necesidades.filter((x) => x.clase === 'cambio')) {
+    for (const f of filtros.filter((x) => x.compartimiento_id === n.comp.id)) {
+      const k = `${f.marca.toUpperCase()}|${f.referencia.toUpperCase().replace(/[^A-Z0-9]/g, '')}`
+      const g = m.get(k) ?? { marca: f.marca.toUpperCase(), referencia: f.referencia.toUpperCase(), tipo: f.tipo, cantidad: 0, usos: [] }
+      g.cantidad += f.cantidad * n.veces
+      g.usos.push({ activo: n.activo, comp: n.comp, cantidad: f.cantidad * n.veces, fecha: n.fecha })
+      m.set(k, g)
+    }
+  }
+  return [...m.values()].sort((a, b) => b.cantidad - a.cantidad || a.referencia.localeCompare(b.referencia))
+}
+
 export function previsionFluidos(d: Datos, dias: number, hoy = new Date().toISOString().slice(0, 10)): { necesidades: NecesidadFluido[]; sinDatos: { activo: Activo; comp: Compartimiento; motivo: string }[] } {
   const necesidades: NecesidadFluido[] = []
   const sinDatos: { activo: Activo; comp: Compartimiento; motivo: string }[] = []

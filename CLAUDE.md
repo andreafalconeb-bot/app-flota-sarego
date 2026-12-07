@@ -116,6 +116,16 @@
 - **Otro proveedor**: la nota ⓘ pide la descripción completa del
   lubricante (marca, nombre comercial, viscosidad y niveles de servicio
   o aprobaciones de la ficha técnica del equipo).
+- **Filtros** (0154, Andrea 7/dic/2026): MARCA + REFERENCIA por
+  compartimiento (`flota_filtros`, `src/components/filtros.tsx`; la caja
+  automática lleva kit de filtros). En el servicio se marcan los que se
+  cambiaron (`filtros_det`) y la previsión de compras los suma
+  (`filtrosDePrevision`). Equivalencias entre marcas (versión paga,
+  `equivalencias`): Edge Function `flota-equivalencias` del repo retail
+  (internet + IA, solo lo que aparece en la fuente citada); quedan "a
+  verificar" hasta que el personal de SAREGO las verifica o rechaza. La
+  tabla de equivalencias es de todas las empresas y no va en la copia
+  local (se consulta con internet).
 - **Facturas de neumáticos**: las importa solo el personal de SAREGO
   asignado a la empresa (y la gestión); el cliente solo las recibe. Lo
   exige la base (`flota_factura_erp`, políticas de `flota_facturas` y
