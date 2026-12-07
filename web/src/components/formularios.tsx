@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
-import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, etiqueta, nombreFluido, tiposServicio, unidadFluido, TIPOS_FILTRO } from '../lib/catalogos'
-import { coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
+import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, etiqueta, nombreFluido, tiposServicio, unidadFluido, TIPOS_FILTRO, FILTROS_CON_MOTOR } from '../lib/catalogos'
+import { filtrosDeCompartimiento, otrosFiltrosDelActivo, coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
 import { CampoMonto, NormasBs, type MontoEnDolares } from './costoCompleto'
 import { PLANTILLAS, ejeDe, plantillaPorTipo } from '../lib/ejes'
 import { ID_LISTA_MEDIDAS } from '../lib/medidas'
@@ -596,10 +596,15 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   // Lubricante (Lt) o grasa (Kg), según el compartimiento o el servicio
   const grasa = esGrasa(enUso?.componente, f.tipo)
   // Filtros del compartimiento: en un cambio van marcados; se desmarcan los que no se cambiaron
-  const filtrosComp = datos.filtros.filter((x) => x.compartimiento_id && x.compartimiento_id === f.compartimiento_id)
+  // Los de su área y, con el lubricante de motor, los "otros" del activo
+  // (combustible, aire…): los de combustible vienen marcados, aire y cabina no
+  const propios = enUso ? filtrosDeCompartimiento(datos.filtros, enUso) : []
+  const otros = enUso?.componente === 'motor' ? otrosFiltrosDelActivo(datos.filtros, datos.compartimientos, activo.id) : []
+  const filtrosComp = [...propios, ...otros]
   const [noCambiados, setNoCambiados] = useState<Set<string>>(new Set())
   const [tocados, setTocados] = useState(false)
-  const marcado = (id: string) => (tocados ? !noCambiados.has(id) : f.tipo === 'cambio' || f.tipo === 'filtro')
+  const porDefecto = (id: string) => (f.tipo === 'cambio' || f.tipo === 'filtro') && (propios.some((x) => x.id === id) || FILTROS_CON_MOTOR.includes(otros.find((x) => x.id === id)?.tipo ?? ''))
+  const marcado = (id: string) => (tocados ? !noCambiados.has(id) : porDefecto(id))
   const alternarFiltro = (id: string) => {
     const base = new Set(filtrosComp.filter((x) => !marcado(x.id)).map((x) => x.id))
     if (base.has(id)) base.delete(id)

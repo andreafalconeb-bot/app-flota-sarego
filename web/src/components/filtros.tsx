@@ -6,7 +6,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/empresa'
-import { FILTROS_DE_COMPONENTE, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
+import { COMPONENTES, FILTROS_DE_COMPONENTE, FILTROS_OTROS, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
+import { filtrosDeCompartimiento, otrosFiltrosDelActivo } from '../lib/calculos'
 import type { Activo, Compartimiento, Equivalencia, Filtro } from '../lib/tipos'
 import { Ayuda, ErrorMsg, Modal, Pill, Vacio, mensajeError } from './ui'
 import { Bloqueado } from './costoCompleto'
@@ -14,62 +15,108 @@ import { Bloqueado } from './costoCompleto'
 export const normalizarRef = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '')
 export const textoFiltro = (f: { marca: string; referencia: string }) => `${f.marca.toUpperCase()} ${f.referencia.toUpperCase()}`
 
-/** Filtros del compartimiento en su tarjeta, con editar y equivalencias. */
+/**
+ * Filtros del compartimiento en su tarjeta, compactos: "🔧 2 filtros ·
+ * Ver". La lista, con equivalencias, se abre aparte (Andrea, 7/dic/2026:
+ * "se llena demasiado la ficha").
+ */
 export function FiltrosCompartimiento({ activo, comp }: { activo: Activo; comp: Compartimiento }) {
   const e = useEmpresa()
-  const [editar, setEditar] = useState(false)
-  const [equiv, setEquiv] = useState<Filtro | null>(null)
-  const lista = e.datos.filtros.filter((f) => f.compartimiento_id === comp.id)
+  const [abierto, setAbierto] = useState(false)
+  const permitidos = FILTROS_DE_COMPONENTE[comp.componente] ?? []
+  if (!permitidos.length) return null
+  const lista = filtrosDeCompartimiento(e.datos.filtros, comp)
   if (!lista.length && !e.puedeEscribir) return null
   return (
     <div className="fichas chico">
-      <span className="sec">🔧 Filtros:</span>
-      {lista.map((f) => (
-        <span key={f.id} className="ficha" title={etiqueta(TIPOS_FILTRO, f.tipo)}>
-          <span className="sec">{etiqueta(TIPOS_FILTRO, f.tipo)}</span> <b className="mono">{textoFiltro(f)}</b>{f.cantidad > 1 ? ` ×${f.cantidad}` : ''}
-          <button type="button" className="enlace" aria-label={`Equivalencias de ${textoFiltro(f)}`} title="Equivalencias en otras marcas" onClick={() => setEquiv(f)}>⇄</button>
-        </span>
-      ))}
-      {!lista.length && <span className="sec">sin anotar</span>}
-      {e.puedeEscribir && <button type="button" className="chico" onClick={() => setEditar(true)}>{lista.length ? 'Editar filtros' : '+ Anotar filtros'}</button>}
-      {editar && <FormFiltros activo={activo} comp={comp} onCerrar={() => setEditar(false)} />}
-      {equiv && <Equivalencias filtro={equiv} onCerrar={() => setEquiv(null)} />}
+      <span className="sec">🔧 {lista.length ? `${lista.length} ${lista.length === 1 ? 'filtro' : 'filtros'}` : 'Filtros: sin anotar'}</span>
+      <button type="button" className="chico" onClick={() => setAbierto(true)}>{lista.length ? 'Ver' : '+ Anotar'}</button>
+      {abierto && <ListaFiltros activo={activo} comp={comp} titulo={`Filtros · ${etiqueta(COMPONENTES, comp.componente)}`} lista={lista} onCerrar={() => setAbierto(false)} />}
     </div>
+  )
+}
+
+/** "Otros filtros" del activo: combustible, aire, cabina… (no son de un lubricante). */
+export function OtrosFiltros({ activo }: { activo: Activo }) {
+  const e = useEmpresa()
+  const [abierto, setAbierto] = useState(false)
+  const lista = otrosFiltrosDelActivo(e.datos.filtros, e.datos.compartimientos, activo.id)
+  if (!lista.length && !e.puedeEscribir) return null
+  return (
+    <section className="tarjeta pila" style={{ margin: 0 }}>
+      <div className="fila-entre">
+        <h3>Otros filtros</h3>
+        <button className="chico" onClick={() => setAbierto(true)}>{lista.length ? 'Ver y editar' : '+ Anotar'}</button>
+      </div>
+      <span className="chico sec">
+        {lista.length
+          ? lista.map((f) => `${etiqueta(TIPOS_FILTRO, f.tipo)}: ${textoFiltro(f)}${f.cantidad > 1 ? ` ×${f.cantidad}` : ''}`).join(' · ')
+          : 'Combustible, separador de agua, aire, cabina… los que no son de un compartimiento de lubricante.'}
+      </span>
+      {abierto && <ListaFiltros activo={activo} comp={null} titulo="Otros filtros del activo" lista={lista} onCerrar={() => setAbierto(false)} />}
+    </section>
+  )
+}
+
+/** La lista de filtros con sus equivalencias, y el botón para editarla. */
+function ListaFiltros({ activo, comp, titulo, lista, onCerrar }: { activo: Activo; comp: Compartimiento | null; titulo: string; lista: Filtro[]; onCerrar: () => void }) {
+  const e = useEmpresa()
+  const [editar, setEditar] = useState(lista.length === 0)
+  const [equiv, setEquiv] = useState<Filtro | null>(null)
+  if (editar) return <FormFiltros activo={activo} comp={comp} lista={lista} onCerrar={onCerrar} />
+  return (
+    <Modal abierto titulo={titulo} onCerrar={onCerrar} pie={e.puedeEscribir ? <button className="primario" onClick={() => setEditar(true)}>Editar filtros</button> : undefined}>
+      <table>
+        <thead><tr><th>Tipo</th><th>Marca y referencia</th><th className="num">Cant.</th><th /></tr></thead>
+        <tbody>
+          {lista.map((f) => (
+            <tr key={f.id}>
+              <td className="chico">{etiqueta(TIPOS_FILTRO, f.tipo)}</td>
+              <td className="mono"><b>{textoFiltro(f)}</b></td>
+              <td className="num">{f.cantidad}</td>
+              <td><button type="button" className="chico" onClick={() => setEquiv(f)}>⇄ Equivalencias</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {equiv && <Equivalencias filtro={equiv} onCerrar={() => setEquiv(null)} />}
+    </Modal>
   )
 }
 
 type Fila = { id?: string; tipo: string; marca: string; referencia: string; cantidad: string }
 
-function FormFiltros({ activo, comp, onCerrar }: { activo: Activo; comp: Compartimiento; onCerrar: () => void }) {
+/** Editar los filtros de un compartimiento (solo los de su área) o los "otros" del activo. */
+function FormFiltros({ activo, comp, lista, onCerrar }: { activo: Activo; comp: Compartimiento | null; lista: Filtro[]; onCerrar: () => void }) {
   const e = useEmpresa()
-  const existentes = e.datos.filtros.filter((f) => f.compartimiento_id === comp.id)
-  const sugeridos = FILTROS_DE_COMPONENTE[comp.componente] ?? []
+  const permitidos = comp ? FILTROS_DE_COMPONENTE[comp.componente] ?? [] : FILTROS_OTROS
   const [filas, setFilas] = useState<Fila[]>(() =>
-    existentes.length
-      ? existentes.map((f) => ({ id: f.id, tipo: f.tipo, marca: f.marca, referencia: f.referencia, cantidad: String(f.cantidad) }))
-      : [{ tipo: sugeridos[0] ?? 'otro', marca: '', referencia: '', cantidad: '1' }],
+    lista.length
+      ? lista.map((f) => ({ id: f.id, tipo: permitidos.includes(f.tipo) ? f.tipo : permitidos[0], marca: f.marca, referencia: f.referencia, cantidad: String(f.cantidad) }))
+      : [{ tipo: permitidos[0], marca: '', referencia: '', cantidad: '1' }],
   )
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const set = (i: number, k: keyof Fila, v: string) => setFilas(filas.map((f, j) => (j === i ? { ...f, [k]: v } : f)))
-  const opciones = Object.fromEntries([...sugeridos, ...Object.keys(TIPOS_FILTRO).filter((k) => !sugeridos.includes(k))].map((k) => [k, TIPOS_FILTRO[k]]))
+  const opciones = Object.fromEntries(permitidos.map((k) => [k, TIPOS_FILTRO[k]]))
 
   const guardar = async () => {
     setError(null)
     const llenas = filas.filter((f) => f.marca.trim() || f.referencia.trim())
-    const incompleta = llenas.find((f) => !f.marca.trim() || !f.referencia.trim())
-    if (incompleta) return setError('Cada filtro lleva MARCA y REFERENCIA.')
+    if (llenas.find((f) => !f.marca.trim() || !f.referencia.trim())) return setError('Cada filtro lleva MARCA y REFERENCIA.')
     setEnviando(true)
     try {
       for (const f of llenas) {
+        // Un filtro de otra área anotado aquí antes pasa a su lugar al guardarlo
+        const enOtros = !comp
         await e.guardar('filtros', {
-          ...(f.id ? existentes.find((x) => x.id === f.id) : {}),
-          activo_id: activo.id, compartimiento_id: comp.id, tipo: f.tipo,
+          ...(f.id ? lista.find((x) => x.id === f.id) : {}),
+          activo_id: activo.id, compartimiento_id: enOtros ? null : comp!.id, tipo: f.tipo,
           marca: f.marca.trim().toUpperCase(), referencia: f.referencia.trim().toUpperCase(),
           cantidad: Math.max(1, Math.round(Number(f.cantidad) || 1)), notas: null,
         })
       }
-      for (const x of existentes.filter((x) => !llenas.some((f) => f.id === x.id))) await e.borrar('filtros', x.id)
+      for (const x of lista.filter((x) => !llenas.some((f) => f.id === x.id))) await e.borrar('filtros', x.id)
       onCerrar()
     } catch (x) {
       setError(mensajeError(x))
@@ -78,9 +125,12 @@ function FormFiltros({ activo, comp, onCerrar }: { activo: Activo; comp: Compart
     }
   }
   return (
-    <Modal abierto titulo="Filtros del compartimiento" ancho="grande" onCerrar={onCerrar} pie={<><button onClick={onCerrar}>Cancelar</button><button className="primario" disabled={enviando} onClick={() => void guardar()}>Guardar</button></>}>
+    <Modal abierto titulo={comp ? `Filtros · ${etiqueta(COMPONENTES, comp.componente)}` : 'Otros filtros del activo'} ancho="grande" onCerrar={onCerrar} pie={<><button onClick={onCerrar}>Cancelar</button><button className="primario" disabled={enviando} onClick={() => void guardar()}>Guardar</button></>}>
       <span className="sec chico">
-        Anota MARCA + REFERENCIA tal como vienen en la caja o en el manual. La caja automática lleva su kit de filtros (filtro + empaque).{' '}
+        {comp
+          ? <>Solo los filtros de este compartimiento ({permitidos.map((k) => TIPOS_FILTRO[k].toLowerCase()).join(', ')}). Combustible, aire y cabina van en "Otros filtros".</>
+          : <>Los que no son de un compartimiento de lubricante: combustible, separador de agua, aire, cabina…</>}{' '}
+        Anota MARCA + REFERENCIA tal como vienen en la caja o en el manual.{' '}
         <Ayuda texto="La referencia exacta permite pedir el filtro correcto y buscar sus equivalencias en otras marcas (versión completa)." />
       </span>
       <table>
@@ -97,7 +147,7 @@ function FormFiltros({ activo, comp, onCerrar }: { activo: Activo; comp: Compart
           ))}
         </tbody>
       </table>
-      <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => setFilas([...filas, { tipo: sugeridos.find((t) => !filas.some((f) => f.tipo === t)) ?? 'otro', marca: '', referencia: '', cantidad: '1' }])}>+ Otro filtro</button>
+      <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => setFilas([...filas, { tipo: permitidos.find((t) => !filas.some((f) => f.tipo === t)) ?? permitidos[0], marca: '', referencia: '', cantidad: '1' }])}>+ Otro filtro</button>
       <ErrorMsg error={error} />
     </Modal>
   )

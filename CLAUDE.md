@@ -126,6 +126,15 @@
   verificar" hasta que el personal de SAREGO las verifica o rechaza. La
   tabla de equivalencias es de todas las empresas y no va en la copia
   local (se consulta con internet).
+  Cada compartimiento acepta solo los filtros de su área
+  (`FILTROS_DE_COMPONENTE`: motor = aceite; transmisión = kit, filtro y
+  respiradero; hidráulico; refrigerante; diferencial = respiradero). Los
+  de combustible, separador, aire y cabina van en "Otros filtros" del
+  activo (`compartimiento_id` null, `otrosFiltrosDelActivo`); lo mal
+  anotado en un compartimiento se muestra allí sin tocar la base. Los de
+  combustible y el separador acompañan el cambio de lubricante de motor
+  (`FILTROS_CON_MOTOR`): vienen marcados y entran en la previsión. La
+  tarjeta muestra solo "🔧 N filtros · Ver".
 - **Facturas de neumáticos**: las importa solo el personal de SAREGO
   asignado a la empresa (y la gestión); el cliente solo las recibe. Lo
   exige la base (`flota_factura_erp`, políticas de `flota_facturas` y

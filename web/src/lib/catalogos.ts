@@ -178,15 +178,34 @@ export const TIPOS_FILTRO: Mapa = {
   otro: 'Otro',
 }
 
-/** Los filtros que suele llevar cada compartimiento, para sugerirlos primero. */
+/**
+ * Filtros que acepta cada compartimiento: solo los de su área (Andrea,
+ * 7/dic/2026). El de combustible, aire o cabina no es de un lubricante: va
+ * en "Otros filtros" del activo.
+ */
 export const FILTROS_DE_COMPONENTE: Record<string, string[]> = {
-  motor: ['aceite', 'combustible_primario', 'combustible_secundario', 'separador_agua', 'aire_primario', 'aire_secundario', 'cabina'],
+  motor: ['aceite'],
   transmision: ['transmision_kit', 'transmision', 'respiradero'],
   caja_transferencia: ['transmision', 'respiradero'],
-  convertidor_par: ['transmision'],
+  convertidor_par: ['transmision_kit', 'transmision'],
   hidraulico: ['hidraulico_retorno', 'hidraulico_piloto', 'hidraulico', 'respiradero'],
-  motor_traslacion: ['hidraulico'],
+  motor_traslacion: ['hidraulico', 'respiradero'],
+  sistema_giro: ['hidraulico', 'respiradero'],
   direccion: ['hidraulico'],
   refrigerante: ['refrigerante'],
   diferencial: ['respiradero'],
+  mando_final: ['respiradero'],
+  mando_final_delantero: ['respiradero'],
+  mando_final_trasero: ['respiradero'],
+}
+
+/** Los del activo que no son de un compartimiento de lubricante. */
+export const FILTROS_OTROS = ['combustible_primario', 'combustible_secundario', 'separador_agua', 'aire_primario', 'aire_secundario', 'cabina', 'otro']
+
+/** Los que se cambian con el lubricante de motor (vienen marcados y entran en la previsión). */
+export const FILTROS_CON_MOTOR = ['combustible_primario', 'combustible_secundario', 'separador_agua']
+
+/** ¿Ese tipo de filtro es del área de ese compartimiento? */
+export function filtroPermitido(componente: string, tipo: string): boolean {
+  return (FILTROS_DE_COMPONENTE[componente] ?? []).includes(tipo)
 }

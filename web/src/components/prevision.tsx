@@ -6,7 +6,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
-import { COMPONENTES, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
+import { COMPONENTES, FILTROS_DE_COMPONENTE, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, nombreNeumatico, numero } from '../lib/formato'
 import { nombrePosicion, posicionesDe } from '../lib/ejes'
 import { USO_MAXIMO_DIA, filtrosDePrevision, lecturasActivo, previsionFluidos, previsionNeumaticos, ritmoBruto, vidaFluido } from '../lib/calculos'
@@ -236,8 +236,8 @@ function CuerpoNeumaticos({ dias }: { dias: number }) {
 /** Filtros que piden los cambios previstos, por marca y referencia. */
 function FiltrosPrevistos({ necesidades }: { necesidades: ReturnType<typeof previsionFluidos>['necesidades'] }) {
   const e = useEmpresa()
-  const filtros = useMemo(() => filtrosDePrevision(necesidades, e.datos.filtros), [necesidades, e.datos.filtros])
-  const cambiosSinFiltros = necesidades.filter((x) => x.clase === 'cambio' && !e.datos.filtros.some((f) => f.compartimiento_id === x.comp.id))
+  const filtros = useMemo(() => filtrosDePrevision(necesidades, e.datos.filtros, e.datos.compartimientos), [necesidades, e.datos.filtros, e.datos.compartimientos])
+  const cambiosSinFiltros = necesidades.filter((x) => x.clase === 'cambio' && (FILTROS_DE_COMPONENTE[x.comp.componente] ?? []).length > 0 && !e.datos.filtros.some((f) => f.compartimiento_id === x.comp.id))
   if (!necesidades.some((x) => x.clase === 'cambio')) return null
   return (
     <div className="pila" style={{ gap: 6 }}>
