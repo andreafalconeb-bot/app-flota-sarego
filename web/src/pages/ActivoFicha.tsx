@@ -14,6 +14,7 @@ import { TarjetaCostoKm, TarjetaCostoOperacion } from '../components/costoOperac
 import { TarjetaCostosFijos } from '../components/costoCompleto'
 import { BarraVida } from '../components/prevision'
 import { FichasTecnicas } from '../components/fichas'
+import { FiltrosCompartimiento } from '../components/filtros'
 import { Campo, ErrorMsg, Metrica, Pill, Selector, SoloPago, Vacio, mensajeError } from '../components/ui'
 
 const PESTANAS = { fluidos: 'Fluidos', analisis: 'Análisis de aceite', combustible: 'Combustible', neumaticos: 'Neumáticos', costos: 'Costos', lecturas: 'Lecturas', datos: 'Datos' }
@@ -192,6 +193,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                     {p.venceFecha && ` el ${fecha(p.venceFecha)}`}
                   </span>
                 )}
+                <FiltrosCompartimiento activo={activo} comp={c} />
                 <FichasTecnicas activo={activo} comp={c} parte={c.componente} />
                 <UltimoAnalisis comp={c} />
                 {e.tiene('intervalo_sugerido') && sugerido && (

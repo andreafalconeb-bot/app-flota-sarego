@@ -158,3 +158,35 @@ export const unidadFluido = (grasa: boolean) => (grasa ? 'Kg' : 'Lt')
 export function tiposServicio(grasa: boolean): Mapa {
   return grasa ? { ...TIPOS_SERVICIO, cambio: 'Cambio de grasa', relleno: 'Relleno de grasa' } : { ...TIPOS_SERVICIO, relleno: 'Relleno de lubricante' }
 }
+
+/** Tipos de filtro (0154). La caja automática lleva kit (filtro + empaque). */
+export const TIPOS_FILTRO: Mapa = {
+  aceite: 'Aceite',
+  combustible_primario: 'Combustible primario',
+  combustible_secundario: 'Combustible secundario',
+  separador_agua: 'Separador de agua',
+  aire_primario: 'Aire primario',
+  aire_secundario: 'Aire secundario (seguridad)',
+  transmision_kit: 'Kit de filtros de transmisión (filtro + empaque)',
+  transmision: 'Transmisión',
+  hidraulico_retorno: 'Hidráulico de retorno',
+  hidraulico_piloto: 'Hidráulico piloto',
+  hidraulico: 'Hidráulico',
+  refrigerante: 'Refrigerante',
+  cabina: 'Cabina (aire acondicionado)',
+  respiradero: 'Respiradero',
+  otro: 'Otro',
+}
+
+/** Los filtros que suele llevar cada compartimiento, para sugerirlos primero. */
+export const FILTROS_DE_COMPONENTE: Record<string, string[]> = {
+  motor: ['aceite', 'combustible_primario', 'combustible_secundario', 'separador_agua', 'aire_primario', 'aire_secundario', 'cabina'],
+  transmision: ['transmision_kit', 'transmision', 'respiradero'],
+  caja_transferencia: ['transmision', 'respiradero'],
+  convertidor_par: ['transmision'],
+  hidraulico: ['hidraulico_retorno', 'hidraulico_piloto', 'hidraulico', 'respiradero'],
+  motor_traslacion: ['hidraulico'],
+  direccion: ['hidraulico'],
+  refrigerante: ['refrigerante'],
+  diferencial: ['respiradero'],
+}

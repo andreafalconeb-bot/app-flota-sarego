@@ -6,10 +6,10 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
-import { COMPONENTES, etiqueta } from '../lib/catalogos'
+import { COMPONENTES, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, nombreNeumatico, numero } from '../lib/formato'
 import { nombrePosicion, posicionesDe } from '../lib/ejes'
-import { USO_MAXIMO_DIA, lecturasActivo, previsionFluidos, previsionNeumaticos, ritmoBruto, vidaFluido } from '../lib/calculos'
+import { USO_MAXIMO_DIA, filtrosDePrevision, lecturasActivo, previsionFluidos, previsionNeumaticos, ritmoBruto, vidaFluido } from '../lib/calculos'
 import type { Activo, Compartimiento } from '../lib/tipos'
 import { Bloqueado } from './costoCompleto'
 import { Pill, Vacio, num } from './ui'
@@ -61,7 +61,7 @@ const cant = (v: number, u: string) => `${numero(v, 1)} ${u}`
 /** Lubricante y grasa que hacen falta en los próximos días. */
 export function PrevisionFluidos() {
   return (
-    <ConDias titulo="Previsión de lubricantes y grasa">
+    <ConDias titulo="Previsión de lubricantes, grasa y filtros">
       {(dias) => (
         <Bloqueado que="La previsión de compras" funcion="prevision">
           <CuerpoFluidos dias={dias} />
@@ -136,6 +136,7 @@ function CuerpoFluidos({ dias }: { dias: number }) {
           </tbody>
         </table>
       )}
+      <FiltrosPrevistos necesidades={r.necesidades} />
       {r.sinDatos.length > 0 && (
         <details className="chico">
           <summary>{r.sinDatos.length} compartimientos no se pueden prever (sin cambios registrados o sin intervalo)</summary>
@@ -228,6 +229,39 @@ function CuerpoNeumaticos({ dias }: { dias: number }) {
         </span>
       )}
       {r.sinProyeccion > 0 && <span className="chico sec">{r.sinProyeccion} neumáticos montados todavía no tienen desgaste medido suficiente: no se pueden prever. Hazles inspección de profundidad.</span>}
+    </div>
+  )
+}
+
+/** Filtros que piden los cambios previstos, por marca y referencia. */
+function FiltrosPrevistos({ necesidades }: { necesidades: ReturnType<typeof previsionFluidos>['necesidades'] }) {
+  const e = useEmpresa()
+  const filtros = useMemo(() => filtrosDePrevision(necesidades, e.datos.filtros), [necesidades, e.datos.filtros])
+  const cambiosSinFiltros = necesidades.filter((x) => x.clase === 'cambio' && !e.datos.filtros.some((f) => f.compartimiento_id === x.comp.id))
+  if (!necesidades.some((x) => x.clase === 'cambio')) return null
+  return (
+    <div className="pila" style={{ gap: 6 }}>
+      <b className="chico">Filtros</b>
+      {filtros.length === 0 ? (
+        <span className="chico sec">Ninguno de los compartimientos con cambio previsto tiene sus filtros anotados (marca + referencia).</span>
+      ) : (
+        <table>
+          <thead><tr><th>Tipo</th><th>Marca y referencia</th><th className="num">Cantidad</th><th>Para</th></tr></thead>
+          <tbody>
+            {filtros.map((f) => (
+              <tr key={f.marca + f.referencia}>
+                <td className="chico">{etiqueta(TIPOS_FILTRO, f.tipo)}</td>
+                <td className="mono"><b>{f.marca} {f.referencia}</b></td>
+                <td className="num"><b>{f.cantidad}</b></td>
+                <td className="chico">{f.usos.map((u) => `${u.activo.codigo} (${fecha(u.fecha)})`).join(' · ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {cambiosSinFiltros.length > 0 && filtros.length > 0 && (
+        <span className="chico sec">Sin filtros anotados: {cambiosSinFiltros.map((x) => `${x.activo.codigo} · ${etiqueta(COMPONENTES, x.comp.componente)}`).join(', ')}.</span>
+      )}
     </div>
   )
 }

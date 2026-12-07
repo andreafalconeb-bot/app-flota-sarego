@@ -160,6 +160,40 @@ export interface Compartimiento extends Base {
 
 export type TipoServicio = 'cambio' | 'relleno' | 'filtro' | 'engrase' | 'muestra'
 
+/** Filtro de un compartimiento: MARCA + REFERENCIA (0154). */
+export interface Filtro extends Base {
+  activo_id: string
+  compartimiento_id: string | null
+  tipo: string
+  marca: string
+  referencia: string
+  cantidad: number
+  notas: string | null
+}
+
+/** Filtro que se cambió en un servicio. */
+export interface FiltroUsado {
+  filtro_id: string | null
+  tipo: string
+  marca: string
+  referencia: string
+  cantidad: number
+}
+
+/** Equivalencia entre marcas (de todas las empresas; no va en la copia local). */
+export interface Equivalencia {
+  id: string
+  marca: string
+  referencia: string
+  marca_eq: string
+  referencia_eq: string
+  fuente_url: string | null
+  fuente_texto: string | null
+  estado: 'sugerida' | 'verificada' | 'rechazada'
+  origen: 'ia' | 'sarego'
+  created_at: string
+}
+
 export interface Servicio extends Base, EnBolivares {
   activo_id: string
   compartimiento_id: string | null
@@ -179,6 +213,8 @@ export interface Servicio extends Base, EnBolivares {
   /** Columna calculada en la base; no se envía al guardar */
   costo_total?: number
   notas: string | null
+  /** Filtros que se cambiaron (0154) */
+  filtros_det?: FiltroUsado[]
   registrado_por?: string | null
 }
 
@@ -348,6 +384,7 @@ export interface Datos {
   lecturas: Lectura[]
   compartimientos: Compartimiento[]
   documentos: Documento[]
+  filtros: Filtro[]
   analisis: Analisis[]
   servicios: Servicio[]
   combustible: Carga[]
@@ -368,6 +405,7 @@ export const TABLAS: Record<Coleccion, string> = {
   lecturas: 'flota_lecturas',
   compartimientos: 'flota_compartimientos',
   documentos: 'flota_documentos',
+  filtros: 'flota_filtros',
   analisis: 'flota_analisis',
   servicios: 'flota_servicios',
   combustible: 'flota_combustible',
@@ -382,13 +420,13 @@ export const TABLAS: Record<Coleccion, string> = {
 
 /** Orden de subida y bajada: primero lo que otras tablas referencian. */
 export const ORDEN_COLECCIONES: Coleccion[] = [
-  'sitios', 'activos', 'lecturas', 'compartimientos', 'documentos', 'analisis', 'servicios', 'combustible',
+  'sitios', 'activos', 'lecturas', 'compartimientos', 'documentos', 'filtros', 'analisis', 'servicios', 'combustible',
   'costos', 'costosFijos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos',
 ]
 
 export function datosVacios(): Datos {
   return {
-    sitios: [], activos: [], lecturas: [], compartimientos: [], documentos: [], analisis: [], servicios: [], combustible: [],
+    sitios: [], activos: [], lecturas: [], compartimientos: [], documentos: [], filtros: [], analisis: [], servicios: [], combustible: [],
     costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [],
   }
 }

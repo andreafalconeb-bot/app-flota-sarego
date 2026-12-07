@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
-import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, nombreFluido, tiposServicio, unidadFluido } from '../lib/catalogos'
+import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, etiqueta, nombreFluido, tiposServicio, unidadFluido, TIPOS_FILTRO } from '../lib/catalogos'
 import { coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
 import { CampoMonto, NormasBs, type MontoEnDolares } from './costoCompleto'
 import { PLANTILLAS, ejeDe, plantillaPorTipo } from '../lib/ejes'
@@ -595,6 +595,18 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   const enUso = comps.find((x) => x.id === f.compartimiento_id)
   // Lubricante (Lt) o grasa (Kg), según el compartimiento o el servicio
   const grasa = esGrasa(enUso?.componente, f.tipo)
+  // Filtros del compartimiento: en un cambio van marcados; se desmarcan los que no se cambiaron
+  const filtrosComp = datos.filtros.filter((x) => x.compartimiento_id && x.compartimiento_id === f.compartimiento_id)
+  const [noCambiados, setNoCambiados] = useState<Set<string>>(new Set())
+  const [tocados, setTocados] = useState(false)
+  const marcado = (id: string) => (tocados ? !noCambiados.has(id) : f.tipo === 'cambio' || f.tipo === 'filtro')
+  const alternarFiltro = (id: string) => {
+    const base = new Set(filtrosComp.filter((x) => !marcado(x.id)).map((x) => x.id))
+    if (base.has(id)) base.delete(id)
+    else base.add(id)
+    setNoCambiados(base)
+    setTocados(true)
+  }
   const elegirComp = (id: string) => {
     const c = comps.find((x) => x.id === id)
     setF({
@@ -643,7 +655,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 producto: f.producto.trim() || null,
                 producto_codigo: f.producto.trim() ? f.producto_codigo : null,
                 litros: num(f.litros),
-                filtros: f.filtros.trim() || null,
+                filtros_det: filtrosComp.filter((x) => marcado(x.id)).map((x) => ({ filtro_id: x.id, tipo: x.tipo, marca: x.marca, referencia: x.referencia, cantidad: x.cantidad })),
+                filtros: [...filtrosComp.filter((x) => marcado(x.id)).map((x) => `${x.marca} ${x.referencia}${x.cantidad > 1 ? ` ×${x.cantidad}` : ''}`), f.filtros.trim()].filter(Boolean).join(', ') || null,
                 costo_lubricante: usd(f.costo_lubricante),
                 costo_filtros: usd(f.costo_filtros),
                 costo_mano_obra: usd(f.costo_mano_obra),
@@ -693,10 +706,23 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
         <Campo etiqueta={`Cantidad (${unidadFluido(grasa)})`}>
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
-        <Campo etiqueta="Filtros cambiados">
-          <input value={f.filtros} onChange={(e) => setF({ ...f, filtros: e.target.value })} placeholder="Ej.: de lubricante y de combustible" />
+        <Campo etiqueta={filtrosComp.length ? 'Otros filtros (fuera de la lista)' : 'Filtros cambiados'}>
+          <input value={f.filtros} onChange={(e) => setF({ ...f, filtros: e.target.value })} placeholder="Marca y referencia (ej.: Fleetguard LF9009)" />
         </Campo>
       </div>
+      {filtrosComp.length > 0 && (
+        <div className="pila" style={{ gap: 4 }}>
+          <span className="chico"><b>Filtros que se cambiaron</b> <span className="sec">(desmarca los que no)</span></span>
+          <div className="fila">
+            {filtrosComp.map((x) => (
+              <label key={x.id} className="check chico">
+                <input type="checkbox" checked={marcado(x.id)} onChange={() => alternarFiltro(x.id)} />
+                <span>{etiqueta(TIPOS_FILTRO, x.tipo)}: <b className="mono">{x.marca} {x.referencia}</b>{x.cantidad > 1 ? ` ×${x.cantidad}` : ''}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="fila-entre">
         <b className="chico">Costos sin IVA ({enBs ? 'Bs de la factura' : 'US$'})</b>
         <span className="fila chico" role="group" aria-label="Moneda de la factura">
