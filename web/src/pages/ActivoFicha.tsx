@@ -14,7 +14,7 @@ import { TarjetaCostoKm, TarjetaCostoOperacion } from '../components/costoOperac
 import { TarjetaCostosFijos } from '../components/costoCompleto'
 import { BarraVida } from '../components/prevision'
 import { FichasTecnicas } from '../components/fichas'
-import { FiltrosCompartimiento } from '../components/filtros'
+import { FiltrosCompartimiento, OtrosFiltros } from '../components/filtros'
 import { Campo, ErrorMsg, Metrica, Pill, Selector, SoloPago, Vacio, mensajeError } from '../components/ui'
 
 const PESTANAS = { fluidos: 'Fluidos', analisis: 'Análisis de aceite', combustible: 'Combustible', neumaticos: 'Neumáticos', costos: 'Costos', lecturas: 'Lecturas', datos: 'Datos' }
@@ -219,6 +219,7 @@ function Fluidos({ activo }: { activo: Activo }) {
           })}
         </div>
       )}
+      {comps.length > 0 && <OtrosFiltros activo={activo} />}
       <section className="tarjeta pila">
         <h2>Historial de servicios</h2>
         {servicios.length === 0 ? (

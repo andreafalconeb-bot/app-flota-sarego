@@ -1,5 +1,6 @@
 // Cálculos de Flota SAREGO. Funciones puras, con pruebas en
 // calculos.test.ts.
+import { FILTROS_CON_MOTOR, filtroPermitido } from './catalogos'
 import type { Activo, Carga, Compartimiento, Costo, CostoFijo, Datos, Medidor, Neumatico, Plan, Servicio } from './tipos'
 
 const DIA = 86_400_000
@@ -2184,10 +2185,14 @@ export interface NecesidadFiltro {
 }
 
 /** Filtros que piden los cambios previstos: los del compartimiento × las veces que toca. */
-export function filtrosDePrevision(necesidades: NecesidadFluido[], filtros: Datos['filtros']): NecesidadFiltro[] {
+export function filtrosDePrevision(necesidades: NecesidadFluido[], filtros: Datos['filtros'], compartimientos: Datos['compartimientos'] = []): NecesidadFiltro[] {
   const m = new Map<string, NecesidadFiltro>()
   for (const n of necesidades.filter((x) => x.clase === 'cambio')) {
-    for (const f of filtros.filter((x) => x.compartimiento_id === n.comp.id)) {
+    // Los del área del compartimiento; con el lubricante de motor, también
+    // los de combustible y el separador de agua del activo
+    const propios = filtrosDeCompartimiento(filtros, n.comp)
+    const conMotor = n.comp.componente === 'motor' ? otrosFiltrosDelActivo(filtros, compartimientos, n.activo.id).filter((f) => FILTROS_CON_MOTOR.includes(f.tipo)) : []
+    for (const f of [...propios, ...conMotor]) {
       const k = `${f.marca.toUpperCase()}|${f.referencia.toUpperCase().replace(/[^A-Z0-9]/g, '')}`
       const g = m.get(k) ?? { marca: f.marca.toUpperCase(), referencia: f.referencia.toUpperCase(), tipo: f.tipo, cantidad: 0, usos: [] }
       g.cantidad += f.cantidad * n.veces
@@ -2327,4 +2332,26 @@ export function previsionNeumaticos(d: Datos, dias: number, hoy = new Date().toI
     sinProyeccion,
     sinNeumaticos,
   }
+}
+
+// ------------------------------------------------------------
+// Filtros por área (Andrea, 7/dic/2026)
+// ------------------------------------------------------------
+/** Los filtros de un compartimiento: solo los de su área. */
+export function filtrosDeCompartimiento(filtros: Datos['filtros'], comp: Pick<Compartimiento, 'id' | 'componente'>): Datos['filtros'] {
+  return filtros.filter((f) => f.compartimiento_id === comp.id && filtroPermitido(comp.componente, f.tipo))
+}
+
+/**
+ * "Otros filtros" del activo: los que no son de un compartimiento de
+ * lubricante (combustible, aire, cabina…), y los que se anotaron en un
+ * compartimiento que no es su área (se muestran aquí sin tocar la base).
+ */
+export function otrosFiltrosDelActivo(filtros: Datos['filtros'], compartimientos: Datos['compartimientos'], activoId: string): Datos['filtros'] {
+  const comps = new Map(compartimientos.map((c) => [c.id, c]))
+  return filtros.filter((f) => {
+    if (f.activo_id !== activoId) return false
+    const c = f.compartimiento_id ? comps.get(f.compartimiento_id) : null
+    return !c || !filtroPermitido(c.componente, f.tipo)
+  })
 }

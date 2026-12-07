@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -650,7 +650,13 @@ describe('costo por km y proyección de neumáticos', () => {
       { id: 'f1', empresa_id: 'e', activo_id: 'a1', compartimiento_id: 'c1', tipo: 'aceite', marca: 'Fleetguard', referencia: 'LF9009', cantidad: 1, notas: null },
       { id: 'f2', empresa_id: 'e', activo_id: 'a1', compartimiento_id: 'c1', tipo: 'combustible_primario', marca: 'Fleetguard', referencia: 'FS1000', cantidad: 2, notas: null },
     ]
-    expect(filtrosDePrevision(n, d.filtros).map((f) => [f.referencia, f.cantidad])).toEqual([['FS1000', 2], ['LF9009', 1]])
+    // El de combustible está mal anotado en Motor: se cuenta igual, como "otro filtro" que va con el motor
+    expect(filtrosDePrevision(n, d.filtros, d.compartimientos).map((f) => [f.referencia, f.cantidad])).toEqual([['FS1000', 2], ['LF9009', 1]])
+    expect(filtrosDeCompartimiento(d.filtros, d.compartimientos[0]).map((f) => f.referencia)).toEqual(['LF9009'])
+    expect(otrosFiltrosDelActivo(d.filtros, d.compartimientos, 'a1').map((f) => f.referencia)).toEqual(['FS1000'])
+    // Un filtro de aire en "otros" no va en la compra del cambio de motor
+    d.filtros.push({ id: 'f3', empresa_id: 'e', activo_id: 'a1', compartimiento_id: null, tipo: 'aire_primario', marca: 'Donaldson', referencia: 'P527682', cantidad: 1, notas: null })
+    expect(filtrosDePrevision(n, d.filtros, d.compartimientos).map((f) => f.referencia)).not.toContain('P527682')
   })
 
   it('previsión de neumáticos contra el stock', () => {
