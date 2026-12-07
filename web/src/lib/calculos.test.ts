@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -667,6 +667,41 @@ describe('costo por km y proyección de neumáticos', () => {
     r = previsionNeumaticos(d, 30, '2026-11-27', pos)
     expect(r.sinNeumaticos.map((a) => a.codigo)).toEqual(['U-02'])
     expect(r.necesidades.every((x) => x.activo.id === 'a1')).toBe(true)
+  })
+
+  it('el estado inicial no es una lectura y las lecturas imposibles no se proyectan (casos SA003 y sa001)', () => {
+    // SA003: "Anotar el estado actual" guardó km de cambios viejos con la fecha de hoy
+    const d = base()
+    d.activos = [activo({ id: 'a1', codigo: 'SA003', km_actual: 135000, lectura_at: '2026-12-04T21:16:14Z' })]
+    d.movimientos = []
+    d.inspecciones = []
+    d.inspeccionNeumaticos = []
+    d.lecturas = [{ id: 'l1', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-25T21:48:14Z', km: 125000, horas: null, notas: null }]
+    d.compartimientos = [comp({ id: 'c1', componente: 'motor', intervalo_km: 10000, capacidad_l: 20 })]
+    d.servicios = [
+      serv({ fecha: '2026-11-25', km: 5000, compartimiento_id: 'c9', notas: 'Estado inicial (aproximado): último cambio antes de usar la app' }),
+      serv({ fecha: '2026-11-26', km: 125000, compartimiento_id: 'c1', litros: 20, costo_lubricante: 200 }),
+    ]
+    expect(lecturasActivo(d.activos[0], d).map((p) => p.valor)).toEqual([125000, 125000, 135000]) // sin el 5.000
+    expect(usoPorDia(lecturasActivo(d.activos[0], d))).toBeCloseTo(10000 / 9, 6) // ~1.111 km/día, no 14.444
+    const r = previsionFluidos(d, 30, '2026-12-07').necesidades.filter((x) => x.clase === 'cambio')
+    expect(r[0].veces).toBeLessThanOrEqual(4) // antes daba 44
+    // sa001: lecturas que dan ~2.900 km por día no son creíbles: no se proyecta, se avisa
+    const e = base()
+    e.activos = [activo({ id: 'a1', codigo: 'sa001', km_actual: 205000, lectura_at: '2026-12-02T21:46:06Z' })]
+    e.movimientos = []
+    e.inspecciones = []
+    e.inspeccionNeumaticos = []
+    e.lecturas = [
+      { id: 'l1', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-23T22:26:15Z', km: 178549, horas: null, notas: null },
+      { id: 'l2', empresa_id: 'e', activo_id: 'a1', fecha: '2026-11-29T20:41:45Z', km: 196000, horas: null, notas: null },
+    ]
+    e.compartimientos = [comp({ id: 'c1', componente: 'motor', intervalo_km: 6000, capacidad_l: 10, intervalo_dias: null })]
+    e.servicios = [serv({ fecha: '2026-11-30', km: 200001, compartimiento_id: 'c1', litros: 10, costo_lubricante: 100 })]
+    expect(usoPorDia(lecturasActivo(e.activos[0], e))).toBeNull()
+    const f = previsionFluidos(e, 30, '2026-12-07')
+    expect(f.necesidades.filter((x) => x.clase === 'cambio')).toEqual([])
+    expect(f.sinDatos[0].motivo).toMatch(/no es creíble/)
   })
 
   it('pareja dual', () => {

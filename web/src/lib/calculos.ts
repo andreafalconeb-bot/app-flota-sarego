@@ -674,12 +674,31 @@ export function lecturasActivo(activo: Activo, d: Pick<Datos, 'lecturas' | 'comb
   const deEste = <T extends { activo_id: string | null }>(xs: T[]) => xs.filter((x) => x.activo_id === activo.id)
   deEste(d.lecturas).forEach((x) => sumar(x.fecha, x))
   deEste(d.combustible).forEach((x) => sumar(x.fecha, x))
-  deEste(d.servicios).forEach((x) => sumar(x.fecha, x))
+  // El "estado inicial" trae el km del último cambio con una fecha que no se
+  // sabe (si no se anotó, queda la de hoy): no es una lectura de ese día
+  deEste(d.servicios).filter((x) => !/^Estado inicial/i.test(x.notas ?? '')).forEach((x) => sumar(x.fecha, x))
   deEste(d.costos).forEach((x) => sumar(x.fecha, x))
   deEste(d.inspecciones).forEach((x) => sumar(x.fecha, x))
   deEste(d.movimientos).forEach((x) => sumar(x.fecha, x))
   sumar(activo.lectura_at, { km: activo.km_actual, horas: activo.horas_actual })
-  return puntos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.valor - b.valor)
+  return limpiarPuntos(puntos)
+}
+
+/**
+ * Lecturas en orden y sin las que no pueden ser: por día queda la mayor, y
+ * se descarta la que retrocede respecto a una de antes (un km viejo
+ * anotado con fecha nueva). El odómetro y el horómetro solo avanzan.
+ */
+export function limpiarPuntos(puntos: PuntoUso[]): PuntoUso[] {
+  const porDia = new Map<string, number>()
+  for (const p of puntos) porDia.set(p.fecha, Math.max(porDia.get(p.fecha) ?? -Infinity, p.valor))
+  const orden = [...porDia.entries()].map(([fecha, valor]) => ({ fecha, valor })).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const limpios: PuntoUso[] = []
+  for (const p of orden) {
+    const previo = limpios[limpios.length - 1]
+    if (!previo || p.valor >= previo.valor) limpios.push(p)
+  }
+  return limpios
 }
 
 /**
@@ -703,7 +722,21 @@ export function usoEnPeriodo(puntos: PuntoUso[], desde: string | null, hasta: st
  * con lectura (o en todo su historial si es más corto). Null si hay
  * menos de 7 días entre lecturas.
  */
-export function usoPorDia(puntos: PuntoUso[]): number | null {
+/** Ritmo de uso que ya no es creíble: más de esto por día es una lectura mal anotada. */
+export const USO_MAXIMO_DIA: Record<Unidad, number> = { km: 1500, horas: 24 }
+
+/** El ritmo calculado aunque pase el tope (para avisar que las lecturas no cuadran). */
+export function ritmoBruto(puntos: PuntoUso[]): number | null {
+  return usoPorDiaSinTope(puntos)
+}
+
+/** Ritmo de uso por día; null si no hay lecturas suficientes o si no es creíble. */
+export function usoPorDia(puntos: PuntoUso[], unidad: Unidad = 'km'): number | null {
+  const v = usoPorDiaSinTope(puntos)
+  return v != null && v > USO_MAXIMO_DIA[unidad] ? null : v
+}
+
+function usoPorDiaSinTope(puntos: PuntoUso[]): number | null {
   if (puntos.length < 2) return null
   const ultimo = puntos.reduce((m, p) => (p.fecha > m.fecha || (p.fecha === m.fecha && p.valor > m.valor) ? p : m))
   const limite = new Date(new Date(ultimo.fecha + 'T12:00:00').getTime() - 90 * DIA).toISOString().slice(0, 10)
@@ -1002,7 +1035,7 @@ export function proyeccionNeumatico(
         restanteHoy = Math.max(0, lecturaRetiro - Math.max(actual, enUltima))
         mmHoy = Math.max(0, ultima.mm - (Math.max(actual, enUltima) - enUltima) / porMm)
       }
-      const diario = usoPorDia(lecturasActivo(montadoEn, d, unidad))
+      const diario = usoPorDia(lecturasActivo(montadoEn, d, unidad), unidad)
       if (diario && restanteHoy != null) {
         const f = new Date(hoy + 'T12:00:00')
         f.setDate(f.getDate() + Math.round(restanteHoy / diario))
@@ -1425,7 +1458,7 @@ export function costoKmActivo(activo: Activo, d: Datos, hoy = new Date().toISOSt
 
   // Aceites: último cambio ÷ intervalo
   const puntos = lecturasActivo(activo, d, u)
-  const diario = usoPorDia(puntos)
+  const diario = usoPorDia(puntos, u)
   for (const c of d.compartimientos.filter((x) => x.activo_id === activo.id)) {
     const cambios = d.servicios
       .filter((s) => s.compartimiento_id === c.id && s.tipo === 'cambio')
@@ -1616,7 +1649,7 @@ export const CONCEPTOS_FIJOS: Record<CostoFijo['concepto'], string> = {
 
 /** Uso al mes de un activo (km u horas), al ritmo de sus lecturas. */
 export function usoMensual(a: Activo, d: Datos): number | null {
-  const v = usoPorDia(lecturasActivo(a, d))
+  const v = usoPorDia(lecturasActivo(a, d), unidadPrincipal(a.medidor))
   return v ? v * DIAS_MES : null
 }
 
@@ -2103,7 +2136,7 @@ const masDias = (hoy: string, dias: number) => {
 export function vidaFluido(c: Compartimiento, activo: Activo, d: Datos, hoy = new Date().toISOString().slice(0, 10)): VidaFluido | null {
   const p = proximoCambio(c, activo, d.servicios, new Date(hoy + 'T12:00:00').getTime())
   if (!p.ultimo) return null
-  const diario = activo.en_inactividad ? 0 : usoPorDia(lecturasActivo(activo, d, p.unidad)) ?? 0
+  const diario = activo.en_inactividad ? 0 : usoPorDia(lecturasActivo(activo, d, p.unidad), p.unidad) ?? 0
   const opciones: VidaFluido[] = []
   if (p.intervalo && p.restante != null) {
     const pct = Math.max(0, Math.min(1, p.restante / p.intervalo))
@@ -2145,7 +2178,11 @@ export function previsionFluidos(d: Datos, dias: number, hoy = new Date().toISOS
   const hace6 = masDias(hoy, -182)
   for (const a of d.activos.filter((x) => x.activo)) {
     const u = unidadPrincipal(a.medidor)
-    const diario = a.en_inactividad ? 0 : usoPorDia(lecturasActivo(a, d, u)) ?? 0
+    const puntosA = lecturasActivo(a, d, u)
+    const diario = a.en_inactividad ? 0 : usoPorDia(puntosA, u) ?? 0
+    // Lecturas que dan un ritmo imposible: no se proyecta por km/horas
+    const bruto = a.en_inactividad ? null : ritmoBruto(puntosA)
+    const dudoso = bruto != null && bruto > USO_MAXIMO_DIA[u] ? bruto : null
     for (const c of d.compartimientos.filter((x) => x.activo_id === a.id)) {
       const grasa = esGrasaComp(c.componente)
       const base = { activo: a, comp: c, producto: c.producto?.trim() || 'Sin indicar (anota el que tiene en uso)', codigo: c.producto_codigo ?? null, tipo: grasa ? 'Grasa' : TIPO_DE_COMPONENTE[c.componente] ?? 'Otro', unidad: (grasa ? 'Kg' : 'Lt') as 'Lt' | 'Kg' }
@@ -2156,6 +2193,8 @@ export function previsionFluidos(d: Datos, dias: number, hoy = new Date().toISOS
       const intervalo = p.intervalo
       if (!p.ultimo || (!intervalo && !c.intervalo_dias)) {
         sinDatos.push({ activo: a, comp: c, motivo: !p.ultimo ? 'sin cambios registrados' : 'sin intervalo de cambio' })
+      } else if (dudoso && !c.intervalo_dias && !(p.restante != null && p.restante <= 0)) {
+        sinDatos.push({ activo: a, comp: c, motivo: `sus lecturas dan ${Math.round(dudoso).toLocaleString('es-VE')} ${u === 'km' ? 'km' : 'h'} por día, que no es creíble: revisa el registro de lecturas` })
       } else {
         // Días hasta el primer cambio y cada cuántos días se repite
         const porLectura = intervalo && p.restante != null && diario > 0 ? { primero: Math.max(0, p.restante / diario), cada: intervalo / diario } : intervalo && p.restante != null && p.restante <= 0 ? { primero: 0, cada: Infinity } : null
@@ -2220,7 +2259,7 @@ export function previsionNeumaticos(d: Datos, dias: number, hoy = new Date().toI
   const norm = (m: string | null | undefined) => (m ?? '').trim().toUpperCase() || 'Sin medida'
   for (const a of d.activos.filter((x) => x.activo)) {
     const montados = d.neumaticos.filter((n) => n.estado === 'montado' && n.activo_id === a.id)
-    const diario = a.en_inactividad ? 0 : usoPorDia(lecturasActivo(a, d, unidadPrincipal(a.medidor))) ?? 0
+    const diario = a.en_inactividad ? 0 : usoPorDia(lecturasActivo(a, d, unidadPrincipal(a.medidor)), unidadPrincipal(a.medidor)) ?? 0
     for (const n of montados) {
       const p = proyeccionNeumatico(n, d, hoy).proyeccion
       if (!p) {
