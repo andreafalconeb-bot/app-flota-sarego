@@ -146,3 +146,13 @@
   deploy a Cloudflare termine en verde y avisarle qué se publicó. Si el
   cambio necesita una migración en `app-retail-lubricantes`, se une
   primero esa (y se espera su workflow) y después la de aquí.
+- **Botella del laboratorio** (Andrea, 8/dic/2026; migración 0164): en la
+  pestaña Análisis de aceite del activo, el cliente (admin u operador) o el
+  personal de SAREGO registra la botella de cada muestra que toma, con su
+  compartimiento, fecha, lectura y uso del lubricante
+  (`components/muestrasLab.tsx`, rpc `flota_registrar_muestra`; necesita
+  internet y que la empresa esté ligada a un proyecto B2B). Si el activo o
+  el compartimiento no están en la B2B, la base los crea y los liga. Lo que
+  espera resultado sale con `flota_muestras_pendientes`; un error se
+  corrige con `flota_quitar_botella` (motivo). Con la botella, el PDF del
+  laboratorio cae solo en ese compartimiento.

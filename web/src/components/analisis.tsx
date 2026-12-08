@@ -5,11 +5,12 @@ import { COMPONENTES, etiqueta } from '../lib/catalogos'
 import { fecha, numero } from '../lib/formato'
 import type { Activo, Analisis, Compartimiento, ResultadoAnalisis, Semaforo } from '../lib/tipos'
 import { Pill, Vacio } from './ui'
+import { MuestrasLaboratorio } from './muestrasLab'
 
 // Análisis de aceite usado que hace SAREGO (laboratorio Smart Assistance).
 // Andrea (25/nov/2026): al ganar la cuenta en la B2B se pasan a Flota con
 // sus equipos, y los nuevos llegan solos (migración 0140). El cliente
-// solo los ve.
+// los ve y registra la botella de cada muestra que toma (0164).
 
 export const SEMAFORO: Record<Semaforo, { texto: string; tono: 'ok' | 'alerta' | 'critico'; color: string }> = {
   normal: { texto: 'Normal', tono: 'ok', color: 'var(--ok)' },
@@ -80,10 +81,13 @@ export function AnalisisActivo({ activo }: { activo: Activo }) {
 
   if (!todos.length) {
     return (
-      <Vacio>
-        Todavía no hay análisis de aceite usado de este activo. Los hace SAREGO con el laboratorio Smart Assistance y aparecen aquí solos
-        cuando sale el resultado. Pídeselo a tu ingeniero de SAREGO.
-      </Vacio>
+      <div className="pila" style={{ gap: 14 }}>
+        <MuestrasLaboratorio activo={activo} />
+        <Vacio>
+          Todavía no hay análisis de aceite usado de este activo. Los hace SAREGO con el laboratorio Smart Assistance y aparecen aquí solos
+          cuando sale el resultado.
+        </Vacio>
+      </div>
     )
   }
 
@@ -99,6 +103,7 @@ export function AnalisisActivo({ activo }: { activo: Activo }) {
 
   return (
     <div className="pila" style={{ gap: 14 }}>
+      <MuestrasLaboratorio activo={activo} />
       <div className="fila chico sec">
         <span>Leyenda:</span>
         {Object.values(SEMAFORO).map((s) => (
