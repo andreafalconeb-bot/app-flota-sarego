@@ -32,7 +32,7 @@ export function CampoBotella({ inicial, opcional, etiqueta = 'Nº de botella del
         <div style={{ display: 'flex', gap: 6 }}>
           <input
             value={escrito}
-            placeholder="p000020688"
+            placeholder="p000324191"
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -103,8 +103,8 @@ async function crearLector(): Promise<Lector> {
       /* se usa ZXing */
     }
   }
-  const { BrowserMultiFormatReader } = await import('@zxing/browser')
-  const lector = new BrowserMultiFormatReader()
+  const [{ BrowserMultiFormatReader }, { DecodeHintType }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')])
+  const lector = new BrowserMultiFormatReader(new Map([[DecodeHintType.TRY_HARDER, true]]))
   let lienzo: HTMLCanvasElement | null = null
   return async (fuente) => {
     let c: HTMLCanvasElement
@@ -148,7 +148,7 @@ function Escaner({ onLeido, onCerrar }: { onLeido: (texto: string) => void; onCe
         const v = video.current!
         v.srcObject = flujo
         await v.play()
-        setAviso('Apunta al código QR o de barras de la etiqueta de la botella.')
+        setAviso('Apunta al código QR de la etiqueta, de frente y sin reflejo: se lee solo.')
         const leer = await lectorRef.current!
         const vuelta = async () => {
           if (!vivo) return
