@@ -156,3 +156,9 @@
   espera resultado sale con `flota_muestras_pendientes`; un error se
   corrige con `flota_quitar_botella` (motivo). Con la botella, el PDF del
   laboratorio cae solo en ese compartimiento.
+- **Botella confirmada dos veces** (Andrea, 12/dic/2026; migración 0166): al
+  registrar la botella se escanea su código (QR o barras, en el mismo
+  teléfono, sin internet) y se escribe el número, o se escribe dos veces
+  (la segunda no deja pegar). `components/CampoBotella.tsx` y
+  `lib/botella.ts` (iguales en la B2B); `flota_registrar_muestra` pide
+  `p_verificacion` y sin ella la base la rechaza.

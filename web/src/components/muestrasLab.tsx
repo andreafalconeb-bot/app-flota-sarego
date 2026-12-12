@@ -5,6 +5,8 @@ import { COMPONENTES, etiqueta } from '../lib/catalogos'
 import { fecha, hoyISO } from '../lib/formato'
 import type { Activo } from '../lib/tipos'
 import { Campo, ErrorMsg, Modal, Pill, mensajeError, num } from './ui'
+import { CampoBotella } from './CampoBotella'
+import type { EstadoBotella } from '../lib/botella'
 
 // Andrea (8/dic/2026): la botella del laboratorio, el activo y el
 // compartimiento los asocia el cliente o el personal de SAREGO. Con el
@@ -66,7 +68,7 @@ export function MuestrasLaboratorio({ activo }: { activo: Activo }) {
         )}
       </div>
       <span className="sec chico">
-        Al tomar una muestra, registra aquí el número de la botella (está en la etiqueta, p. ej. p000020688) y el compartimiento. Así el resultado del
+        Al tomar una muestra, registra aquí el número de la botella (está en la etiqueta, p. ej. p000020688) y el compartimiento. Se confirma dos veces: escaneando el código de la botella o escribiendo el número otra vez. Así el resultado del
         laboratorio llega solo a este activo.
         {!e.online && ' Necesitas internet para registrarla.'}
         {e.online && !e.empresa?.b2b_proyecto_id && ' Tu empresa todavía no está ligada a SAREGO para los análisis: pídeselo a tu ingeniero.'}
@@ -121,13 +123,13 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
   const comps = e.datos.compartimientos.filter((c) => c.activo_id === activo.id)
   const [f, setF] = useState({
     comp: comps.length === 1 ? comps[0].id : '',
-    botella: '',
     fecha: hoyISO(),
     km: activo.km_actual?.toString() ?? '',
     horas: activo.horas_actual?.toString() ?? '',
     usoAceite: '',
     notas: '',
   })
+  const [bot, setBot] = useState<EstadoBotella | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const conKm = activo.medidor !== 'horas'
@@ -136,12 +138,13 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
 
   const guardar = async () => {
     if (!f.comp) return setError('Elige el compartimiento.')
-    if (!f.botella.trim()) return setError('Escribe el número de la botella.')
+    if (!bot?.valor || !bot.listo || !bot.via) return setError(bot?.problema ?? 'Escribe el número de la botella.')
     setError(null)
     setEnviando(true)
     const { data, error: err } = await supabase.rpc('flota_registrar_muestra', {
       p_compartimiento: f.comp,
-      p_botella: f.botella.trim(),
+      p_botella: bot.valor,
+      p_verificacion: bot.via,
       p_fecha: f.fecha || null,
       p_horas_equipo: conHoras ? num(f.horas) : null,
       p_km_equipo: conKm ? num(f.km) : null,
@@ -152,7 +155,7 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
     setEnviando(false)
     if (err) return setError(mensajeError(new Error(err.message)))
     const r = data as { numero: number; nueva: boolean }
-    onListo(`Botella ${f.botella.trim()} registrada (muestra M-${String(r.numero).padStart(6, '0')}). El resultado aparecerá aquí cuando salga.`)
+    onListo(`Botella ${bot.valor} registrada (muestra M-${String(r.numero).padStart(6, '0')}). El resultado aparecerá aquí cuando salga.`)
   }
 
   return (
@@ -174,8 +177,8 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
             {comps.map((c) => <option key={c.id} value={c.id}>{etiqueta(COMPONENTES, c.componente)}{c.producto ? ' · ' + c.producto : ''}</option>)}
           </select>
         </Campo>
+        <CampoBotella etiqueta="Nº de botella (en la etiqueta)" onCambio={setBot} />
         <div className="grid grid-2">
-          <Campo etiqueta="Nº de botella"><input value={f.botella} placeholder="p000020688" autoCapitalize="none" onChange={(x) => setF({ ...f, botella: x.target.value })} /></Campo>
           <Campo etiqueta="Fecha de la toma"><input type="date" max={hoyISO()} value={f.fecha} onChange={(x) => setF({ ...f, fecha: x.target.value })} /></Campo>
           {conKm && <Campo etiqueta="Km del activo" calc><input inputMode="decimal" value={f.km} onChange={(x) => setF({ ...f, km: x.target.value })} /></Campo>}
           {conHoras && <Campo etiqueta="Horas del activo" calc><input inputMode="decimal" value={f.horas} onChange={(x) => setF({ ...f, horas: x.target.value })} /></Campo>}
