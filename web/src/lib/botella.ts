@@ -5,6 +5,10 @@
 
 export type ViaBotella = 'escaneo' | 'doble'
 
+// El formato del número no se valida: hoy es "p" + dígitos (p000324191, y
+// el QR trae ese mismo texto), pero puede crecer o cambiar (Andrea,
+// 12/dic/2026). La llave es lo que dice la etiqueta, confirmado dos veces.
+
 export interface EstadoBotella {
   /** Lo escrito, sin espacios a los lados (null si quedó vacío). */
   valor: string | null

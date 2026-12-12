@@ -24,6 +24,10 @@ describe('botella del laboratorio', () => {
   it('sin cambio no pide confirmar', () => {
     expect(e('p000020688', '', null, 'P000020688')).toMatchObject({ listo: true, cambio: false })
   })
+  it('acepta números más largos o de otro formato', () => {
+    expect(e('p0000324191234', 'P0000324191234')).toMatchObject({ listo: true, via: 'doble' })
+    expect(e('SA-2027-000001', '', 'SA-2027-000001')).toMatchObject({ listo: true, via: 'escaneo' })
+  })
   it('vacío solo si es opcional', () => {
     expect(e('', '', null, null, true).listo).toBe(true)
     expect(e('').listo).toBe(false)
