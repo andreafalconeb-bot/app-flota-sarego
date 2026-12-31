@@ -238,7 +238,7 @@ export default function PortalChofer() {
             </section>
           )}
           {p.pago && <BotonesEmergencia token={token} />}
-          {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} />}
+          {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} vehiculo={p.viaje?.activo.codigo} />}
           <section className="tarjeta pila">
             <button onClick={() => setVerGuia(!verGuia)}>{verGuia ? 'Ocultar' : 'Cómo configurar Traccar Client'}</button>
             {verGuia && (
