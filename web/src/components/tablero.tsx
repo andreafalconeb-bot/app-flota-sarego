@@ -269,8 +269,9 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
       <section className="tarjeta pila">
         <div className="fila-entre">
           <h2>Modo tablero</h2>
-          <button className="primario" onClick={() => void activar()}>Encender</button>
+          <button className="primario" disabled={!viajeAbierto} onClick={() => void activar()}>Encender</button>
         </div>
+        {!viajeAbierto && <div className="aviso alerta chico">Primero inicia el viaje: sin viaje abierto no se registra nada, aunque el teléfono marque la velocidad.</div>}
         <span className="sec chico">Para manejar, con el teléfono en el soporte y cargando: la pantalla completa muestra tu velocidad en grande contra el límite y los botones de emergencia a mano, y si detecta un golpe fuerte te pregunta si estás bien. Solo funciona con esta página abierta.</span>
         {error && <div className="aviso alerta chico">{error}</div>}
       </section>
@@ -286,6 +287,7 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
         <span>{vehiculo ?? ''}</span>
         <button onClick={() => setActivo(false)}>Salir</button>
       </div>
+      {!viajeAbierto && <div className="tablero-sin-viaje">No tienes un viaje abierto: no se está registrando nada. Sal e inicia el viaje.</div>}
       <div className="tablero-velocidad">
         <b>{vel != null ? Math.round(vel) : '—'}</b>
         <span>km/h{lim ? ` · límite ${lim.limite}` : ''}</span>

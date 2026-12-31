@@ -210,7 +210,7 @@
 - **Emergencias y conducción** (Andrea, 31/dic/2026; migración 0178,
   versión paga): en el portal del chofer, botones de emergencia (accidente,
   médica, avería, neumático; robo silencioso manteniendo 2 s; llamar al
-  911) y **modo tablero** (pantalla encendida, velocímetro contra el límite,
+  911) y **modo tablero** (solo con un viaje abierto: sin viaje no se registra nada aunque marque la velocidad; pantalla encendida, velocímetro contra el límite,
   posible choque con el acelerómetro: golpe ≥ 3,5 g con el vehículo a más
   de 20 km/h en los últimos 15 s → "¿Estás bien?" y alerta sola a los 30 s;
   `components/tablero.tsx`, `esPosibleChoque`). El acelerómetro y el
