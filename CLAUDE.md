@@ -164,3 +164,19 @@
   `p_verificacion` y sin ella la base la rechaza.
   El QR de la botella trae el mismo número impreso (p000324191, foto de
   Andrea 12/dic/2026); el formato no se valida porque puede crecer.
+- **Rastreo GPS** (Andrea, 31/dic/2026; migración 0174, versión paga,
+  `gps`): el chofer usa **Traccar Client** (envía con el teléfono
+  bloqueado y guarda lo que toma sin señal) hacia la Edge Function
+  `flota-gps` del repo retail, con su `codigo_gps`. Su web app es
+  `/chofer/:token` (`pages/PortalChofer.tsx`, sin cuenta; el token queda
+  en el teléfono para volver al abrir la app): acepta los términos
+  (borrador pendiente de revisión legal, `TERMINOS_CHOFER_VERSION`),
+  inicia el viaje con un vehículo que tenga asignado **hoy** y lo termina,
+  con el odómetro u horómetro (van al registro de lecturas). **Solo se
+  guardan posiciones con el viaje abierto**: lo que mande después (camino
+  a su casa) se descarta y no suma km. Conductores y asignación del día
+  en `/conductores` (enlace por WhatsApp); mapa (Leaflet + OpenStreetMap)
+  y viajes en `/mapa`, leídos de la nube (las posiciones no van en la
+  copia local). `alertaViaje`: abierto más de 16 h o 3 h sin posiciones.
+  Las posiciones se borran a los 90 días; el resumen del viaje se queda.
+  El activo tiene "¿Se mueve?" (`es_movil`, `tipo_operacion`).

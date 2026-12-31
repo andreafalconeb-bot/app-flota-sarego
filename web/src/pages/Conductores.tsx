@@ -1,0 +1,175 @@
+// Conductores y asignación diaria a los vehículos (rastreo GPS, versión
+// paga; Andrea, 31/dic/2026). Cada conductor tiene su enlace personal a la
+// web app del chofer y su código para Traccar Client.
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useEmpresa } from '../lib/empresa'
+import { hoyISO, sumarDias, fecha } from '../lib/formato'
+import type { Conductor } from '../lib/tipos'
+import { Campo, ErrorMsg, Modal, Pill, Vacio, mensajeError } from '../components/ui'
+import { Bloqueado } from '../components/costoCompleto'
+
+/** Teléfono venezolano a formato de WhatsApp: 0412-1234567 → 584121234567. */
+export function telefonoWhatsapp(t: string | null): string | null {
+  const d = (t ?? '').replace(/\D/g, '')
+  if (!d) return null
+  if (d.startsWith('58')) return d
+  if (d.startsWith('0')) return '58' + d.slice(1)
+  if (d.length === 10) return '58' + d
+  return d
+}
+
+export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/chofer/${c.token_portal}`
+
+export default function Conductores() {
+  const e = useEmpresa()
+  const [editar, setEditar] = useState<Conductor | 'nuevo' | null>(null)
+  const [dia, setDia] = useState(hoyISO())
+  const [error, setError] = useState<string | null>(null)
+  const conductores = e.datos.conductores.filter((c) => c.activo).sort((a, b) => a.nombre.localeCompare(b.nombre))
+  const moviles = e.datos.activos.filter((a) => a.activo && a.es_movil !== false).sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }))
+  const turnosDia = useMemo(() => e.datos.turnos.filter((t) => t.fecha === dia), [e.datos.turnos, dia])
+
+  const asignar = async (activoId: string, conductorId: string) => {
+    setError(null)
+    try {
+      for (const t of turnosDia.filter((x) => x.activo_id === activoId)) await e.borrar('turnos', t.id)
+      if (conductorId) await e.guardar('turnos', { fecha: dia, activo_id: activoId, conductor_id: conductorId, turno: null })
+    } catch (x) {
+      setError(mensajeError(x))
+    }
+  }
+  const copiarDeAyer = async () => {
+    setError(null)
+    const ayer = e.datos.turnos.filter((t) => t.fecha === sumarDias(dia, -1))
+    try {
+      for (const t of ayer) {
+        if (!turnosDia.some((x) => x.activo_id === t.activo_id)) await e.guardar('turnos', { fecha: dia, activo_id: t.activo_id, conductor_id: t.conductor_id, turno: t.turno })
+      }
+    } catch (x) {
+      setError(mensajeError(x))
+    }
+  }
+
+  return (
+    <div className="pila" style={{ gap: 14 }}>
+      <div className="titulo-pagina">
+        <div>
+          <h1>Conductores</h1>
+          <div className="sec chico">Cada conductor recibe su enlace a la web app del chofer: ahí acepta los términos, configura Traccar Client e inicia y termina sus viajes. <Link to="../mapa" relative="path">Ver el mapa</Link></div>
+        </div>
+        {e.puedeEscribir && e.tiene('gps') && <button className="primario" onClick={() => setEditar('nuevo')}>+ Conductor</button>}
+      </div>
+      <Bloqueado que="El rastreo GPS con el teléfono del chofer" funcion="gps">
+        <section className="tarjeta pila">
+          <div className="fila-entre">
+            <h2>Asignación del día</h2>
+            <div className="fila">
+              <input type="date" value={dia} onChange={(x) => setDia(x.target.value)} />
+              {e.puedeEscribir && <button className="chico" onClick={() => void copiarDeAyer()}>Copiar las de ayer</button>}
+            </div>
+          </div>
+          <span className="sec chico">El chofer solo puede iniciar un viaje con un vehículo que tenga asignado ese día.</span>
+          {moviles.length === 0 ? (
+            <Vacio>No hay activos móviles.</Vacio>
+          ) : (
+            <table>
+              <thead><tr><th>Vehículo</th><th>Conductor</th><th>Viaje</th></tr></thead>
+              <tbody>
+                {moviles.map((a) => {
+                  const t = turnosDia.find((x) => x.activo_id === a.id)
+                  const abierto = e.datos.viajes.find((v) => v.activo_id === a.id && !v.fin)
+                  return (
+                    <tr key={a.id}>
+                      <td><b>{a.codigo}</b><div className="sec chico">{a.placa ?? ''}</div></td>
+                      <td>
+                        <select value={t?.conductor_id ?? ''} disabled={!e.puedeEscribir} onChange={(x) => void asignar(a.id, x.target.value)}>
+                          <option value="">Sin asignar</option>
+                          {conductores.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                        </select>
+                      </td>
+                      <td>{abierto ? <Pill tono="ok">En viaje desde {fecha(abierto.inicio.slice(0, 10))}</Pill> : <span className="sec chico">—</span>}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+          <ErrorMsg error={error} />
+        </section>
+        <section className="tarjeta pila">
+          <h2>Conductores</h2>
+          {conductores.length === 0 ? (
+            <Vacio>Agrega a tus conductores: nombre y teléfono.</Vacio>
+          ) : (
+            <table>
+              <thead><tr><th>Nombre</th><th>Teléfono</th><th>Términos</th><th>Enlace</th><th /></tr></thead>
+              <tbody>
+                {conductores.map((c) => <FilaConductor key={c.id} c={c} onEditar={() => setEditar(c)} />)}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </Bloqueado>
+      {editar && <FormConductor conductor={editar === 'nuevo' ? undefined : editar} onCerrar={() => setEditar(null)} />}
+    </div>
+  )
+}
+
+function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) {
+  const e = useEmpresa()
+  const [copiado, setCopiado] = useState(false)
+  const listo = !!c.token_portal
+  const wa = telefonoWhatsapp(c.telefono)
+  const texto = listo
+    ? `Hola ${c.nombre.split(' ')[0]}. Este es tu enlace de Flota SAREGO para iniciar y terminar tus viajes: ${enlaceChofer(c)} . Ábrelo, acepta los términos y sigue los pasos para configurar Traccar Client con tu código ${c.codigo_gps}.`
+    : ''
+  return (
+    <tr>
+      <td><b>{c.nombre}</b>{c.cedula && <div className="sec chico">C.I. {c.cedula}</div>}</td>
+      <td className="chico">{c.telefono ?? '—'}</td>
+      <td>{c.terminos_aceptados_at ? <Pill tono="ok">Aceptados</Pill> : <Pill tono="alerta">Pendiente</Pill>}</td>
+      <td className="chico">
+        {listo ? (
+          <div className="fila" style={{ gap: 4 }}>
+            <button className="chico" onClick={() => { void navigator.clipboard?.writeText(enlaceChofer(c)); setCopiado(true) }}>{copiado ? 'Copiado' : 'Copiar enlace'}</button>
+            {wa && <a className="boton chico" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+            <span className="sec mono">{c.codigo_gps}</span>
+          </div>
+        ) : (
+          <span className="sec">Se genera al sincronizar</span>
+        )}
+      </td>
+      <td>{e.puedeEscribir && <button className="chico" onClick={onEditar}>Editar</button>}</td>
+    </tr>
+  )
+}
+
+function FormConductor({ conductor, onCerrar }: { conductor?: Conductor; onCerrar: () => void }) {
+  const e = useEmpresa()
+  const [nombre, setNombre] = useState(conductor?.nombre ?? '')
+  const [telefono, setTelefono] = useState(conductor?.telefono ?? '')
+  const [cedula, setCedula] = useState(conductor?.cedula ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const guardar = async (baja = false) => {
+    if (!nombre.trim()) return setError('Falta el nombre.')
+    try {
+      await e.guardar('conductores', { ...(conductor ?? {}), nombre: nombre.trim(), telefono: telefono.trim() || null, cedula: cedula.trim() || null, activo: !baja })
+      onCerrar()
+    } catch (x) {
+      setError(mensajeError(x))
+    }
+  }
+  return (
+    <Modal abierto titulo={conductor ? `Editar a ${conductor.nombre}` : 'Nuevo conductor'} onCerrar={onCerrar}
+      pie={<>{conductor && <button className="peligro" onClick={() => confirm('¿Dar de baja? Ya no podrá iniciar viajes con su enlace.') && void guardar(true)}>Dar de baja</button>}<button onClick={onCerrar}>Cancelar</button><button className="primario" onClick={() => void guardar()}>Guardar</button></>}>
+      <Campo etiqueta="Nombre y apellido"><input value={nombre} onChange={(x) => setNombre(x.target.value)} /></Campo>
+      <div className="grid grid-2">
+        <Campo etiqueta="Teléfono (WhatsApp)"><input inputMode="tel" value={telefono} onChange={(x) => setTelefono(x.target.value)} placeholder="0412-1234567" /></Campo>
+        <Campo etiqueta="Cédula"><input value={cedula} onChange={(x) => setCedula(x.target.value)} /></Campo>
+      </div>
+      <span className="chico sec">El enlace personal y el código de Traccar se generan solos al guardar y sincronizar.</span>
+      <ErrorMsg error={error} />
+    </Modal>
+  )
+}

@@ -240,6 +240,8 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
     configuracion: activo?.configuracion ?? plantillaPorTipo(activo?.tipo ?? 'camion'),
     sitio_id: activo?.sitio_id ?? '',
     notas: activo?.notas ?? '',
+    es_movil: activo?.es_movil ?? !['generador', 'compresor', 'bomba'].includes(activo?.tipo ?? 'camion'),
+    tipo_operacion: activo?.tipo_operacion ?? '',
   }))
   const [km, setKm] = useState('')
   const [horas, setHoras] = useState('')
@@ -295,6 +297,8 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
         combustible: f.combustible as Activo['combustible'],
         medidor: f.medidor as Activo['medidor'],
         configuracion: f.configuracion,
+        es_movil: f.es_movil,
+        tipo_operacion: (f.tipo_operacion || null) as Activo['tipo_operacion'],
         medidas_eje: Object.fromEntries(
           (PLANTILLAS[f.configuracion ?? ''] ?? PLANTILLAS.ninguna).ejes
             .map((e) => ejeDe(e.posiciones[0]))
@@ -353,6 +357,17 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
         </Campo>
         <Campo etiqueta="Serial">
           <input value={f.serial} onChange={(e) => setF({ ...f, serial: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="¿Se mueve? (rastreo GPS)">
+          <select value={f.es_movil ? f.tipo_operacion || 'si' : 'no'}
+            onChange={(e) => setF({ ...f, es_movil: e.target.value !== 'no', tipo_operacion: ['si', 'no'].includes(e.target.value) ? '' : e.target.value })}>
+            <option value="si">Sí, es móvil</option>
+            <option value="carretera">Sí · carretera</option>
+            <option value="urbano">Sí · urbano</option>
+            <option value="mina">Sí · mina u obra</option>
+            <option value="patio">Sí · patio o planta</option>
+            <option value="no">No, es fijo</option>
+          </select>
         </Campo>
         <Campo etiqueta="Combustible">
           <Selector valor={f.combustible} onCambio={(v) => setF({ ...f, combustible: v as Activo['combustible'] })} opciones={COMBUSTIBLES} />
