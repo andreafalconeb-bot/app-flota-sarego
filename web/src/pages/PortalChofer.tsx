@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
+import { BotonesEmergencia, ModoTablero } from '../components/tablero'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
 export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12b'
@@ -19,7 +20,57 @@ const TERMINOS_CHOFER = [
 ]
 
 const CLAVE = 'flota-chofer-token'
-const SERVIDOR = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/flota-gps`
+export const SERVIDOR_GPS = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/flota-gps`
+const SERVIDOR = SERVIDOR_GPS
+/** Traccar Client en las tiendas oficiales. */
+export const TRACCAR_ANDROID = 'https://play.google.com/store/apps/details?id=org.traccar.client'
+export const TRACCAR_IOS = 'https://apps.apple.com/app/id843156974'
+
+// Enlaces propios de Traccar Client (org.traccar.client://, iPhone y Android;
+// main.dart y configuration_service.dart del repo traccar/traccar-client):
+// "setup?url=…&id=…" lo configura (pide confirmar) y "action/start|stop" lo
+// enciende o apaga. Cualquier otra acción solo abre la app.
+export const traccarConfigurar = (codigo: string) =>
+  `org.traccar.client://setup?${new URLSearchParams({ url: SERVIDOR_GPS, id: codigo, accuracy: 'high', interval: '10', distance: '0', buffer: 'true' })}`
+export const TRACCAR_ENCENDER = 'org.traccar.client://action/start'
+export const TRACCAR_APAGAR = 'org.traccar.client://action/stop'
+export const TRACCAR_ABRIR = 'org.traccar.client://action/abrir'
+const CLAVE_TRACCAR = 'flota-chofer-traccar'
+/** Abre Traccar solo si el chofer ya lo configuró desde aquí (sabemos que está instalado). */
+const lanzarTraccar = (enlace: string) => {
+  try { if (localStorage.getItem(CLAVE_TRACCAR)) location.href = enlace } catch { /* sin memoria */ }
+}
+
+/**
+ * "Agregar a inicio" (Andrea, 31/dic/2026): el iPhone usaba la dirección de
+ * arranque de la app (/) y perdía el enlace del chofer, y la app instalada no
+ * comparte memoria con Safari. En esta página el manifiesto se cambia por uno
+ * que arranca en el enlace del chofer, así la app instalada abre directo.
+ */
+export function manifiestoDelChofer(href: string) {
+  const origen = new URL(href).origin
+  let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'manifest'
+    document.head.appendChild(link)
+  }
+  // Manifiesto servido por el Worker (worker/index.ts): data: no lo aceptan todos los navegadores
+  const token = new URL(href).pathname.split('/').pop() ?? ''
+  link.href = `${origen}/chofer-manifest/${token}`
+  // Safari usa estas etiquetas para la app de inicio
+  for (const [n, v] of [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'EnMarcha'], ['mobile-web-app-capable', 'yes']]) {
+    let meta = document.querySelector<HTMLMetaElement>(`meta[name="${n}"]`)
+    if (!meta) { meta = document.createElement('meta'); meta.name = n; document.head.appendChild(meta) }
+    meta.content = v
+  }
+}
+
+/** Token del chofer dentro de un enlace pegado (o el token solo). */
+export function tokenDeEnlace(texto: string): string | null {
+  const m = texto.match(/\/chofer\/([a-f0-9]{32,})/i) ?? texto.trim().match(/^([a-f0-9]{32,})$/i)
+  return m ? m[1] : null
+}
 
 /** Al abrir la app instalada (que arranca en /), vuelve al enlace del chofer. */
 export function tokenChoferGuardado(): string | null {
@@ -56,7 +107,7 @@ export default function PortalChofer() {
   const [elegido, setElegido] = useState('')
   const [lectura, setLectura] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number } | null>(null)
+  const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number; conduccion?: { calificacion: number; max_kmh: number; min_exceso: number } | null } | null>(null)
   const [verGuia, setVerGuia] = useState(false)
 
   const cargar = useCallback(async () => {
@@ -70,6 +121,7 @@ export default function PortalChofer() {
     setCargando(false)
   }, [token])
   useEffect(() => { void cargar() }, [cargar])
+  useEffect(() => { manifiestoDelChofer(`${location.origin}/chofer/${token}`) }, [token])
   // Con un viaje abierto, refresca cada minuto para ver si llegan posiciones
   useEffect(() => {
     if (!p?.viaje) return
@@ -115,7 +167,9 @@ export default function PortalChofer() {
         <>
           {resumen && (
             <div className="aviso" role="status">
-              Viaje terminado: <b>{fmt(resumen.recorrido, 1)}</b> por odómetro · <b>{fmt(resumen.km_gps, 1)} km</b> por GPS. Ya puedes apagar Traccar.
+              Viaje terminado: <b>{fmt(resumen.recorrido, 1)}</b> por odómetro · <b>{fmt(resumen.km_gps, 1)} km</b> por GPS.
+              {resumen.conduccion && resumen.km_gps > 0 && <> Tu conducción: <b>{resumen.conduccion.calificacion}/100</b> (máxima {fmt(resumen.conduccion.max_kmh)} km/h{resumen.conduccion.min_exceso > 0 ? `, ${fmt(resumen.conduccion.min_exceso, 1)} min sobre el límite` : ''}).</>}
+              {' '}Si Traccar sigue encendido, puedes apagarlo.
             </div>
           )}
           {p.viaje ? (
@@ -125,14 +179,23 @@ export default function PortalChofer() {
               {p.viaje.ultima_posicion_at ? (
                 <span className="chico">GPS: {p.viaje.puntos} posiciones · la última {hace(p.viaje.ultima_posicion_at)}.</span>
               ) : (
-                <div className="aviso alerta chico">Todavía no llega tu ubicación. Revisa que Traccar esté encendido ("Estado del servicio") y con tu código.</div>
+                <div className="aviso alerta chico">Todavía no llega tu ubicación. Revisa que Traccar esté encendido y con tu código.</div>
               )}
+              <a className="boton" href={TRACCAR_ENCENDER}>📡 Encender Traccar</a>
               <label className="campo">
                 <span>{p.viaje.activo.medidor === 'horas' ? 'Horómetro' : 'Odómetro'} al terminar</span>
                 <input className="entrada-grande" inputMode="decimal" value={lectura} onChange={(e) => setLectura(e.target.value)} />
               </label>
               <button className="primario" disabled={enviando || num(lectura) == null}
-                onClick={() => void accion(async () => supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }), (d) => setResumen(d as { km_gps: number; recorrido: number }))}>
+                onClick={() => {
+                  const v = p.viaje!
+                  const recorrido = (num(lectura) ?? 0) - Number(v.lectura_inicio)
+                  const horas = Math.max((Date.now() - Date.parse(v.inicio)) / 3_600_000, 0.05)
+                  const porHora = v.activo.medidor === 'horas' ? recorrido / horas : recorrido / horas
+                  const tope = v.activo.medidor === 'horas' ? 1.2 : 130
+                  if (recorrido > 0 && porHora > tope && !confirm(`Eso da ${fmt(recorrido)} ${v.activo.medidor === 'horas' ? 'horas' : 'km'} en ${horas < 1 ? `${Math.round(horas * 60)} minutos` : `${fmt(horas, 1)} horas`}. ¿Está bien escrito el ${v.activo.medidor === 'horas' ? 'horómetro' : 'odómetro'}?`)) return
+                  void accion(async () => supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }), (d) => { setResumen(d as NonNullable<typeof resumen>); lanzarTraccar(TRACCAR_APAGAR) })
+                }}>
                 Terminar viaje
               </button>
               <span className="chico sec">Al terminar, lo que mande tu teléfono ya no se guarda.</span>
@@ -160,23 +223,41 @@ export default function PortalChofer() {
                     </label>
                   )}
                   <button className="primario" disabled={enviando || !vehiculo || num(lectura) == null || !p.pago}
-                    onClick={() => void accion(async () => supabase.rpc('flota_chofer_iniciar', { p_token: token, p_activo: elegido, p_lectura: num(lectura) }), () => setResumen(null))}>
+                    onClick={() => {
+                      const ultima = Number(vehiculo?.medidor === 'horas' ? vehiculo?.horas_actual : vehiculo?.km_actual) || 0
+                      const salto = (num(lectura) ?? 0) - ultima
+                      const tope = vehiculo?.medidor === 'horas' ? 24 : 300
+                      if (ultima > 0 && salto > tope && !confirm(`La última lectura de ${vehiculo?.codigo} es ${fmt(ultima)} y pusiste ${fmt(num(lectura))}: ${fmt(salto)} más. ¿Está bien escrita?`)) return
+                      void accion(async () => supabase.rpc('flota_chofer_iniciar', { p_token: token, p_activo: elegido, p_lectura: num(lectura) }), () => { setResumen(null); lanzarTraccar(TRACCAR_ENCENDER) })
+                    }}>
                     Iniciar viaje
                   </button>
-                  <span className="chico sec">Antes de iniciar, enciende Traccar Client.</span>
+                  <span className="chico sec">Al iniciar se enciende Traccar Client (si lo configuraste con el botón de abajo).</span>
                 </>
               )}
             </section>
           )}
+          {p.pago && <BotonesEmergencia token={token} />}
+          {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} />}
           <section className="tarjeta pila">
             <button onClick={() => setVerGuia(!verGuia)}>{verGuia ? 'Ocultar' : 'Cómo configurar Traccar Client'}</button>
             {verGuia && (
               <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 8 }}>
-                <li>Instala <b>Traccar Client</b> desde Google Play o App Store (es gratis).</li>
-                <li>En <b>Identificador del dispositivo</b> pon tu código: <b className="mono">{p.codigo_gps}</b> <button className="chico" onClick={() => copiar(p.codigo_gps)}>Copiar</button></li>
-                <li>En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
-                <li>Precisión <b>alta</b>, frecuencia <b>30 segundos</b>. Dale permiso de ubicación <b>"Permitir siempre"</b> y quítale el ahorro de batería.</li>
-                <li>Enciende el <b>servicio</b>. Durante el viaje, deja el teléfono cargando.</li>
+                <li>
+                  Instala <b>Traccar Client</b> (es gratis):{' '}
+                  <a className="boton chico" href={TRACCAR_ANDROID} target="_blank" rel="noreferrer">Android (Google Play)</a>{' '}
+                  <a className="boton chico" href={TRACCAR_IOS} target="_blank" rel="noreferrer">iPhone (App Store)</a>
+                </li>
+                <li>
+                  Toca <a className="boton chico primario" href={traccarConfigurar(p.codigo_gps)} onClick={() => { try { localStorage.setItem(CLAVE_TRACCAR, '1') } catch { /* */ } }}>Configurar Traccar</a>{' '}
+                  y acepta en Traccar: queda con tu código y el servidor. Dale permiso de ubicación <b>"Permitir siempre"</b> y quítale el ahorro de batería. Listo: desde ahí, iniciar y terminar el viaje aquí lo enciende y lo apaga.
+                </li>
+                <li className="sec">Si el botón no funciona, hazlo a mano: en <b>Identificador del dispositivo</b> pon tu código: <b className="mono">{p.codigo_gps}</b> <button className="chico" onClick={() => copiar(p.codigo_gps)}>Copiar</button></li>
+                <li className="sec">En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
+                <li className="sec">En <b>Cambiar ajustes</b>: precisión <b>alta</b>, intervalo de <b>10 segundos</b> y distancia 0.</li>
+                <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
+                <li>En Traccar, el botón <b>Enviar SOS</b> también avisa a tu empresa, aunque esta página esté cerrada.</li>
+                <li>Activa también la <b>detección de accidentes</b> de tu teléfono, que funciona siempre y llama sola a emergencias: en iPhone (14 o más nuevo), Ajustes → Emergencia SOS → "Llamar tras un accidente grave"; en Android, en la app Seguridad personal o Emergencias, si tu teléfono la tiene.</li>
               </ol>
             )}
           </section>

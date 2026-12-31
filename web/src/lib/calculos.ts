@@ -2376,3 +2376,115 @@ export function alertaViaje(v: Pick<Viaje, 'inicio' | 'fin' | 'ultima_posicion_a
   if (horas(ultima) > VIAJE_HORAS_SIN_SENAL) return v.ultima_posicion_at ? `Sin posiciones hace ${Math.floor(horas(ultima))} h` : 'No llegan posiciones'
   return null
 }
+
+// ------------------------------------------------------------
+// Emergencias y conducción (0178, Andrea 31/dic/2026)
+// ------------------------------------------------------------
+
+export const TIPOS_ALERTA: Record<string, { nombre: string; icono: string; emergencia: boolean }> = {
+  accidente: { nombre: 'Accidente', icono: '🚑', emergencia: true },
+  medica: { nombre: 'Emergencia médica', icono: '🩺', emergencia: true },
+  robo: { nombre: 'Robo o asalto', icono: '🚨', emergencia: true },
+  sos: { nombre: 'SOS', icono: '🆘', emergencia: true },
+  choque: { nombre: 'Posible choque', icono: '💥', emergencia: true },
+  averia: { nombre: 'Avería', icono: '🔧', emergencia: false },
+  neumatico: { nombre: 'Neumático', icono: '🛞', emergencia: false },
+  velocidad: { nombre: 'Exceso de velocidad', icono: '⚡', emergencia: false },
+}
+
+/** Golpe que dispara la pregunta "¿Estás bien?" (aceleración sin gravedad, en g). */
+export const CHOQUE_G = 3.5
+/** Velocidad mínima reciente para tomar en serio un golpe (un teléfono que se cae en el patio no es un choque). */
+export const CHOQUE_VEL_MIN = 20
+export const G = 9.81
+
+/**
+ * ¿Posible choque? Golpe de al menos 3,5 g con el vehículo andando hace poco
+ * (más de 20 km/h en los últimos 15 s). Solo funciona con el portal abierto.
+ */
+export function esPosibleChoque(g: number, velRecienteKmh: number | null): boolean {
+  return g >= CHOQUE_G && velRecienteKmh != null && velRecienteKmh >= CHOQUE_VEL_MIN
+}
+
+/** Magnitud de una aceleración (m/s²) en g. */
+export function enG(x: number | null, y: number | null, z: number | null): number {
+  return Math.sqrt((x ?? 0) ** 2 + (y ?? 0) ** 2 + (z ?? 0) ** 2) / G
+}
+
+export interface ResumenConductor {
+  viajes: number
+  km: number
+  calificacion: number | null
+  minExceso: number
+  bruscas: number
+  maxKmh: number
+}
+
+/** Conducción de un conductor en un período: calificación ponderada por km. */
+export function resumenConduccion(viajes: Pick<Viaje, 'km_gps' | 'conduccion'>[]): ResumenConductor {
+  const con = viajes.filter((v) => v.conduccion)
+  const km = viajes.reduce((s, v) => s + (Number(v.km_gps) || 0), 0)
+  const peso = con.reduce((s, v) => s + Math.max(Number(v.km_gps) || 0, 1), 0)
+  return {
+    viajes: viajes.length,
+    km,
+    calificacion: con.length ? Math.round(con.reduce((s, v) => s + v.conduccion!.calificacion * Math.max(Number(v.km_gps) || 0, 1), 0) / peso) : null,
+    minExceso: con.reduce((s, v) => s + Number(v.conduccion!.min_exceso || 0), 0),
+    bruscas: con.reduce((s, v) => s + Number(v.conduccion!.frenadas || 0) + Number(v.conduccion!.aceleraciones || 0), 0),
+    maxKmh: con.reduce((m, v) => Math.max(m, Number(v.conduccion!.max_kmh || 0)), 0),
+  }
+}
+
+// ------------------------------------------------------------
+// Recorrido y comparación odómetro / GPS (Andrea, 31/dic/2026)
+// ------------------------------------------------------------
+
+/** Distancia en km entre dos puntos (haversine). */
+export function distanciaKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const r = (g: number) => (g * Math.PI) / 180
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(a))
+}
+
+/**
+ * Km de un recorrido con la misma regla que la base (flota_km_gps): sin
+ * puntos de más de 100 m de imprecisión, sin el ruido de menos de 20 m y
+ * sin saltos de más de 180 km/h. Los puntos de viajes distintos no se unen.
+ */
+export function kmDeRuta(pos: { ts: string; lat: number; lng: number; precision_m: number | null; viaje_id?: string }[]): number {
+  const p = pos.filter((x) => (x.precision_m ?? 0) <= 100).sort((a, b) => a.ts.localeCompare(b.ts))
+  let km = 0
+  for (let i = 1; i < p.length; i++) {
+    if (p[i].viaje_id !== p[i - 1].viaje_id) continue
+    const d = distanciaKm(p[i - 1].lat, p[i - 1].lng, p[i].lat, p[i].lng)
+    const h = (Date.parse(p[i].ts) - Date.parse(p[i - 1].ts)) / 3_600_000
+    if (d < 0.02) continue
+    if (h > 0 && d / h > 180) continue
+    km += d
+  }
+  return Math.round(km * 100) / 100
+}
+
+export interface ComparaKm {
+  odometro: number
+  gps: number
+  /** (GPS − odómetro) ÷ odómetro, en %; null si no hay con qué comparar */
+  diferenciaPct: number | null
+  viajes: number
+  estado: 'ok' | 'revisar' | 'mal' | 'sin_datos'
+}
+
+/**
+ * Odómetro contra GPS de viajes cerrados de un vehículo con km. Lo normal es
+ * que el GPS dé un poco menos (corta las curvas entre puntos): hasta 5 % está
+ * bien; hasta 15 %, revisar; más, el odómetro o el rastreo tienen un problema.
+ */
+export function compararOdometroGps(viajes: { fin: string | null; lectura_inicio: number | null; lectura_fin: number | null; km_gps: number }[]): ComparaKm {
+  const v = viajes.filter((x) => x.fin && x.lectura_inicio != null && x.lectura_fin != null)
+  const odometro = v.reduce((s, x) => s + (Number(x.lectura_fin) - Number(x.lectura_inicio)), 0)
+  const gps = v.reduce((s, x) => s + (Number(x.km_gps) || 0), 0)
+  if (!v.length || odometro <= 0) return { odometro, gps, diferenciaPct: null, viajes: v.length, estado: 'sin_datos' }
+  const pct = ((gps - odometro) / odometro) * 100
+  const abs = Math.abs(pct)
+  return { odometro, gps, diferenciaPct: Math.round(pct * 10) / 10, viajes: v.length, estado: abs <= 5 ? 'ok' : abs <= 15 ? 'revisar' : 'mal' }
+}

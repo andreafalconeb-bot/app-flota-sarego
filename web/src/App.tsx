@@ -22,6 +22,7 @@ import ConfigEmpresa from './pages/ConfigEmpresa'
 import Mapa from './pages/Mapa'
 import Conductores from './pages/Conductores'
 import NuevaClave from './pages/NuevaClave'
+import Monitor from './pages/Monitor'
 import PortalChofer, { tokenChoferGuardado } from './pages/PortalChofer'
 
 function EmpresaRaiz() {
@@ -41,6 +42,14 @@ export default function App() {
   const { cargando, session, yo, error, salir, recargar } = useSesion()
   const { pathname } = useLocation()
 
+  // Pantalla de monitoreo: sin cuenta, con el enlace de la pantalla (0179)
+  if (pathname.startsWith('/monitor/')) {
+    return (
+      <Routes>
+        <Route path="/monitor/:token" element={<Monitor />} />
+      </Routes>
+    )
+  }
   // Web app del chofer: sin cuenta, con su enlace personal (0174)
   if (pathname.startsWith('/chofer/')) {
     return (

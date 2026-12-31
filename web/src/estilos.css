@@ -458,3 +458,47 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .marca-vehiculo span { display: inline-block; transform: translate(-50%, -100%); background: #0b6bcb; color: #fff; font-weight: 700; font-size: 12px; padding: 3px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .fila-activa td { background: color-mix(in srgb, #0b6bcb 10%, transparent); }
 .entrada-grande { font-size: 22px; padding: 10px 12px; }
+
+/* Portal del chofer: emergencias y modo tablero */
+.boton-emergencia { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; font-size: 15px; font-weight: 600; }
+.boton-emergencia span { font-size: 28px; }
+.boton-emergencia.grave { border-color: #c62828; color: #c62828; }
+.boton-discreto { background: none; border: none; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.velocimetro { display: flex; flex-direction: column; align-items: center; padding: 10px; border-radius: 10px; background: var(--superficie-2); }
+.velocimetro b { font-size: 64px; line-height: 1; }
+.velocimetro.exceso { background: #c62828; color: #fff; }
+.choque { position: fixed; inset: 0; z-index: 1000; background: #b71c1c; color: #fff; display: grid; place-items: center; padding: 24px; text-align: center; }
+.choque h1 { font-size: 40px; margin: 0; color: #fff; }
+.choque button, .choque .boton { font-size: 22px; }
+.alerta-emergencia { background: #c62828; color: #fff; border-radius: 8px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.alerta-emergencia a { color: #fff; font-weight: 700; }
+.boton-grande { font-size: 20px; padding: 14px 12px; font-weight: 700; }
+.choque .boton-grande { display: block; text-align: center; width: 100%; }
+.boton-sos { background: #c62828; color: #fff; border: none; font-size: 28px; font-weight: 800; padding: 18px; border-radius: 12px; letter-spacing: 1px; }
+
+/* Emergencia en el mapa: parpadeo y onda (Andrea, 31/dic/2026) */
+@keyframes parpadeo-emergencia { 0%, 100% { background: #c62828; transform: translate(-50%, -100%) scale(1); } 50% { background: #ffeb3b; color: #b71c1c; transform: translate(-50%, -100%) scale(1.25); } }
+@keyframes onda-emergencia { 0% { transform: translate(-50%, -50%) scale(.3); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } }
+.marca-vehiculo.emergencia span { background: #c62828; animation: parpadeo-emergencia .8s ease-in-out infinite; font-size: 14px; }
+.marca-vehiculo.emergencia::before { content: ''; position: absolute; left: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #c62828; animation: onda-emergencia 1.4s ease-out infinite; pointer-events: none; }
+.alerta-emergencia { animation: franja-emergencia 1.2s ease-in-out infinite; }
+@keyframes franja-emergencia { 50% { background: #8e0000; } }
+@media (prefers-reduced-motion: reduce) { .marca-vehiculo.emergencia span, .marca-vehiculo.emergencia::before, .alerta-emergencia { animation-duration: 3s; } }
+
+/* Pantalla de monitoreo (/monitor/:token) */
+.monitor { position: fixed; inset: 0; display: flex; flex-direction: column; background: #0e1f27; color: #e8eef1; }
+.monitor header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; font-size: 18px; flex-wrap: wrap; }
+.monitor .sec { color: #9fb3bd; }
+.monitor-conteo { display: flex; gap: 18px; font-size: 16px; flex-wrap: wrap; }
+.monitor-conteo i, .monitor-unidad i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.monitor-reloj { display: flex; gap: 12px; align-items: center; font-size: 26px; font-weight: 700; }
+.monitor-alerta { margin: 0 16px 8px; font-size: 22px; flex-direction: column; align-items: flex-start; }
+.monitor-cuerpo { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
+.monitor-mapa { height: 100%; }
+.monitor aside { overflow: auto; padding: 8px; display: grid; gap: 6px; align-content: start; }
+.monitor-unidad { display: flex; gap: 10px; align-items: flex-start; background: #16303b; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.monitor-unidad i { margin-top: 5px; }
+.monitor-unidad.sos { animation: franja-emergencia 1.2s ease-in-out infinite; background: #c62828; }
+.monitor-pie { padding: 6px 16px; background: #5d4037; font-size: 14px; }
+.monitor-error { display: grid; place-items: center; min-height: 100vh; text-align: center; padding: 24px; }
+@media (max-width: 800px) { .monitor-cuerpo { grid-template-columns: 1fr; grid-template-rows: 1fr 35%; } }

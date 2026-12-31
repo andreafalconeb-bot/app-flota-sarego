@@ -159,7 +159,7 @@
   `flota_proteger_neumatico`), no solo la pantalla.
 - **Recuperar contraseña** (Andrea, 31/dic/2026): `pages/OlvideClave.tsx` y
   `pages/NuevaClave.tsx` (`/nueva-clave`), con la Edge Function
-  `recuperar-clave` del repo retail (0178). Iguales en la B2B.
+  `recuperar-clave` del repo retail (0181). Iguales en la B2B.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a
@@ -204,3 +204,37 @@
   Lo que ve el chofer (términos, avisos, mensaje de WhatsApp) **no nombra a
   SAREGO** (Andrea, 31/dic/2026): su teléfono reporta la posición a la
   aplicación de mantenimiento de la flota, y quién la ve después no va ahí.
+- **Emergencias y conducción** (Andrea, 31/dic/2026; migración 0178,
+  versión paga): en el portal del chofer, botones de emergencia (accidente,
+  médica, avería, neumático; robo silencioso manteniendo 2 s; llamar al
+  911) y **modo tablero** (pantalla encendida, velocímetro contra el límite,
+  posible choque con el acelerómetro: golpe ≥ 3,5 g con el vehículo a más
+  de 20 km/h en los últimos 15 s → "¿Estás bien?" y alerta sola a los 30 s;
+  `components/tablero.tsx`, `esPosibleChoque`). El acelerómetro y el
+  velocímetro **solo funcionan con el portal abierto**; con el teléfono
+  bloqueado queda el SOS de Traccar. Las alertas van por la Edge Function
+  `flota-alerta`; la empresa las ve en la franja roja (`AvisoEmergencias`)
+  y en el Mapa (`ListaAlertas`, "Atender" con nota) y le llegan por correo.
+  Conducción por viaje (`conduccion`) en el Mapa y calificación de 7 días
+  por conductor (`resumenConduccion`) en Conductores.
+- **Traccar desde el portal y app de inicio** (Andrea, 31/dic/2026): Traccar
+  Client tiene enlace propio `org.traccar.client://` (iPhone y Android):
+  `setup?url=…&id=…&interval=10…` lo configura (`traccarConfigurar`) y
+  `action/start|stop` lo enciende o apaga; iniciar y terminar el viaje lo
+  hacen solos si el chofer ya lo configuró desde el portal. Botón SOS directo
+  en el portal (`flota-alerta`, tipo `sos`). En el iPhone la app de inicio
+  no comparte memoria con Safari: el portal usa el manifiesto
+  `/chofer-manifest/<token>` que sirve `worker/index.ts` (arranca en el
+  enlace del chofer), y en el Login está "Soy conductor" para pegar el enlace.
+  El portal pide confirmar una lectura que salta más de 300 km (24 h) o da más
+  de 130 km/h de promedio. Mapa: recorrido de un vehículo por fecha y hora
+  (`kmDeRuta`, misma regla que `flota_km_gps`) y odómetro contra GPS por viaje
+  y por vehículo en 30 días (`compararOdometroGps`: hasta 5 % coinciden).
+- **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
+  paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
+  televisor de la oficina: todas las unidades móviles con su última posición
+  (en marcha, detenido, sin señal > 15 min, fuera de viaje), se actualiza cada
+  30 s y deja la pantalla encendida. Los enlaces los crea y quita el
+  administrador de la empresa en Mapa → "Pantallas de monitoreo". Una
+  emergencia sin atender hace **parpadear** la unidad (`.marca-vehiculo.emergencia`)
+  en el Mapa y en el monitor, y el monitor la centra.

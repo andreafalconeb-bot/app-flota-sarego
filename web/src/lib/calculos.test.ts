@@ -753,3 +753,44 @@ describe('sinMarcaDistribuidor', () => {
       .toBe('Esta empresa todavía no está ligada a tu distribuidor para los análisis de aceite. Pídeselo a tu distribuidor.')
   })
 })
+
+describe('emergencias y conducción', () => {
+  it('posible choque: golpe fuerte con el vehículo andando', async () => {
+    const { esPosibleChoque, enG } = await import('./calculos')
+    expect(esPosibleChoque(4, 60)).toBe(true)
+    expect(esPosibleChoque(4, 5)).toBe(false) // el teléfono se cayó en el patio
+    expect(esPosibleChoque(4, null)).toBe(false)
+    expect(esPosibleChoque(2, 80)).toBe(false) // un bache
+    expect(enG(0, 0, 9.81)).toBeCloseTo(1)
+  })
+  it('calificación de la semana ponderada por km', async () => {
+    const { resumenConduccion } = await import('./calculos')
+    const c = (calificacion: number, min_exceso = 0) => ({ limite_kmh: 80, max_kmh: 90, min_exceso, frenadas: 1, aceleraciones: 0, min_detenido: 0, km_noche: 0, intervalo_seg: 30, calificacion })
+    const r = resumenConduccion([{ km_gps: 300, conduccion: c(90, 3) }, { km_gps: 100, conduccion: c(50, 10) }, { km_gps: 20, conduccion: null }])
+    expect(r.calificacion).toBe(80)
+    expect(r.km).toBe(420)
+    expect(r.minExceso).toBe(13)
+    expect(r.bruscas).toBe(2)
+    expect(resumenConduccion([]).calificacion).toBeNull()
+  })
+})
+
+describe('odómetro contra GPS', () => {
+  it('km de un recorrido sin ruido ni saltos', async () => {
+    const { kmDeRuta } = await import('./calculos')
+    const p = (min: number, lat: number, prec = 8, viaje = 'v1') => ({ ts: new Date(Date.UTC(2026, 11, 31, 12, min)).toISOString(), lat, lng: -66.9, precision_m: prec, viaje_id: viaje })
+    // 0,1° de latitud ≈ 11,1 km en 10 min; un punto impreciso; un salto imposible
+    const km = kmDeRuta([p(0, 10.4), p(10, 10.5), p(11, 10.5001), p(12, 10.7, 500), p(20, 10.6), p(21, 11.6)])
+    expect(km).toBeCloseTo(22.24, 1)
+    // puntos de viajes distintos no se unen
+    expect(kmDeRuta([p(0, 10.4, 8, 'a'), p(10, 10.5, 8, 'b')])).toBe(0)
+  })
+  it('compara con tolerancia', async () => {
+    const { compararOdometroGps } = await import('./calculos')
+    const v = (o: number, g: number) => ({ fin: 'x', lectura_inicio: 1000, lectura_fin: 1000 + o, km_gps: g })
+    expect(compararOdometroGps([v(100, 97)]).estado).toBe('ok')
+    expect(compararOdometroGps([v(100, 88)]).estado).toBe('revisar')
+    expect(compararOdometroGps([v(100, 60)])).toMatchObject({ estado: 'mal', diferenciaPct: -40 })
+    expect(compararOdometroGps([{ fin: null, lectura_inicio: 1, lectura_fin: null, km_gps: 0 }]).estado).toBe('sin_datos')
+  })
+})

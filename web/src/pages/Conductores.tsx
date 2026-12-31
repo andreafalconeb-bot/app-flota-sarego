@@ -8,6 +8,8 @@ import { hoyISO, sumarDias, fecha } from '../lib/formato'
 import type { Conductor } from '../lib/tipos'
 import { Campo, ErrorMsg, Modal, Pill, Vacio, mensajeError } from '../components/ui'
 import { Bloqueado } from '../components/costoCompleto'
+import { resumenConduccion } from '../lib/calculos'
+import { SERVIDOR_GPS, TRACCAR_ANDROID, TRACCAR_IOS } from './PortalChofer'
 
 /** Teléfono venezolano a formato de WhatsApp: 0412-1234567 → 584121234567. */
 export function telefonoWhatsapp(t: string | null): string | null {
@@ -17,6 +19,28 @@ export function telefonoWhatsapp(t: string | null): string | null {
   if (d.startsWith('0')) return '58' + d.slice(1)
   if (d.length === 10) return '58' + d
   return d
+}
+
+/** Mensaje de WhatsApp con el enlace del chofer y el paso a paso de Traccar Client. */
+export function mensajeChofer(c: Pick<Conductor, 'nombre' | 'token_portal' | 'codigo_gps'>): string {
+  return [
+    `Hola ${c.nombre.split(' ')[0]}. Estos son tus pasos para registrar tus viajes:`,
+    ``,
+    `1. Abre tu enlace personal (no lo compartas): ${enlaceChofer(c)}`,
+    `   Acepta los términos y agrega la página a tu pantalla de inicio.`,
+    ``,
+    `2. Instala Traccar Client (gratis):`,
+    `   Android: ${TRACCAR_ANDROID}`,
+    `   iPhone: ${TRACCAR_IOS}`,
+    ``,
+    `3. En Traccar Client:`,
+    `   • Identificador del dispositivo: ${c.codigo_gps}`,
+    `   • Cambiar ajustes → URL del servidor: ${SERVIDOR_GPS}`,
+    `   • Precisión alta, intervalo 30 segundos, ubicación "Permitir siempre".`,
+    `   • Enciende Seguimiento continuo.`,
+    ``,
+    `4. Al salir, toca "Iniciar viaje" en tu enlace; al llegar, "Terminar viaje". Solo se guarda la ubicación con el viaje abierto.`,
+  ].join('\n')
 }
 
 export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/chofer/${c.token_portal}`
@@ -99,11 +123,16 @@ export default function Conductores() {
         </section>
         <section className="tarjeta pila">
           <h2>Conductores</h2>
+          <span className="sec chico">
+            Límites de velocidad según el tipo de operación del vehículo:{' '}
+            {Object.entries(e.empresa?.velocidad_max ?? { carretera: 80, urbano: 50, mina: 40, patio: 20 }).filter(([k]) => k !== 'otro').map(([k, v]) => `${k} ${v}`).join(' · ')} km/h.
+            La calificación parte de 100 y baja 2 por minuto sobre el límite, 5 por frenada o aceleración brusca y 1 por cada 10 km/h de la máxima sobre el límite.
+          </span>
           {conductores.length === 0 ? (
             <Vacio>Agrega a tus conductores: nombre y teléfono.</Vacio>
           ) : (
             <table>
-              <thead><tr><th>Nombre</th><th>Teléfono</th><th>Términos</th><th>Enlace</th><th /></tr></thead>
+              <thead><tr><th>Nombre</th><th>Teléfono</th><th>Términos</th><th title="Últimos 7 días, ponderada por km">Conducción (7 días)</th><th>Enlace</th><th /></tr></thead>
               <tbody>
                 {conductores.map((c) => <FilaConductor key={c.id} c={c} onEditar={() => setEditar(c)} />)}
               </tbody>
@@ -121,14 +150,25 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
   const [copiado, setCopiado] = useState(false)
   const listo = !!c.token_portal
   const wa = telefonoWhatsapp(c.telefono)
-  const texto = listo
-    ? `Hola ${c.nombre.split(' ')[0]}. Este es tu enlace de la app de mantenimiento de la flota para iniciar y terminar tus viajes: ${enlaceChofer(c)} . Ábrelo, acepta los términos y sigue los pasos para configurar Traccar Client con tu código ${c.codigo_gps}.`
-    : ''
+  const texto = listo ? mensajeChofer(c) : ''
   return (
     <tr>
       <td><b>{c.nombre}</b>{c.cedula && <div className="sec chico">C.I. {c.cedula}</div>}</td>
       <td className="chico">{c.telefono ?? '—'}</td>
       <td>{c.terminos_aceptados_at ? <Pill tono="ok">Aceptados</Pill> : <Pill tono="alerta">Pendiente</Pill>}</td>
+      <td>
+        {(() => {
+          const desde = new Date(Date.now() - 7 * 86400000).toISOString()
+          const r = resumenConduccion(e.datos.viajes.filter((v) => v.conductor_id === c.id && v.fin && v.inicio >= desde))
+          if (r.calificacion == null) return <span className="sec chico">{r.viajes ? `${r.viajes} viajes` : 'Sin viajes'}</span>
+          return (
+            <span title={`${r.viajes} viajes · ${Math.round(r.km)} km · ${r.minExceso.toFixed(1)} min en exceso · ${r.bruscas} maniobras bruscas · máxima ${r.maxKmh} km/h`}>
+              <Pill tono={r.calificacion >= 85 ? 'ok' : r.calificacion >= 65 ? 'alerta' : 'critico'}>{r.calificacion}/100</Pill>
+              <div className="sec chico">{r.viajes} viajes · {Math.round(r.km)} km</div>
+            </span>
+          )
+        })()}
+      </td>
       <td className="chico">
         {listo ? (
           <div className="fila" style={{ gap: 4 }}>
@@ -137,7 +177,7 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
             <span className="sec mono">{c.codigo_gps}</span>
           </div>
         ) : (
-          <span className="sec">Se genera al sincronizar</span>
+          <span className="sec">Generando el enlace… toca Sincronizar</span>
         )}
       </td>
       <td>{e.puedeEscribir && <button className="chico" onClick={onEditar}>Editar</button>}</td>
@@ -156,6 +196,8 @@ function FormConductor({ conductor, onCerrar }: { conductor?: Conductor; onCerra
     try {
       await e.guardar('conductores', { ...(conductor ?? {}), nombre: nombre.trim(), telefono: telefono.trim() || null, cedula: cedula.trim() || null, activo: !baja })
       onCerrar()
+      // El enlace y el código los genera la nube: se sincroniza enseguida para que salga el botón de WhatsApp
+      if (!conductor && e.online) void e.sincronizarAhora()
     } catch (x) {
       setError(mensajeError(x))
     }
@@ -168,7 +210,7 @@ function FormConductor({ conductor, onCerrar }: { conductor?: Conductor; onCerra
         <Campo etiqueta="Teléfono (WhatsApp)"><input inputMode="tel" value={telefono} onChange={(x) => setTelefono(x.target.value)} placeholder="0412-1234567" /></Campo>
         <Campo etiqueta="Cédula"><input value={cedula} onChange={(x) => setCedula(x.target.value)} /></Campo>
       </div>
-      <span className="chico sec">El enlace personal y el código de Traccar se generan solos al guardar y sincronizar.</span>
+      <span className="chico sec">Al guardar se generan su enlace personal y su código de Traccar. Después toca <b>WhatsApp</b> en su fila: se abre tu WhatsApp con el mensaje listo (enlace, Traccar para Android y iPhone y el paso a paso) y tú le das enviar.</span>
       <ErrorMsg error={error} />
     </Modal>
   )
