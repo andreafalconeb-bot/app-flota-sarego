@@ -82,7 +82,7 @@ export function NormasBs({ onCerrar }: { onCerrar: () => void }) {
   return (
     <Modal abierto titulo="Normas: gastos en Bs a dólares" onCerrar={onCerrar}>
       <div className="pila chico" style={{ gap: 8 }}>
-        <p style={{ margin: 0 }}><b>En EnMarcha todo costo va en dólares.</b> Los bolívares solo sirven para convertir: nunca se suman ni se comparan Bs de fechas distintas.</p>
+        <p style={{ margin: 0 }}><b>En Cuídalo IA todo costo va en dólares.</b> Los bolívares solo sirven para convertir: nunca se suman ni se comparan Bs de fechas distintas.</p>
         <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>
           <li><b>Factura en Bs:</b> se divide entre la <b>tasa oficial del BCV del día de emisión de la factura</b>. No la del día en que se pagó ni otra tasa.</li>
           <li><b>Factura en divisas:</b> se anota el monto en US$ tal cual.</li>

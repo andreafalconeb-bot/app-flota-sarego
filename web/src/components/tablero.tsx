@@ -1,4 +1,4 @@
-// Emergencias y modo tablero del portal del chofer de EnMarcha (Andrea,
+// Emergencias y modo tablero del portal del chofer de Cuídalo IA (Andrea,
 // 31/dic/2026; migración 0178). Las alertas van a la Edge Function
 // flota-alerta con el token del chofer; la empresa las ve en la app y le
 // llegan por correo.

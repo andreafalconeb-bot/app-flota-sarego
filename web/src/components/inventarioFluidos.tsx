@@ -11,7 +11,9 @@ import { useEmpresa } from '../lib/empresa'
 import { supabase } from '../lib/supabase'
 import { claveFluido, existenciasFluidos, PRESENTACIONES_FLUIDO, type ExistenciaFluido } from '../lib/calculos'
 import { dinero, fecha, hoyISO, numero } from '../lib/formato'
-import type { Factura, FluidoMovimiento } from '../lib/tipos'
+import type { Factura, FluidoMovimiento, Orden } from '../lib/tipos'
+import { normalizarOrden, ordenDe, textoOrden } from '../lib/ordenes'
+import { esGrasa } from '../lib/catalogos'
 import { SelectorFluido, useCatalogoFluidos } from './fluidos'
 import { CampoMonto, type MontoEnDolares } from './costoCompleto'
 import { Pie, useEnvio } from './formularios'
@@ -152,6 +154,8 @@ export function InventarioFluidos() {
         </div>
       )}
 
+      <TodosLosMovimientos sitio={sitio} />
+
       {modal === 'compra' && <FormCompra onCerrar={() => setModal(null)} />}
       {modal === 'ajuste' && <FormAjuste existencias={todas} inicial={base} onCerrar={() => setModal(null)} />}
       {modal === 'traslado' && <FormTraslado existencias={todas.filter((x) => x.cantidad > 0)} onCerrar={() => setModal(null)} />}
@@ -193,6 +197,111 @@ function Movimientos({ movs }: { movs: FluidoMovimiento[] }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+/**
+ * Todos los movimientos con su orden de servicio (Andrea, 31/dic/2026): entradas,
+ * salidas del inventario y compras puntuales de los servicios (van a gasto y no
+ * pasan por el inventario, pero también llevan orden).
+ */
+interface FilaMov {
+  id: string
+  fecha: string
+  creado: string
+  tipo: string
+  producto: string
+  sitio: string | null
+  cantidad: number
+  unidad: 'l' | 'kg'
+  costo: number | null
+  activo: string | null
+  orden: Orden | null
+  detalle: string
+}
+
+function TodosLosMovimientos({ sitio }: { sitio: string }) {
+  const { datos } = useEmpresa()
+  const sitios = useSitios()
+  const [ver, setVer] = useState(false)
+  const [buscar, setBuscar] = useState('')
+  const [limite, setLimite] = useState(100)
+  const filas = useMemo(() => {
+    if (!ver) return []
+    const servicio = new Map(datos.servicios.map((x) => [x.id, x]))
+    const codigo = new Map(datos.activos.map((a) => [a.id, a.codigo]))
+    const conConsumo = new Set(datos.fluidoMovimientos.filter((m) => m.servicio_id).map((m) => m.servicio_id!))
+    const out: FilaMov[] = datos.fluidoMovimientos.filter((m) => m.estado !== 'por_recibir').map((m) => {
+      const sv = m.servicio_id ? servicio.get(m.servicio_id) : undefined
+      const par = m.traslado_id ? datos.fluidoMovimientos.find((x) => x.traslado_id === m.traslado_id && x.id !== m.id) : null
+      return {
+        id: m.id, fecha: m.fecha, creado: m.created_at ?? '', tipo: m.tipo === 'consumo' ? 'Del inventario' : TIPOS[m.tipo],
+        producto: m.producto, sitio: m.sitio_id, cantidad: m.cantidad, unidad: m.unidad,
+        costo: m.costo_unitario != null ? Math.abs(m.cantidad) * m.costo_unitario : null,
+        activo: sv ? codigo.get(sv.activo_id) ?? null : null,
+        orden: ordenDe(datos, sv?.orden_id),
+        detalle: [
+          m.tipo === 'traslado' ? `${m.cantidad < 0 ? 'Hacia' : 'Desde'} ${par ? sitios.nombre(par.sitio_id) : 'otro sitio'}` : '',
+          m.tipo === 'compra' ? [m.factura_id ? `Factura del distribuidor ${datos.facturas.find((f) => f.id === m.factura_id)?.numero ?? ''}` : m.proveedor, m.presentacion].filter(Boolean).join(' · ') : '',
+          m.motivo ?? '', m.notas ?? '', sv?.notas ?? '',
+        ].filter(Boolean).join(' · '),
+      }
+    })
+    for (const sv of datos.servicios) {
+      if (!sv.producto || !sv.litros || conConsumo.has(sv.id) || sv.tipo === 'filtro' || sv.tipo === 'muestra') continue
+      const comp = datos.compartimientos.find((c) => c.id === sv.compartimiento_id)
+      out.push({
+        id: sv.id, fecha: sv.fecha, creado: sv.created_at ?? '', tipo: 'Compra puntual', producto: sv.producto, sitio: null,
+        cantidad: -sv.litros, unidad: esGrasa(comp?.componente, sv.tipo) ? 'kg' : 'l', costo: sv.costo_lubricante || null,
+        activo: codigo.get(sv.activo_id) ?? null, orden: ordenDe(datos, sv.orden_id), detalle: ['Gasto, fuera del inventario', sv.notas ?? ''].filter(Boolean).join(' · '),
+      })
+    }
+    return out.sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
+  }, [ver, datos, sitios])
+  if (!ver) return <div><button className="chico" onClick={() => setVer(true)}>Ver todos los movimientos y sus órdenes de servicio</button></div>
+  const q = normalizarOrden(buscar).replace(/^OS-?/, '')
+  const visibles = filas.filter((x) =>
+    (!sitio || x.tipo === 'Compra puntual' || (x.sitio ?? '') === (sitio === '-' ? '' : sitio)) &&
+    (!q || [x.orden?.numero != null ? String(x.orden.numero) : '', x.orden?.externa ?? '', x.producto, x.activo ?? '', x.detalle].some((t) => normalizarOrden(t).includes(q))),
+  )
+  return (
+    <div className="pila" style={{ gap: 6 }}>
+      <div className="fila-entre">
+        <b>Todos los movimientos</b>
+        <span className="fila chico">
+          <input placeholder="Buscar orden, hoja, producto o activo" value={buscar} onChange={(ev) => setBuscar(ev.target.value)} style={{ width: 280 }} />
+          <button className="chico" onClick={() => setVer(false)}>Ocultar</button>
+        </span>
+      </div>
+      {visibles.length === 0 ? (
+        <span className="sec chico">No hay movimientos{q ? ' con esa búsqueda' : ''}.</span>
+      ) : (
+        <div className="tabla-wrap">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Movimiento</th><th>Producto</th>{sitios.hay && <th>Sitio</th>}<th className="num">Cantidad</th><th className="num">Costo</th><th>Activo</th><th>Orden interna</th><th>Hoja de servicio</th><th>Detalle</th></tr>
+            </thead>
+            <tbody>
+              {visibles.slice(0, limite).map((x) => (
+                <tr key={x.id}>
+                  <td className="chico">{fecha(x.fecha)}</td>
+                  <td className="chico">{x.tipo}</td>
+                  <td className="chico">{x.producto}</td>
+                  {sitios.hay && <td className="chico">{x.tipo === 'Compra puntual' ? '—' : sitios.nombre(x.sitio)}</td>}
+                  <td className="num chico" style={{ color: x.cantidad < 0 ? 'var(--critico)' : undefined }}>{x.cantidad > 0 ? '+' : ''}{cantidadFluido(x.cantidad, x.unidad)}</td>
+                  <td className="num chico">{x.costo != null ? dinero(x.costo) : ''}</td>
+                  <td className="chico">{x.activo ?? ''}</td>
+                  <td className="chico mono">{textoOrden(x.orden)}</td>
+                  <td className="chico mono">{x.orden?.externa ?? ''}</td>
+                  <td className="chico sec">{x.detalle}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {visibles.length > limite && <button className="chico" onClick={() => setLimite(limite + 200)}>Ver más ({visibles.length - limite})</button>}
+    </div>
   )
 }
 

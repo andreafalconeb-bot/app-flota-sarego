@@ -1,6 +1,21 @@
 # Notas para Claude
 
-- **Nombre: EnMarcha** (Andrea, 31/dic/2026, provisional). SAREGO es un
+- **Nombre: Cuídalo IA** (Andrea, 31/dic/2026; reemplaza a EnMarcha). Tarjeta de
+  presentación: "Observabilidad, detección y alarmas autónomas con inteligencia
+  artificial que preservan la vida útil de tus equipos, aseguran la continuidad del
+  servicio y reducen los costos operativos" (lema "Observa · Detecta · Alerta"). Todo
+  se orienta a eso. Ojo: hoy las detecciones son reglas, no IA; lo de IA hay que
+  construirlo antes de prometerlo más (resumen semanal al gerente, prioridades).
+- **Dominios** (Andrea, 31/dic/2026): panel en **cuidaloia.app**; presentación y
+  correo en **cuidaloia.com** (`worker/landing.ts`); cuidalo-ia.com y los www
+  redirigen (`worker/index.ts`, rutas en `wrangler.toml`). **Nada de la app queda en
+  distribuidorasarego.com.** El viejo `flota.distribuidorasarego.com` solo muda a la
+  gente (`lib/mudanza.ts`, `pages/Mudanza.tsx`): sube la cola local pendiente y pasa a
+  cuidaloia.app con la misma ruta (el chofer con su enlace y la marca de Traccar). Se
+  quita de `wrangler.toml` cuando ya nadie entre por ahí. Constantes en `lib/marca.ts`.
+  Correos: `notificaciones@cuidaloia.com` cuando esté verificado en Resend (mientras
+  tanto sale con la dirección vieja, `_shared/flotaMarca.ts` del repo retail).
+- **Antes: EnMarcha** (Andrea, 31/dic/2026, provisional). SAREGO es un
   distribuidor, no el dueño del software: **no aparece en nada que vea el
   cliente o el chofer** (pantallas, PDF, correos, manifiesto de la PWA). Se
   dice "tu distribuidor" / "del distribuidor" (pill "Distribuidor" para sus
@@ -17,7 +32,7 @@
   conducción de esos datos, y se pueden corregir o borrar sin cuidar historia. Los
   reales se crean después; cuando Andrea lo diga, se quita esta nota.
 - Flota SAREGO: app para que los clientes de SAREGO lleven el
-  mantenimiento de su flota (`flota.distribuidorasarego.com`). La base es
+  mantenimiento de su flota (`cuidaloia.app`). La base es
   la **misma Supabase de la app retail**
   (`andreafalconeb-bot/app-retail-lubricantes`). Los cambios de esquema
   van como migración **en ese repo** (tablas `flota_*`, desde
@@ -241,7 +256,7 @@
   por conductor (`resumenConduccion`) en Conductores.
 - **Traccar desde el portal y app de inicio** (Andrea, 31/dic/2026): Traccar
   Client tiene enlace propio `org.traccar.client://` (iPhone y Android):
-  `setup?url=…&id=…&interval=10…` lo configura (`traccarConfigurar`) y
+  `setup?url=…&id=…` lo configura (`traccarConfigurar`) y
   `action/start|stop` lo enciende o apaga; iniciar y terminar el viaje lo
   hacen solos si el chofer ya lo configuró desde el portal. Botón SOS directo
   en el portal (`flota-alerta`, tipo `sos`). En el iPhone la app de inicio
@@ -314,10 +329,18 @@
   recibida). Salidas: en el servicio se elige **"Tomar del inventario" o "Compra
   puntual"** (Andrea, 31/dic/2026). Del inventario (por defecto si hay existencia; sitio
   del activo primero): el costo es cantidad × promedio, no se pide costo ni factura y no
-  deja sacar más de lo que hay; la nota pasa a "Nota de servicio (referencia interna)".
-  Compra puntual: el costo es obligatorio, va todo a gasto y no toca el inventario ni su
+  deja sacar más de lo que hay. Compra puntual: el costo es obligatorio, va todo a gasto y no toca el inventario ni su
   promedio. Borrar el servicio devuelve lo sacado. Ajuste por conteo con motivo y traslado
   entre sitios. La previsión muestra lo que hay y cuánto comprar.
+- **Órdenes de servicio** (Andrea, 31/dic/2026; migración 0188): `flota_ordenes`
+  (colección `ordenes`, `lib/ordenes.ts`, `components/ordenes.tsx`). La orden es global
+  del activo: varios fluidos y cambios de cauchos en una misma. Orden interna `OS-N`
+  (la numera la base al subir; mientras tanto "OS por numerar") y orden externa
+  opcional = n.º de la hoja de servicio, que no se repite y es de un solo activo
+  (`resolverOrden`). Sin hoja, se junta con la orden sin hoja del mismo activo y día. La
+  hoja del día viene puesta (`hojaDelDia`). Va en el servicio de fluidos y al montar,
+  desmontar o rotar un caucho. En Lubricantes, "Ver todos los movimientos" lista
+  entradas, salidas del inventario y compras puntuales con las dos órdenes, con búsqueda.
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
   televisor de la oficina: todas las unidades móviles con su última posición

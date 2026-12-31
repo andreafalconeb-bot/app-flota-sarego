@@ -1,4 +1,4 @@
-// Pantalla de monitoreo de EnMarcha (Andrea, 31/dic/2026; migración 0179):
+// Pantalla de monitoreo de Cuídalo IA (Andrea, 31/dic/2026; migración 0179):
 // un televisor o monitor de la oficina con todas las unidades y su última
 // posición, sin iniciar sesión (/monitor/<token>). Se actualiza cada 30 s,
 // deja la pantalla encendida y hace parpadear la unidad con una emergencia.
@@ -56,7 +56,7 @@ export default function Monitor() {
   }, [token])
 
   useEffect(() => {
-    document.title = 'EnMarcha · Monitor'
+    document.title = 'Cuídalo IA · Monitor'
     void cargar()
     const t = setInterval(() => void cargar(), 30000)
     const r = setInterval(() => setReloj(Date.now()), 1000)
@@ -122,7 +122,7 @@ export default function Monitor() {
   }, [d])
 
   if (error && !d) {
-    return <div className="monitor-error"><h1>EnMarcha · Monitor</h1><p>{error}</p></div>
+    return <div className="monitor-error"><h1>Cuídalo IA · Monitor</h1><p>{error}</p></div>
   }
   const ahora = reloj
   const conteo = (est: keyof typeof COLOR) => d?.unidades.filter((u) => estadoUnidad(u, ahora) === est).length ?? 0

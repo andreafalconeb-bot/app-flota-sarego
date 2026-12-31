@@ -54,6 +54,8 @@ const NO_ENVIAR: Partial<Record<Coleccion, string[]>> = {
   servicios: ['costo_total'],
   // El serial lo pone la base
   neumaticos: ['numero'],
+  // La orden interna la numera la base (0188)
+  ordenes: ['numero'],
 }
 
 const oyentes = new Set<() => void>()
@@ -290,4 +292,9 @@ export async function olvidarOtras(permitidas: string[]) {
 
 export function nuevoId(): string {
   return crypto.randomUUID()
+}
+
+/** Empresas con copia en este equipo (para la mudanza a cuidaloia.app). */
+export async function empresasGuardadas(): Promise<string[]> {
+  return (await (await db()).getAllKeys('copia')) as string[]
 }

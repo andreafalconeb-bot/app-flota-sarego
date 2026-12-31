@@ -64,7 +64,7 @@ export function manifiestoDelChofer(href: string) {
   const token = new URL(href).pathname.split('/').pop() ?? ''
   link.href = `${origen}/chofer-manifest/${token}`
   // Safari usa estas etiquetas para la app de inicio
-  for (const [n, v] of [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'EnMarcha'], ['mobile-web-app-capable', 'yes']]) {
+  for (const [n, v] of [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'Cuídalo IA'], ['mobile-web-app-capable', 'yes']]) {
     let meta = document.querySelector<HTMLMetaElement>(`meta[name="${n}"]`)
     if (!meta) { meta = document.createElement('meta'); meta.name = n; document.head.appendChild(meta) }
     meta.content = v
@@ -157,6 +157,8 @@ export default function PortalChofer() {
       setConsultado(new Date())
       setError(null)
       try { localStorage.setItem(CLAVE, token) } catch { /* sin espacio */ }
+      // Viene del dominio viejo con Traccar ya configurado desde el portal
+      try { if (new URLSearchParams(location.search).get('traccar') === '1') localStorage.setItem(CLAVE_TRACCAR, '1') } catch { /* */ }
     }
     setCargando(false)
   }, [token])

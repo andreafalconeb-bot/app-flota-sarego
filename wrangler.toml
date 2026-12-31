@@ -1,11 +1,11 @@
-# Flota SAREGO como Worker de Cloudflare con assets estáticos (la PWA de
-# web/dist), igual que la app retail (crm.distribuidorasarego.com) y la
-# B2B (b2b.distribuidorasarego.com). El build de Vite corre antes del
+# Cuídalo IA como Worker de Cloudflare con assets estáticos (la PWA de
+# web/dist). El build de Vite corre antes del
 # deploy (ver .github/workflows/deploy.yml).
 name = "app-flota-sarego"
 compatibility_date = "2026-01-01"
 workers_dev = true
-# Solo para el manifiesto del chofer (worker/index.ts); lo demás son assets
+# El worker decide por dominio (presentación, panel, redirecciones y mudanza)
+# y sirve el manifiesto del chofer; lo demás son assets
 main = "worker/index.ts"
 
 [assets]
@@ -13,10 +13,36 @@ directory = "./web/dist"
 # Rutas de cliente (/e/:empresa/activos/:id…) las resuelve la app
 not_found_handling = "single-page-application"
 binding = "ASSETS"
-run_worker_first = ["/chofer-manifest/*"]
+run_worker_first = true
 
-# Crea el DNS y el certificado del subdominio en la zona
-# distribuidorasarego.com (misma cuenta de Cloudflare)
+# Crea el DNS y el certificado de cada dominio (todos en la misma cuenta de
+# Cloudflare). Panel: cuidaloia.app. Presentación: cuidaloia.com. cuidalo-ia.com y
+# los www redirigen. El viejo (flota.distribuidorasarego.com) queda solo para la
+# mudanza: se quita cuando ya nadie entre por ahí (ver CLAUDE.md).
+[[routes]]
+pattern = "cuidaloia.app"
+custom_domain = true
+
+[[routes]]
+pattern = "www.cuidaloia.app"
+custom_domain = true
+
+[[routes]]
+pattern = "cuidaloia.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.cuidaloia.com"
+custom_domain = true
+
+[[routes]]
+pattern = "cuidalo-ia.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.cuidalo-ia.com"
+custom_domain = true
+
 [[routes]]
 pattern = "flota.distribuidorasarego.com"
 custom_domain = true

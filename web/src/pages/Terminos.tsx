@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
-import { Cargando, ErrorMsg, mensajeError, useCarga } from '../components/ui'
+import { Cargando, ErrorMsg, mensajeError, sinMarcaDistribuidor, useCarga } from '../components/ui'
 
 /** Andrea: una línea clara en los términos sobre el acceso de SAREGO y la IA a los datos. */
 export default function Terminos() {
@@ -40,12 +40,12 @@ export default function Terminos() {
             <ErrorMsg error={errorCarga} />
             {datos && (
               <div style={{ whiteSpace: 'pre-wrap', maxHeight: '50vh', overflow: 'auto', background: 'var(--superficie-2)', padding: 12, borderRadius: 6, fontSize: '.9rem' }}>
-                {datos.texto.trim()}
+                {sinMarcaDistribuidor(datos.texto.trim())}
               </div>
             )}
             <div className="aviso alerta">
               <b>Importante:</b> los datos son de tu empresa. Tu distribuidor no los ve, salvo el ingeniero que tu empresa autorice.
-              Los administradores de EnMarcha pueden verlos solo para administrar la aplicación.
+              Los administradores de Cuídalo IA pueden verlos solo para administrar la aplicación.
             </div>
             <label className="check">
               <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />

@@ -71,7 +71,7 @@ export default function Layout() {
             {e.sincronizando ? 'Sincronizando…' : '⟳ Sincronizar'}
           </button>
           <span className="ocultar-movil">
-            {yo?.nombre} · {e.rol === 'sarego' ? (yo?.esGestion ? 'Administrador de EnMarcha' : 'Ingeniero autorizado') : e.rol ? ROLES[e.rol] : ''}
+            {yo?.nombre} · {e.rol === 'sarego' ? (yo?.esGestion ? 'Administrador de Cuídalo IA' : 'Ingeniero autorizado') : e.rol ? ROLES[e.rol] : ''}
           </span>
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>

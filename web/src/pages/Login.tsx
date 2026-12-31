@@ -40,8 +40,8 @@ export default function Login() {
         <div className="fila">
           <img src="/favicon.svg" alt="" width={40} height={40} />
           <div>
-            <h1>EnMarcha</h1>
-            <div className="sec chico">Mantenimiento de flota: fluidos, combustible, neumáticos y costos</div>
+            <h1>Cuídalo IA</h1>
+            <div className="sec chico"><b>Observa · Detecta · Alerta</b><br />Cuida la vida útil de tus equipos y la continuidad de tu operación</div>
           </div>
         </div>
         <label className="campo">
