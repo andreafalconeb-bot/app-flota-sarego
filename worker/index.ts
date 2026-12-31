@@ -38,14 +38,16 @@ export default {
       if (url.pathname === '/favicon.svg') return env.ASSETS.fetch(req)
       return mover(PANEL, url, 302)
     }
-    const m = url.pathname.match(/^\/chofer-manifest\/([a-f0-9]{32,128})$/i)
+    // App de inicio del operador. /chofer-manifest/ queda para las que ya se instalaron con el nombre viejo
+    const m = url.pathname.match(/^\/(operador|chofer)-manifest\/([a-f0-9]{32,128})$/i)
     if (!m) return env.ASSETS.fetch(req)
+    const ruta = m[1].toLowerCase()
     const manifiesto = {
-      name: 'Cuídalo IA · Chofer',
+      name: 'Cuídalo IA · Operador',
       short_name: 'Cuídalo IA',
-      id: `/chofer/${m[1]}`,
-      start_url: `/chofer/${m[1]}`,
-      scope: '/chofer/',
+      id: `/${ruta}/${m[2]}`,
+      start_url: `/${ruta}/${m[2]}`,
+      scope: `/${ruta}/`,
       display: 'standalone',
       theme_color: '#123a4a',
       background_color: '#f3f5f6',

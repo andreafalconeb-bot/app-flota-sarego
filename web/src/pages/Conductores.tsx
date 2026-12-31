@@ -44,7 +44,7 @@ export function mensajeChofer(c: Pick<Conductor, 'nombre' | 'token_portal' | 'co
   ].join('\n')
 }
 
-export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/chofer/${c.token_portal}`
+export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/operador/${c.token_portal}`
 
 export default function Conductores() {
   const e = useEmpresa()
@@ -94,7 +94,7 @@ export default function Conductores() {
         </div>
         {e.puedeEscribir && e.tiene('gps') && <button className="primario" onClick={() => setEditar('nuevo')}>+ Conductor</button>}
       </div>
-      <Bloqueado que="El rastreo GPS con el teléfono del chofer" funcion="gps">
+      <Bloqueado que="El rastreo GPS con el teléfono del operador" funcion="gps">
         <ConfigVelocidad />
         <section className="tarjeta pila">
           <div className="fila-entre">
@@ -104,7 +104,7 @@ export default function Conductores() {
               {e.puedeEscribir && <button className="chico" onClick={() => void copiarDeAyer()}>Copiar las de ayer</button>}
             </div>
           </div>
-          <span className="sec chico">El chofer solo puede iniciar un viaje con un vehículo que tenga asignado ese día.</span>
+          <span className="sec chico">El operador solo puede iniciar un viaje con un vehículo que tenga asignado ese día.</span>
           {moviles.length === 0 ? (
             <Vacio>No hay activos móviles.</Vacio>
           ) : (

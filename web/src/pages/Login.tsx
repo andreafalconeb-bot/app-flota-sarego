@@ -19,9 +19,9 @@ export default function Login() {
     const mon = enlace.match(/\/monitor\/([a-f0-9]{32,})/i)
     if (mon) return ir(`/monitor/${mon[1]}`)
     const t = tokenDeEnlace(enlace)
-    if (!t) return setError('Ese no parece tu enlace de conductor (termina en /chofer/ y unas letras y números). Cópialo completo del mensaje de WhatsApp.')
+    if (!t) return setError('Ese no parece tu enlace de operador (termina en /operador/ y unas letras y números). Cópialo completo del mensaje de WhatsApp.')
     try { localStorage.setItem('flota-chofer-token', t) } catch { /* sin espacio */ }
-    ir(`/chofer/${t}`)
+    ir(`/operador/${t}`)
   }
 
   const enviar = async (e: FormEvent) => {
@@ -59,14 +59,14 @@ export default function Login() {
           ¿No tienes usuario? Te lo da tu distribuidor o el administrador de tu empresa.
         </p>
         {!chofer ? (
-          <button type="button" className="chico" onClick={() => { setError(null); setChofer(true) }}>Soy conductor u operador</button>
+          <button type="button" className="chico" onClick={() => { setError(null); setChofer(true) }}>Soy operador</button>
         ) : (
           <div className="pila" style={{ gap: 8 }}>
             <label className="campo">
               <span>Pega tu enlace de conductor (o el de una pantalla de monitoreo)</span>
-              <input value={enlace} onChange={(x) => setEnlace(x.target.value)} placeholder="https://…/chofer/…" autoCapitalize="off" autoCorrect="off" />
+              <input value={enlace} onChange={(x) => setEnlace(x.target.value)} placeholder="https://…/operador/…" autoCapitalize="off" autoCorrect="off" />
             </label>
-            <button type="button" className="primario" onClick={entrarChofer}>Entrar como conductor</button>
+            <button type="button" className="primario" onClick={entrarChofer}>Entrar como operador</button>
             <span className="sec chico">Solo la primera vez: después la app abre directo tu pantalla.</span>
           </div>
         )}

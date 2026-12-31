@@ -220,7 +220,7 @@ export default function Mapa() {
         </div>
         {(ruta || alertaVista) && <button onClick={() => { setRuta(null); setViajeVisto(null); setAlertaVista(null); setResumenRuta(null) }}>Ver todos los vehículos</button>}
       </div>
-      <Bloqueado que="El rastreo GPS con el teléfono del chofer" funcion="gps">
+      <Bloqueado que="El rastreo GPS con el teléfono del operador" funcion="gps">
         <section className="tarjeta fila" style={{ alignItems: 'flex-end' }}>
           <label className="campo"><span>Recorrido de</span>
             <select value={dia.activo} onChange={(x) => setDia({ ...dia, activo: x.target.value })}>
@@ -239,7 +239,7 @@ export default function Mapa() {
         </div>
         {!navigator.onLine && <div className="aviso alerta">El mapa necesita internet.</div>}
         {cargando && <span className="sec chico">Buscando posiciones…</span>}
-        {!ruta && abiertos.length > 0 && ultimas.length === 0 && !cargando && <div className="aviso">Hay viajes abiertos, pero todavía no llegan posiciones. Revisa que el chofer tenga Traccar encendido con su código.</div>}
+        {!ruta && abiertos.length > 0 && ultimas.length === 0 && !cargando && <div className="aviso">Hay viajes abiertos, pero todavía no llegan posiciones. Revisa que el operador tenga Traccar encendido con su código.</div>}
         <ErrorMsg error={error} />
         <ComparativaKm viajes={viajes} />
         {e.esAdminEmpresa && <PantallasMonitoreo />}
@@ -271,6 +271,11 @@ export default function Mapa() {
                         <td className="chico">{v.fin ? fechaHora(v.fin) : <Pill tono={alerta ? 'alerta' : 'ok'}>{alerta ?? 'En curso'}</Pill>}</td>
                         <td className="num">
                           {recorrido != null ? `${fmt(recorrido, 1)} ${unidad}` : '—'}
+                          {(v.diferencia_inicio != null || v.diferencia_horas_inicio != null) && (
+                            <div className="chico" style={{ color: 'var(--alerta, #b45309)' }} title="La lectura del inicio no coincidió con la última registrada del equipo: alguien lo usó sin registrar o se escribió mal.">
+                              ⚠ no coincidió{v.diferencia_inicio != null ? ` ${v.diferencia_inicio > 0 ? '+' : ''}${fmt(v.diferencia_inicio, 1)} ${unidad}` : ''}{v.diferencia_horas_inicio != null ? ` ${v.diferencia_horas_inicio > 0 ? '+' : ''}${fmt(v.diferencia_horas_inicio, 1)} h` : ''}
+                            </div>
+                          )}
                           {(v.correcciones?.length ?? 0) > 0 && <div className="sec chico" title={v.correcciones!.map((c) => `${fechaHora(c.at)}: ${c.motivo}`).join('\n')}>corregido</div>}
                           {e.esAdminEmpresa && <div><button className="chico" onClick={() => setCorregir(v)}>Corregir</button></div>}
                         </td>
@@ -449,12 +454,12 @@ function CorregirViaje({ viaje, medidor, codigo, onCerrar, onListo }: { viaje: V
         <Campo etiqueta={`${nombre} al iniciar`}><input inputMode="decimal" value={inicio} onChange={(x) => setInicio(x.target.value)} /></Campo>
         {viaje.fin
           ? <Campo etiqueta={`${nombre} al terminar`}><input inputMode="decimal" value={fin} onChange={(x) => setFin(x.target.value)} /></Campo>
-          : <span className="chico sec">El viaje sigue abierto: la lectura final la pone el chofer al terminarlo.</span>}
+          : <span className="chico sec">El viaje sigue abierto: la lectura final la pone el operador al terminarlo.</span>}
         {recorrido != null && <span className={recorrido < 0 ? 'aviso alerta chico' : 'chico'}>{recorrido < 0 ? 'La final no puede ser menor que la del inicio.' : `Recorrido: ${fmt(recorrido, 1)} ${unidad} (GPS: ${fmt(viaje.km_gps, 1)} km)`}</span>}
         {ambos && <Campo etiqueta="Horómetro al iniciar"><input inputMode="decimal" value={hIni} onChange={(x) => setHIni(x.target.value)} /></Campo>}
         {ambos && viaje.fin && <Campo etiqueta="Horómetro al terminar"><input inputMode="decimal" value={hFin} onChange={(x) => setHFin(x.target.value)} /></Campo>}
         {horasDif != null && <span className={horasDif < 0 ? 'aviso alerta chico' : 'chico'}>{horasDif < 0 ? 'El horómetro final no puede ser menor que el del inicio.' : `Horas: ${fmt(horasDif, 1)} h${recorrido != null && horasDif > 0 ? ` · ${fmt(recorrido / horasDif, 1)} km por hora` : ''}`}</span>}
-        <Campo etiqueta="Motivo"><input value={motivo} onChange={(x) => setMotivo(x.target.value)} placeholder="Ej.: el chofer anotó un número de más" /></Campo>
+        <Campo etiqueta="Motivo"><input value={motivo} onChange={(x) => setMotivo(x.target.value)} placeholder="Ej.: el operador anotó un número de más" /></Campo>
         {(viaje.correcciones?.length ?? 0) > 0 && (
           <div className="chico sec">
             Correcciones anteriores:

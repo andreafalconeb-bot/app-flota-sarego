@@ -171,7 +171,7 @@ export function TarjetaCostosFijos({ activo }: { activo: Activo }) {
         {ok && <span className="chico" role="status">Guardado.</span>}
         <ErrorMsg error={error} />
         {fijos.length === 0 ? (
-          <Vacio>Sin costos fijos. Empieza por el chofer (sueldo, prestaciones, viáticos) y el seguro.</Vacio>
+          <Vacio>Sin costos fijos. Empieza por el operador (sueldo, prestaciones, viáticos) y el seguro.</Vacio>
         ) : (
           <div className="tabla-wrap">
             <table>
@@ -264,7 +264,7 @@ export function FormCostoFijo({ activoId, existente, onCerrar }: { activoId: str
       </div>
       <Campo etiqueta="Detalle (opcional)"><input value={descripcion} onChange={(x) => setDescripcion(x.target.value)} placeholder={concepto === 'chofer' ? 'Ej.: sueldo + prestaciones + viáticos' : ''} /></Campo>
       <CampoMonto etiqueta="Monto al mes" fechaFactura={desde} valor={monto} onCambio={setMonto} />
-      {concepto === 'chofer' && <span className="chico sec">Suma todo lo que cuesta el chofer al mes: sueldo, bonos, prestaciones, vacaciones, utilidades, cesta ticket y viáticos fijos.</span>}
+      {concepto === 'chofer' && <span className="chico sec">Suma todo lo que cuesta el operador al mes: sueldo, bonos, prestaciones, vacaciones, utilidades, cesta ticket y viáticos fijos.</span>}
       {concepto === 'financiamiento' && <span className="chico sec">La cuota del crédito o, si el vehículo está pagado, lo que rendiría ese dinero (costo del capital).</span>}
       {existente && <span className="chico sec">Editar cambia este registro en todos los meses donde aplica. Si el monto cambió desde una fecha (p. ej. aumento de sueldo), mejor "Terminar" el anterior y crear uno nuevo: así los meses pasados conservan su costo.</span>}
       <ErrorMsg error={error} />

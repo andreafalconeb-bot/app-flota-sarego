@@ -52,9 +52,11 @@ export default function App() {
     )
   }
   // Web app del chofer: sin cuenta, con su enlace personal (0174)
-  if (pathname.startsWith('/chofer/')) {
+  if (pathname.startsWith('/operador/') || pathname.startsWith('/chofer/')) {
     return (
       <Routes>
+        <Route path="/operador/:token" element={<PortalChofer />} />
+        {/* Los enlaces viejos (antes de llamarse operador) siguen funcionando */}
         <Route path="/chofer/:token" element={<PortalChofer />} />
       </Routes>
     )
@@ -70,7 +72,7 @@ export default function App() {
   if (pathname === '/nueva-clave') return <NuevaClave />
   if (cargando) return <Cargando />
   // La app instalada por el chofer arranca en "/": vuelve a su enlace
-  if (!session && pathname === '/' && tokenChoferGuardado()) return <Navigate to={`/chofer/${tokenChoferGuardado()}`} replace />
+  if (!session && pathname === '/' && tokenChoferGuardado()) return <Navigate to={`/operador/${tokenChoferGuardado()}`} replace />
   if (!session) return <Login />
   if (!yo) {
     return (

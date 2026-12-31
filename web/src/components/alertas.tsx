@@ -63,7 +63,7 @@ export function ListaAlertas({ onVer }: { onVer?: (a: Alerta) => void }) {
   const { alertas, error, recargar } = useAlertas(false, 40)
   const [msg, setMsg] = useState<string | null>(null)
   const atender = async (a: Alerta) => {
-    const nota = prompt('¿Qué se hizo? (por ejemplo: "Llamé al chofer, está bien; grúa en camino")')
+    const nota = prompt('¿Qué se hizo? (por ejemplo: "Llamé al operador, está bien; grúa en camino")')
     if (nota === null) return
     const { error: er } = await supabase.rpc('flota_atender_alerta', { p_alerta: a.id, p_nota: nota })
     if (er) setMsg(mensajeError(er))
@@ -73,7 +73,7 @@ export function ListaAlertas({ onVer }: { onVer?: (a: Alerta) => void }) {
     <section className="tarjeta pila">
       <h2>Alertas</h2>
       {alertas.length === 0 ? (
-        <Vacio>Sin alertas. Las emergencias del chofer, el SOS de Traccar, los posibles choques y los excesos de velocidad aparecen aquí.</Vacio>
+        <Vacio>Sin alertas. Las emergencias del operador, el SOS de Traccar, los posibles choques y los excesos de velocidad aparecen aquí.</Vacio>
       ) : (
         <div className="tabla-wrap">
           <table>

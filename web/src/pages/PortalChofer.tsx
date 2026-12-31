@@ -63,7 +63,7 @@ export function manifiestoDelChofer(href: string) {
   }
   // Manifiesto servido por el Worker (worker/index.ts): data: no lo aceptan todos los navegadores
   const token = new URL(href).pathname.split('/').pop() ?? ''
-  link.href = `${origen}/chofer-manifest/${token}`
+  link.href = `${origen}/operador-manifest/${token}`
   // Safari usa estas etiquetas para la app de inicio
   for (const [n, v] of [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'Cuídalo IA'], ['mobile-web-app-capable', 'yes']]) {
     let meta = document.querySelector<HTMLMetaElement>(`meta[name="${n}"]`)
@@ -72,9 +72,16 @@ export function manifiestoDelChofer(href: string) {
   }
 }
 
+/** Si la lectura no coincide con la última del equipo, el texto para confirmar (null si coincide). */
+export function descuadre(ultima: number, diferencia: number, medidor: string, unidad: string, codigo: string): string | null {
+  if (!(ultima > 0) || Math.abs(diferencia) < (unidad === 'h' ? 0.1 : 1)) return null
+  const mucho = diferencia > (unidad === 'h' ? 24 : 300)
+  return `El ${medidor} debe coincidir con el último registrado de ${codigo}: ${fmt(ultima, 1)} ${unidad}. Pusiste ${fmt(ultima + diferencia, 1)} (${diferencia > 0 ? '+' : ''}${fmt(diferencia, 1)} ${unidad}).\n\n${mucho ? 'Es mucha diferencia: revisa que esté bien escrito.' : 'Si alguien lo usó sin registrar, queda anotado y tu empresa lo verá.'} ¿Está bien escrito?`
+}
+
 /** Token del chofer dentro de un enlace pegado (o el token solo). */
 export function tokenDeEnlace(texto: string): string | null {
-  const m = texto.match(/\/chofer\/([a-f0-9]{32,})/i) ?? texto.trim().match(/^([a-f0-9]{32,})$/i)
+  const m = texto.match(/\/(?:operador|chofer)\/([a-f0-9]{32,})/i) ?? texto.trim().match(/^([a-f0-9]{32,})$/i)
   return m ? m[1] : null
 }
 
@@ -166,7 +173,7 @@ export default function PortalChofer() {
   useEffect(() => { void cargar() }, [cargar])
   // Lo que el tablero guardó sin señal (también de viajes anteriores) sale al abrir
   useEffect(() => { void enviarTablero(token).catch(() => {}) }, [token])
-  useEffect(() => { manifiestoDelChofer(`${location.origin}/chofer/${token}`) }, [token])
+  useEffect(() => { manifiestoDelChofer(`${location.origin}/operador/${token}`) }, [token])
   // ¿Traccar está apagado? Solo se sabe por las posiciones que llegan a la base
   const apagado = traccarApagado(p?.viaje ?? null, consultado, ahora)
   // Parado, Traccar del iPhone se pausa solo: el aviso sale cuando el teléfono se mueve
@@ -312,12 +319,15 @@ export default function PortalChofer() {
                   )}
                   <button className="primario" disabled={enviando || !vehiculo || num(lectura) == null || (pideHorasIni && num(horometro) == null) || !p.pago}
                     onClick={() => {
-                      const ultima = Number(vehiculo?.medidor === 'horas' ? vehiculo?.horas_actual : vehiculo?.km_actual) || 0
+                      // La lectura debe coincidir con la última registrada del equipo (Andrea, 31/dic/2026)
+                      const esHoras = vehiculo?.medidor === 'horas'
+                      const ultima = Number(esHoras ? vehiculo?.horas_actual : vehiculo?.km_actual) || 0
                       const salto = (num(lectura) ?? 0) - ultima
-                      const tope = vehiculo?.medidor === 'horas' ? 24 : 300
-                      if (ultima > 0 && salto > tope && !confirm(`La última lectura de ${vehiculo?.codigo} es ${fmt(ultima)} y pusiste ${fmt(num(lectura))}: ${fmt(salto)} más. ¿Está bien escrita?`)) return
-                      const saltoH = pideHorasIni ? (num(horometro) ?? 0) - (Number(vehiculo?.horas_actual) || 0) : 0
-                      if (pideHorasIni && Number(vehiculo?.horas_actual) > 0 && saltoH > 24 && !confirm(`El último horómetro de ${vehiculo?.codigo} es ${fmt(vehiculo?.horas_actual)} y pusiste ${fmt(num(horometro))}: ${fmt(saltoH)} horas más. ¿Está bien escrito?`)) return
+                      const aviso = descuadre(ultima, salto, esHoras ? 'horómetro' : 'odómetro', esHoras ? 'h' : 'km', vehiculo?.codigo ?? '')
+                      if (aviso && !confirm(aviso)) return
+                      const ultimaH = Number(vehiculo?.horas_actual) || 0
+                      const avisoH = pideHorasIni ? descuadre(ultimaH, (num(horometro) ?? 0) - ultimaH, 'horómetro', 'h', vehiculo?.codigo ?? '') : null
+                      if (avisoH && !confirm(avisoH)) return
                       void accion(async () => supabase.rpc('flota_chofer_iniciar', { p_token: token, p_activo: elegido, p_lectura: num(lectura), p_horas: pideHorasIni ? num(horometro) : null }), () => { setResumen(null); lanzarTraccar(TRACCAR_ENCENDER) })
                     }}>
                     Iniciar {voc.viaje}

@@ -99,7 +99,7 @@ export default function Informe() {
                 ))}
               </tbody>
             </table>
-            {!inf.completo && <span className="sec chico">Sin los costos fijos (chofer, seguro), la depreciación ni los indirectos: son de la versión completa. El costo real es mayor.</span>}
+            {!inf.completo && <span className="sec chico">Sin los costos fijos (operador, seguro), la depreciación ni los indirectos: son de la versión completa. El costo real es mayor.</span>}
             {inf.flota.fortuito > 0 && <span className="sec chico">Aparte: {dinero(inf.flota.fortuito)} en gastos fortuitos, que no entran en el costo por km.</span>}
           </section>
 
