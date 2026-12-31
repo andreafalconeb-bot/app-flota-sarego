@@ -2,6 +2,8 @@
 // rotación e inspección de presión y profundidad (fase 1, básico).
 import { useCallback, useMemo, useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
+import { asegurarOrden, etiquetaOrden, hojaDelDia, ordenDe, resolverOrden } from '../lib/ordenes'
+import { CampoOrden } from './ordenes'
 import { hoyISO, fecha, nombreNeumatico, serialNeumatico } from '../lib/formato'
 import { PLANTILLAS, ejeDe, nombrePosicion, posicionesDe } from '../lib/ejes'
 import { profundidadIlogica, evaluarMedida, parejaDual, unidadPrincipal, condicionNeumatico, errorProfundidad, fugaLenta, presionActual, presionIdeal, profundidadMaxima, estadoPresion, estadoProfundidad, minimo, type CondicionNeumatico, type EstadoMedida } from '../lib/calculos'
@@ -249,6 +251,7 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
   const [razon, setRazon] = useState('')
   const [profundidad, setProfundidad] = useState('')
   const [motivo, setMotivo] = useState('')
+  const [externa, setExterna] = useState(() => hojaDelDia(datos, activo.id, hoyISO()))
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const conds = useMemo(() => condiciones(datos), [datos])
@@ -261,7 +264,7 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
   const ocupado = (p: string) => datos.neumaticos.find((n) => n.activo_id === activo.id && n.estado === 'montado' && n.posicion === p)
   const historial = montado ? datos.movimientos.filter((m) => m.neumatico_id === montado.id).sort((a, b) => b.fecha.localeCompare(a.fecha)) : []
 
-  const base = { fecha: hoyISO(), km: activo.km_actual, horas: activo.horas_actual, profundidad_mm: num(profundidad), motivo: motivo.trim() || null }
+  const base: { fecha: string; km: number | null; horas: number | null; profundidad_mm: number | null; motivo: string | null; orden_id?: string } = { fecha: hoyISO(), km: activo.km_actual, horas: activo.horas_actual, profundidad_mm: num(profundidad), motivo: motivo.trim() || null }
 
   const ejecutar = async () => {
     setEnviando(true)
@@ -271,6 +274,13 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
         const e = errorProfundidad([num(profundidad)], profundidadMaxima(montado, datos.movimientos))
         if (e) throw new Error(e)
       }
+      const errOrden = resolverOrden(datos, activo.id, hoyISO(), externa).error
+      if (errOrden) throw new Error(errOrden)
+      if (accion === 'montar' && !datos.neumaticos.some((x) => x.id === elegido)) throw new Error('Elige el neumático.')
+      if (accion === 'desmontar' && estadoFinal === 'desecho' && !razon) throw new Error('Elige la razón del desecho.')
+      if (accion === 'desmontar' && estadoFinal !== 'desecho' && num(profundidad) == null) throw new Error('Anota la profundidad al desmontar: es obligatoria.')
+      if (accion === 'rotar' && !destino) throw new Error('Elige la posición nueva.')
+      base.orden_id = await asegurarOrden(datos, guardar, activo.id, hoyISO(), externa)
       if (accion === 'montar') {
         const n = datos.neumaticos.find((x) => x.id === elegido)
         if (!n) throw new Error('Elige el neumático.')
@@ -347,6 +357,7 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
                 {historial.map((m) => (
                   <li key={m.id}>
                     {fecha(m.fecha)}: {m.tipo} {m.posicion_anterior ? `de ${m.posicion_anterior}` : ''} {m.posicion ? `a ${m.posicion}` : ''} {m.motivo ? `· ${m.motivo}` : ''}
+                    {m.orden_id && <span className="sec"> · {etiquetaOrden(ordenDe(datos, m.orden_id))}</span>}
                   </li>
                 ))}
               </ul>
@@ -422,6 +433,7 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
             <Campo etiqueta="Motivo">
               <input value={motivo} onChange={(e) => setMotivo(e.target.value)} />
             </Campo>
+            <CampoOrden activoId={activo.id} fecha={hoyISO()} valor={externa} onCambio={setExterna} />
           </div>
         </>
       )}

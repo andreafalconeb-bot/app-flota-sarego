@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { etiquetaOrden, ordenDe } from '../lib/ordenes'
 import { useEmpresa } from '../lib/empresa'
 import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS, TIPOS_COSTO, esGrasa, claseFluido, etiqueta, tiposServicio, unidadFluido } from '../lib/catalogos'
 import { PLANTILLAS } from '../lib/ejes'
@@ -239,6 +240,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                       <td>
                         {etiqueta(tiposServicio(claseFluido(c?.componente, s.tipo)), s.tipo)}
                         <div className="sec chico">{c ? etiqueta(COMPONENTES, c.componente) : 'General'}</div>
+                        {s.orden_id && <div className="sec chico">{etiquetaOrden(ordenDe(e.datos, s.orden_id))}</div>}
                       </td>
                       <td className="num chico">{s.km != null && `${numero(s.km)} km`} {s.horas != null && `${numero(s.horas)} h`}</td>
                       <td className="chico">

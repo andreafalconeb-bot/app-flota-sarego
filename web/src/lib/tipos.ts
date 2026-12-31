@@ -310,8 +310,20 @@ export interface Equivalencia {
   created_at: string
 }
 
+/** Orden de servicio (0188): global del activo; agrupa fluidos y cauchos. */
+export interface Orden extends Base {
+  activo_id: string
+  /** Orden interna: consecutiva por empresa, la pone la base */
+  numero?: number | null
+  /** N.º de la hoja de servicio numerada (opcional, no se repite) */
+  externa: string | null
+  fecha: string
+  notas?: string | null
+}
+
 export interface Servicio extends Base, EnBolivares {
   activo_id: string
+  orden_id?: string | null
   compartimiento_id: string | null
   fecha: string
   tipo: TipoServicio
@@ -417,6 +429,7 @@ export interface Neumatico extends Base {
 
 export interface Movimiento extends Base {
   neumatico_id: string
+  orden_id?: string | null
   tipo: 'montaje' | 'desmontaje' | 'rotacion' | 'reparacion' | 'renovacion' | 'desecho'
   razon_desecho?: string | null
   activo_id: string | null
@@ -541,6 +554,7 @@ export interface Datos {
   inspecciones: Inspeccion[]
   inspeccionNeumaticos: InspeccionNeumatico[]
   fluidoMovimientos: FluidoMovimiento[]
+  ordenes: Orden[]
 }
 
 export type Coleccion = keyof Datos
@@ -566,17 +580,18 @@ export const TABLAS: Record<Coleccion, string> = {
   inspecciones: 'flota_inspecciones',
   inspeccionNeumaticos: 'flota_inspeccion_neumaticos',
   fluidoMovimientos: 'flota_fluido_movimientos',
+  ordenes: 'flota_ordenes',
 }
 
 /** Orden de subida y bajada: primero lo que otras tablas referencian. */
 export const ORDEN_COLECCIONES: Coleccion[] = [
-  'sitios', 'activos', 'lecturas', 'compartimientos', 'documentos', 'filtros', 'conductores', 'turnos', 'viajes', 'analisis', 'servicios', 'combustible',
+  'sitios', 'activos', 'ordenes', 'lecturas', 'compartimientos', 'documentos', 'filtros', 'conductores', 'turnos', 'viajes', 'analisis', 'servicios', 'combustible',
   'costos', 'costosFijos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos', 'fluidoMovimientos',
 ]
 
 export function datosVacios(): Datos {
   return {
     sitios: [], activos: [], lecturas: [], compartimientos: [], documentos: [], filtros: [], conductores: [], turnos: [], viajes: [], analisis: [], servicios: [], combustible: [],
-    costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [], fluidoMovimientos: [],
+    costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [], fluidoMovimientos: [], ordenes: [],
   }
 }

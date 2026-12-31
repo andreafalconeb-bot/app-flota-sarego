@@ -54,6 +54,8 @@ const NO_ENVIAR: Partial<Record<Coleccion, string[]>> = {
   servicios: ['costo_total'],
   // El serial lo pone la base
   neumaticos: ['numero'],
+  // La orden interna la numera la base (0188)
+  ordenes: ['numero'],
 }
 
 const oyentes = new Set<() => void>()

@@ -1,6 +1,8 @@
 // Formularios de carga de Flota SAREGO. Todos guardan con useEmpresa(),
 // que escribe primero en la base local y sube a la nube cuando puede.
 import { useState } from 'react'
+import { CampoOrden } from './ordenes'
+import { asegurarOrden, hojaDelDia, resolverOrden } from '../lib/ordenes'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
 import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, etiqueta, claseFluido, FLUIDOS, nombreFluido, tiposServicio, unidadFluido, TIPOS_FILTRO, FILTROS_CON_MOTOR } from '../lib/catalogos'
@@ -613,6 +615,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   const [horas, setHoras] = useState('')
   const [faltaLectura, setFaltaLectura] = useState(false)
   const lecturaReg = useLecturaDeRegistro()
+  // Orden de servicio (0188): la hoja de hoy del activo viene puesta
+  const [externa, setExterna] = useState(() => hojaDelDia(datos, activo.id, hoyISO()))
   // Factura en Bs: se pasa cada monto a US$ con la tasa BCV del día de la factura
   const { datos: datosEmpresa } = useEmpresa()
   const [enBs, setEnBs] = useState(false)
@@ -699,6 +703,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
               const usarStock = !!(stock && sacar)
               if (usarStock && !(num(f.litros)! > 0)) return `Anota la cantidad que sale del inventario.`
               if (usarStock && num(f.litros)! > stock!.cantidad + 0.0005) return `En el inventario (${nombreSitio(stock!.sitio_id)}) solo hay ${numero(stock!.cantidad, 1)} ${stock!.unidad === 'kg' ? 'Kg' : 'Lt'}. Registra primero la compra o márcalo como compra puntual.`
+              const errOrden = resolverOrden(datos, activo.id, f.fecha, externa).error
+              if (errOrden) return errOrden
               if (origen === 'puntual' && !(num(f.costo_lubricante)! > 0)) return `Es una compra puntual: anota el costo ${fluido.el.startsWith('el ') ? 'del ' + fluido.el.slice(3) : 'de ' + fluido.el} (va todo a gasto).`
               // Del inventario: el costo es el del promedio, en US$, y no se pide factura
               const totalBs = [usarStock ? '' : f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)
@@ -722,6 +728,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 costo_otros: usd(f.costo_otros),
                 notas: f.notas.trim() || null,
               }
+              fila.orden_id = await asegurarOrden(datos, guardar, activo.id, f.fecha, externa)
               const servicioId = await guardar('servicios', fila)
               if (usarStock) {
                 await guardar('fluidoMovimientos', {
@@ -774,6 +781,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           <input type="date" value={f.fecha} max={hoyISO()} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
         </Campo>
         <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} falta={faltaLectura} />
+        <CampoOrden activoId={activo.id} fecha={f.fecha} valor={externa} onCambio={setExterna} />
         <div className="campo ancho-completo">
           <span>{nombreFluido(grasa)}</span>
           <SelectorFluido
@@ -879,8 +887,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           <ResultadoCalculo texto={f.costo_otros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
       </div>
-      <Campo etiqueta={sacar ? 'Nota de servicio (referencia interna)' : 'Notas'}>
-        <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} placeholder={sacar ? 'N.º de nota de servicio u orden de trabajo' : undefined} />
+      <Campo etiqueta="Notas">
+        <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} />
       </Campo>
       <ErrorMsg error={error} />
     </Modal>

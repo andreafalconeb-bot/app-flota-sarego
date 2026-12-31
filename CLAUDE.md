@@ -314,10 +314,18 @@
   recibida). Salidas: en el servicio se elige **"Tomar del inventario" o "Compra
   puntual"** (Andrea, 31/dic/2026). Del inventario (por defecto si hay existencia; sitio
   del activo primero): el costo es cantidad × promedio, no se pide costo ni factura y no
-  deja sacar más de lo que hay; la nota pasa a "Nota de servicio (referencia interna)".
-  Compra puntual: el costo es obligatorio, va todo a gasto y no toca el inventario ni su
+  deja sacar más de lo que hay. Compra puntual: el costo es obligatorio, va todo a gasto y no toca el inventario ni su
   promedio. Borrar el servicio devuelve lo sacado. Ajuste por conteo con motivo y traslado
   entre sitios. La previsión muestra lo que hay y cuánto comprar.
+- **Órdenes de servicio** (Andrea, 31/dic/2026; migración 0188): `flota_ordenes`
+  (colección `ordenes`, `lib/ordenes.ts`, `components/ordenes.tsx`). La orden es global
+  del activo: varios fluidos y cambios de cauchos en una misma. Orden interna `OS-N`
+  (la numera la base al subir; mientras tanto "OS por numerar") y orden externa
+  opcional = n.º de la hoja de servicio, que no se repite y es de un solo activo
+  (`resolverOrden`). Sin hoja, se junta con la orden sin hoja del mismo activo y día. La
+  hoja del día viene puesta (`hojaDelDia`). Va en el servicio de fluidos y al montar,
+  desmontar o rotar un caucho. En Lubricantes, "Ver todos los movimientos" lista
+  entradas, salidas del inventario y compras puntuales con las dos órdenes, con búsqueda.
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
   televisor de la oficina: todas las unidades móviles con su última posición
