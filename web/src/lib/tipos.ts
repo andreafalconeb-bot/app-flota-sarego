@@ -17,6 +17,9 @@ export interface Empresa {
   ingeniero_id: string | null
   /** Límites de velocidad por tipo de operación, km/h (0178) */
   velocidad_max?: Record<string, number>
+  /** Última configuración del administrador (0180): límite y segundos permitidos encima para adelantar */
+  limite_kmh?: number
+  tolerancia_seg?: number
   b2b_proyecto_id: string | null
   cliente_erp_id: string | null
   activa: boolean
@@ -154,6 +157,9 @@ export interface Turno extends Base {
   activo_id: string
   conductor_id: string
   turno: string | null
+  /** Límite de velocidad de esta asignación y segundos permitidos encima (0180) */
+  limite_kmh?: number | null
+  tolerancia_seg?: number | null
 }
 
 /** Viaje del chofer: de Iniciar a Terminar en su web app. */

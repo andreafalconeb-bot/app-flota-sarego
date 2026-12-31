@@ -83,15 +83,18 @@ export function ListaAlertas({ onVer }: { onVer?: (a: Alerta) => void }) {
                 const t = TIPOS_ALERTA[a.tipo]
                 const act = e.datos.activos.find((x) => x.id === a.activo_id)
                 const con = e.datos.conductores.find((x) => x.id === a.conductor_id)
-                const vel = a.tipo === 'velocidad' ? ` · ${a.detalle.velocidad_kmh} km/h (límite ${a.detalle.limite_kmh})` : ''
+                const d = a.detalle as Record<string, number | string | undefined>
+                const vel = a.tipo === 'velocidad'
+                  ? ` · máxima ${d.velocidad_kmh} km/h (límite ${d.limite_kmh})${d.segundos != null ? ` durante ${Number(d.segundos) >= 120 ? `${Math.round(Number(d.segundos) / 60)} min` : `${d.segundos} s`}` : ''}${d.fin ? `, hasta las ${new Date(String(d.fin)).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Caracas' })}` : ''}`
+                  : ''
                 return (
                   <tr key={a.id}>
                     <td>{t?.icono} <b>{t?.nombre ?? a.tipo}</b><span className="sec chico">{vel}{a.origen === 'traccar' ? ' · desde Traccar' : a.origen === 'acelerometro' ? ' · acelerómetro' : ''}</span></td>
                     <td>{act?.codigo ?? '—'}</td>
                     <td>{con?.nombre ?? '—'}{con?.telefono && <div><a className="chico" href={`tel:${con.telefono}`}>📞 {con.telefono}</a></div>}</td>
-                    <td className="chico">{hace(a.ts)}</td>
+                    <td className="chico">{hace(a.ts)}<div className="sec">{fechaHora(a.ts)}</div></td>
                     <td>
-                      {a.tipo === 'velocidad' ? <Pill tono="alerta">Aviso</Pill> : a.estado === 'abierta' ? <Pill tono={t?.emergencia ? 'critico' : 'alerta'}>Sin atender</Pill> : a.estado === 'descartada' ? <Pill>Falsa alarma</Pill> : <Pill tono="ok">Atendida</Pill>}
+                      {a.estado === 'abierta' ? <Pill tono={t?.emergencia ? 'critico' : 'alerta'}>Sin atender</Pill> : a.estado === 'descartada' ? <Pill>Falsa alarma</Pill> : <Pill tono="ok">Atendida</Pill>}
                       {a.nota && <div className="sec chico">{a.nota}</div>}
                     </td>
                     <td className="fila" style={{ gap: 4 }}>
@@ -101,7 +104,7 @@ export function ListaAlertas({ onVer }: { onVer?: (a: Alerta) => void }) {
                           <a className="boton chico" href={`https://www.google.com/maps?q=${a.lat},${a.lng}`} target="_blank" rel="noreferrer">Google Maps</a>
                         </>
                       )}
-                      {a.estado === 'abierta' && a.tipo !== 'velocidad' && e.puedeEscribir && <button className="chico primario" onClick={() => void atender(a)}>Atender</button>}
+                      {a.estado === 'abierta' && e.puedeEscribir && <button className="chico primario" onClick={() => void atender(a)}>Atender</button>}
                     </td>
                   </tr>
                 )
@@ -111,7 +114,7 @@ export function ListaAlertas({ onVer }: { onVer?: (a: Alerta) => void }) {
         </div>
       )}
       <ErrorMsg error={error ?? msg} />
-      <span className="sec chico">Las emergencias (accidente, médica, robo, SOS, posible choque, avería y neumático) llegan también por correo a los administradores de la empresa. El exceso de velocidad queda solo aquí.</span>
+      <span className="sec chico">Todas las alertas llegan también por correo a los administradores de la empresa. En el exceso de velocidad, el punto del mapa es donde empezó a excederse; solo sale si pasó del tiempo permitido para adelantar (Conductores → Límite de velocidad).</span>
     </section>
   )
 }
