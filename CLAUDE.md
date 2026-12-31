@@ -13,8 +13,10 @@
   gente (`lib/mudanza.ts`, `pages/Mudanza.tsx`): sube la cola local pendiente y pasa a
   cuidaloia.app con la misma ruta (el chofer con su enlace y la marca de Traccar). Se
   quita de `wrangler.toml` cuando ya nadie entre por ahí. Constantes en `lib/marca.ts`.
-  Correos: `notificaciones@cuidaloia.com` cuando esté verificado en Resend (mientras
-  tanto sale con la dirección vieja, `_shared/flotaMarca.ts` del repo retail).
+  Correos **sin Resend** (Andrea, 31/dic/2026): salen por Cloudflare Email Service desde
+  este Worker (`POST /api/correo`, `worker/correo.ts`, binding `CORREO`, clave
+  `CORREO_CLAVE`), remitente `notificaciones@cuidaloia.com`; las Edge Functions lo llaman
+  (`_shared/flotaMarca.ts` del repo retail) y si falla salen por la vía vieja.
 - **Antes: EnMarcha** (Andrea, 31/dic/2026, provisional). SAREGO es un
   distribuidor, no el dueño del software: **no aparece en nada que vea el
   cliente o el chofer** (pantallas, PDF, correos, manifiesto de la PWA). Se

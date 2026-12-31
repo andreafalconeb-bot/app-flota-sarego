@@ -8,9 +8,12 @@
 //     mudanza sube lo pendiente antes de pasar (web/src/lib/mudanza.ts).
 // Además, /chofer-manifest/<token>: el manifiesto de la app del chofer arranca en SU
 // enlace, para que "Agregar a inicio" en el iPhone abra directo su pantalla.
+// Y POST /api/correo: los correos de la app (invitaciones, claves, emergencias) salen
+// por Cloudflare desde notificaciones@cuidaloia.com (correo.ts).
 import { landing } from './landing'
+import { enviarCorreo, type EnvCorreo } from './correo'
 
-interface Env { ASSETS: { fetch: (r: Request) => Promise<Response> } }
+interface Env extends EnvCorreo { ASSETS: { fetch: (r: Request) => Promise<Response> } }
 
 const PANEL = 'cuidaloia.app'
 const PRESENTACION = 'cuidaloia.com'
@@ -27,6 +30,7 @@ export default {
     const host = url.hostname
     const navegacion = req.method === 'GET' && (req.headers.get('sec-fetch-mode') === 'navigate' || (req.headers.get('accept') ?? '').includes('text/html'))
 
+    if (url.pathname === '/api/correo') return enviarCorreo(req, env)
     if (A_PRESENTACION.has(host)) return mover(PRESENTACION, url)
     if (A_PANEL.has(host)) return mover(PANEL, url)
     if (host === PRESENTACION) {
