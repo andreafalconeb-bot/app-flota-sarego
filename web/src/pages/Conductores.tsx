@@ -8,6 +8,7 @@ import { hoyISO, sumarDias, fecha } from '../lib/formato'
 import type { Conductor } from '../lib/tipos'
 import { Campo, ErrorMsg, Modal, Pill, Vacio, mensajeError } from '../components/ui'
 import { Bloqueado } from '../components/costoCompleto'
+import { SERVIDOR_GPS, TRACCAR_ANDROID, TRACCAR_IOS } from './PortalChofer'
 
 /** Teléfono venezolano a formato de WhatsApp: 0412-1234567 → 584121234567. */
 export function telefonoWhatsapp(t: string | null): string | null {
@@ -17,6 +18,28 @@ export function telefonoWhatsapp(t: string | null): string | null {
   if (d.startsWith('0')) return '58' + d.slice(1)
   if (d.length === 10) return '58' + d
   return d
+}
+
+/** Mensaje de WhatsApp con el enlace del chofer y el paso a paso de Traccar Client. */
+export function mensajeChofer(c: Pick<Conductor, 'nombre' | 'token_portal' | 'codigo_gps'>): string {
+  return [
+    `Hola ${c.nombre.split(' ')[0]}. Estos son tus pasos para registrar tus viajes:`,
+    ``,
+    `1. Abre tu enlace personal (no lo compartas): ${enlaceChofer(c)}`,
+    `   Acepta los términos y agrega la página a tu pantalla de inicio.`,
+    ``,
+    `2. Instala Traccar Client (gratis):`,
+    `   Android: ${TRACCAR_ANDROID}`,
+    `   iPhone: ${TRACCAR_IOS}`,
+    ``,
+    `3. En Traccar Client:`,
+    `   • Identificador del dispositivo: ${c.codigo_gps}`,
+    `   • Cambiar ajustes → URL del servidor: ${SERVIDOR_GPS}`,
+    `   • Precisión alta, intervalo 30 segundos, ubicación "Permitir siempre".`,
+    `   • Enciende Seguimiento continuo.`,
+    ``,
+    `4. Al salir, toca "Iniciar viaje" en tu enlace; al llegar, "Terminar viaje". Solo se guarda la ubicación con el viaje abierto.`,
+  ].join('\n')
 }
 
 export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/chofer/${c.token_portal}`
@@ -121,9 +144,7 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
   const [copiado, setCopiado] = useState(false)
   const listo = !!c.token_portal
   const wa = telefonoWhatsapp(c.telefono)
-  const texto = listo
-    ? `Hola ${c.nombre.split(' ')[0]}. Este es tu enlace de la app de mantenimiento de la flota para iniciar y terminar tus viajes: ${enlaceChofer(c)} . Ábrelo, acepta los términos y sigue los pasos para configurar Traccar Client con tu código ${c.codigo_gps}.`
-    : ''
+  const texto = listo ? mensajeChofer(c) : ''
   return (
     <tr>
       <td><b>{c.nombre}</b>{c.cedula && <div className="sec chico">C.I. {c.cedula}</div>}</td>
@@ -137,7 +158,7 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
             <span className="sec mono">{c.codigo_gps}</span>
           </div>
         ) : (
-          <span className="sec">Se genera al sincronizar</span>
+          <span className="sec">Generando el enlace… toca Sincronizar</span>
         )}
       </td>
       <td>{e.puedeEscribir && <button className="chico" onClick={onEditar}>Editar</button>}</td>
@@ -156,6 +177,8 @@ function FormConductor({ conductor, onCerrar }: { conductor?: Conductor; onCerra
     try {
       await e.guardar('conductores', { ...(conductor ?? {}), nombre: nombre.trim(), telefono: telefono.trim() || null, cedula: cedula.trim() || null, activo: !baja })
       onCerrar()
+      // El enlace y el código los genera la nube: se sincroniza enseguida para que salga el botón de WhatsApp
+      if (!conductor && e.online) void e.sincronizarAhora()
     } catch (x) {
       setError(mensajeError(x))
     }
@@ -168,7 +191,7 @@ function FormConductor({ conductor, onCerrar }: { conductor?: Conductor; onCerra
         <Campo etiqueta="Teléfono (WhatsApp)"><input inputMode="tel" value={telefono} onChange={(x) => setTelefono(x.target.value)} placeholder="0412-1234567" /></Campo>
         <Campo etiqueta="Cédula"><input value={cedula} onChange={(x) => setCedula(x.target.value)} /></Campo>
       </div>
-      <span className="chico sec">El enlace personal y el código de Traccar se generan solos al guardar y sincronizar.</span>
+      <span className="chico sec">Al guardar se generan su enlace personal y su código de Traccar. Después toca <b>WhatsApp</b> en su fila: se abre tu WhatsApp con el mensaje listo (enlace, Traccar para Android y iPhone y el paso a paso) y tú le das enviar.</span>
       <ErrorMsg error={error} />
     </Modal>
   )
