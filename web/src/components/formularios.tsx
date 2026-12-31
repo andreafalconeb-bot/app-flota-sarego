@@ -616,10 +616,15 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
     ? existenciasFluidos(datos.fluidoMovimientos).filter((x) => x.cantidad > 0 && x.clave === claveFluido({ producto: f.producto, producto_codigo: f.producto_codigo }))
         .sort((a, b) => Number(b.sitio_id === (activo.sitio_id ?? null)) - Number(a.sitio_id === (activo.sitio_id ?? null)) || b.cantidad - a.cantidad)
     : []
-  const [sacar, setSacar] = useState(true)
+  // Andrea (31/dic/2026): o se toma del inventario (costo del promedio, sin pedir costo
+  // ni factura) o es una compra puntual (todo va a gasto y no toca el inventario)
+  const [origenElegido, setOrigen] = useState<'inventario' | 'puntual' | null>(null)
   const [sitioStock, setSitioStock] = useState<string | null>(null)
   const stock = conStock.find((x) => (x.sitio_id ?? '') === (sitioStock ?? conStock[0]?.sitio_id ?? '')) ?? conStock[0]
-  const nombreSitio = (id: string | null) => (id ? datos.sitios.find((x) => x.id === id)?.nombre ?? 'otro sitio' : 'sin sitio')
+  const llevaFluido = !!f.producto.trim() && f.tipo !== 'filtro' && f.tipo !== 'muestra'
+  const origen = !llevaFluido ? null : origenElegido === 'inventario' && !stock ? 'puntual' : origenElegido ?? (stock ? 'inventario' : 'puntual')
+  const sacar = origen === 'inventario'
+  const nombreSitio = (id: string | null) => (id ? datos.sitios.find((x) => x.id === id)?.nombre ?? 'otro sitio' : 'inventario sin sitio')
   const costoStock = stock && sacar && stock.costo_promedio != null && num(f.litros) ? Math.round(num(f.litros)! * stock.costo_promedio * 100) / 100 : null
   // Filtros del compartimiento: en un cambio van marcados; se desmarcan los que no se cambiaron
   // Los de su área y, con el lubricante de motor, los "otros" del activo
@@ -673,13 +678,14 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 const n = num(v) ?? 0
                 return enBs ? aDolares(n, num(tasa)!) ?? 0 : n
               }
-              const usarStock = !!(stock && sacar && (num(f.litros) ?? 0) > 0)
-              if (usarStock && num(f.litros)! > stock!.cantidad + 0.0005 && !confirm(`En el inventario hay ${numero(stock!.cantidad, 1)} y vas a sacar ${numero(num(f.litros)!, 1)}: queda en negativo. ¿Guardar igual?`)) return 'Revisa la cantidad o registra primero la compra.'
-              // Con el inventario, si no se escribió el costo del lubricante, va el del promedio
-              const lubCosto = usarStock && !f.costo_lubricante.trim() && costoStock != null ? String(enBs ? costoStock * (num(tasa) ?? 0) : costoStock) : f.costo_lubricante
-              const totalBs = [lubCosto, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)
+              const usarStock = !!(stock && sacar)
+              if (usarStock && !(num(f.litros)! > 0)) return `Anota la cantidad que sale del inventario.`
+              if (usarStock && num(f.litros)! > stock!.cantidad + 0.0005) return `En el inventario (${nombreSitio(stock!.sitio_id)}) solo hay ${numero(stock!.cantidad, 1)} ${stock!.unidad === 'kg' ? 'Kg' : 'Lt'}. Registra primero la compra o márcalo como compra puntual.`
+              if (origen === 'puntual' && !(num(f.costo_lubricante)! > 0)) return `Es una compra puntual: anota el costo ${grasa ? 'de la grasa' : 'del lubricante'} (va todo a gasto).`
+              // Del inventario: el costo es el del promedio, en US$, y no se pide factura
+              const totalBs = [usarStock ? '' : f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)
               const fila: Partial<Servicio> = {
-                monto_bs: enBs ? totalBs : null,
+                monto_bs: enBs && totalBs > 0 ? totalBs : null,
                 tasa_bcv: enBs ? num(tasa) : null,
                 activo_id: activo.id,
                 compartimiento_id: f.compartimiento_id || null,
@@ -692,7 +698,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 litros: num(f.litros),
                 filtros_det: filtrosComp.filter((x) => marcado(x.id)).map((x) => ({ filtro_id: x.id, tipo: x.tipo, marca: x.marca, referencia: x.referencia, cantidad: x.cantidad })),
                 filtros: [...filtrosComp.filter((x) => marcado(x.id)).map((x) => `${x.marca} ${x.referencia}${x.cantidad > 1 ? ` ×${x.cantidad}` : ''}`), f.filtros.trim()].filter(Boolean).join(', ') || null,
-                costo_lubricante: usd(lubCosto),
+                costo_lubricante: usarStock ? costoStock ?? 0 : usd(f.costo_lubricante),
                 costo_filtros: usd(f.costo_filtros),
                 costo_mano_obra: usd(f.costo_mano_obra),
                 costo_otros: usd(f.costo_otros),
@@ -748,21 +754,35 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
         <Campo etiqueta={`Cantidad (${unidadFluido(grasa)})`}>
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
-        {stock && (
+        {llevaFluido && (
           <div className="campo ancho-completo">
-            <label className="check chico">
-              <input type="checkbox" checked={sacar} onChange={(e) => setSacar(e.target.checked)} />
-              <span>
-                Sacar del inventario{conStock.length > 1 ? ' de ' : ` (${nombreSitio(stock.sitio_id)}): `}
-                {conStock.length > 1 && (
-                  <select value={stock.sitio_id ?? ''} onChange={(e) => setSitioStock(e.target.value)} onClick={(e) => e.stopPropagation()} style={{ width: 'auto', display: 'inline-block' }}>
+            <span>¿De dónde sale {grasa ? 'la grasa' : 'el lubricante'}?</span>
+            <span className="fila chico" role="group" aria-label="Origen del fluido">
+              <button type="button" className={'chico' + (origen === 'inventario' ? ' primario' : '')} disabled={!stock} onClick={() => setOrigen('inventario')}>
+                Tomar del inventario
+              </button>
+              <button type="button" className={'chico' + (origen === 'puntual' ? ' primario' : '')} onClick={() => setOrigen('puntual')}>
+                Compra puntual
+              </button>
+            </span>
+            {origen === 'inventario' && stock && (
+              <span className="chico">
+                {conStock.length > 1 ? (
+                  <select value={stock.sitio_id ?? ''} onChange={(e) => setSitioStock(e.target.value)} style={{ width: 'auto', display: 'inline-block' }}>
                     {conStock.map((x) => <option key={x.sitio_id ?? ''} value={x.sitio_id ?? ''}>{nombreSitio(x.sitio_id)} ({numero(x.cantidad, 1)})</option>)}
                   </select>
-                )}
-                {conStock.length === 1 && <>hay <b>{numero(stock.cantidad, 1)} {stock.unidad === 'kg' ? 'Kg' : 'Lt'}</b></>}
-                {costoStock != null && <> · costo del inventario <b>US$ {costoStock.toFixed(2).replace('.', ',')}</b>{f.costo_lubricante.trim() ? ' (escribiste otro costo abajo: se usa ese)' : ' (se anota solo como costo del lubricante)'}</>}
+                ) : <>{nombreSitio(stock.sitio_id)}: </>}{' '}
+                hay <b>{numero(stock.cantidad, 1)} {stock.unidad === 'kg' ? 'Kg' : 'Lt'}</b>
+                {stock.costo_promedio != null && <> a <b>US$ {stock.costo_promedio.toFixed(2).replace('.', ',')}</b> el {stock.unidad === 'kg' ? 'Kg' : 'Lt'} (promedio)</>}
+                {costoStock != null && <> · {numero(num(f.litros)!, 1)} {stock.unidad === 'kg' ? 'Kg' : 'Lt'} = <b>US$ {costoStock.toFixed(2).replace('.', ',')}</b></>}
+                . Se descuenta del inventario y ese es el costo: no hace falta factura.
               </span>
-            </label>
+            )}
+            {origen === 'puntual' && (
+              <span className="sec chico">
+                {stock ? '' : 'No hay en el inventario. '}Se compró aparte para este servicio: el costo que anotes abajo va completo a gasto y no toca el inventario ni su costo promedio.
+              </span>
+            )}
           </div>
         )}
         <Campo etiqueta={filtrosComp.length ? 'Otros filtros (fuera de la lista)' : 'Filtros cambiados'}>
@@ -794,17 +814,23 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           <input inputMode="decimal" aria-label="Tasa BCV del día de la factura" placeholder="Tasa BCV del día de la factura" value={tasa} onChange={(e) => setTasa(e.target.value)} style={{ maxWidth: 240 }} />
           <span className="sec">
             Cada monto se divide entre la tasa oficial BCV del {f.fecha.split('-').reverse().join('/')}.
-            {num(tasa) != null && <> Total: <b>US$ {(([f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)) / num(tasa)!).toFixed(2).replace('.', ',')}</b>.</>}
+            {num(tasa) != null && <> Total: <b>US$ {(([sacar ? '' : f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)) / num(tasa)!).toFixed(2).replace('.', ',')}</b>.</>}
             {' '}<button type="button" className="enlace chico" onClick={() => setVerNormas(true)}>Normas</button>
           </span>
         </div>
       )}
       {verNormas && <NormasBs onCerrar={() => setVerNormas(false)} />}
       <div className="grid grid-4">
-        <Campo etiqueta={nombreFluido(grasa)} calc>
-          <input inputMode="decimal" value={f.costo_lubricante} onChange={(e) => setF({ ...f, costo_lubricante: e.target.value })} />
-          <ResultadoCalculo texto={f.costo_lubricante} prefijo={enBs ? 'Bs ' : 'US$ '} />
-        </Campo>
+        {sacar ? (
+          <Campo etiqueta={`${nombreFluido(grasa)} (inventario)`}>
+            <input value={costoStock != null ? `US$ ${costoStock.toFixed(2).replace('.', ',')}` : '—'} readOnly disabled />
+          </Campo>
+        ) : (
+          <Campo etiqueta={nombreFluido(grasa)} calc>
+            <input inputMode="decimal" value={f.costo_lubricante} onChange={(e) => setF({ ...f, costo_lubricante: e.target.value })} />
+            <ResultadoCalculo texto={f.costo_lubricante} prefijo={enBs ? 'Bs ' : 'US$ '} />
+          </Campo>
+        )}
         <Campo etiqueta="Filtros" calc>
           <input inputMode="decimal" value={f.costo_filtros} onChange={(e) => setF({ ...f, costo_filtros: e.target.value })} />
           <ResultadoCalculo texto={f.costo_filtros} prefijo={enBs ? 'Bs ' : 'US$ '} />
@@ -818,8 +844,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           <ResultadoCalculo texto={f.costo_otros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
       </div>
-      <Campo etiqueta="Notas">
-        <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} />
+      <Campo etiqueta={sacar ? 'Nota de servicio (referencia interna)' : 'Notas'}>
+        <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} placeholder={sacar ? 'N.º de nota de servicio u orden de trabajo' : undefined} />
       </Campo>
       <ErrorMsg error={error} />
     </Modal>
