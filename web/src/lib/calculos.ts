@@ -2434,3 +2434,57 @@ export function resumenConduccion(viajes: Pick<Viaje, 'km_gps' | 'conduccion'>[]
     maxKmh: con.reduce((m, v) => Math.max(m, Number(v.conduccion!.max_kmh || 0)), 0),
   }
 }
+
+// ------------------------------------------------------------
+// Recorrido y comparación odómetro / GPS (Andrea, 31/dic/2026)
+// ------------------------------------------------------------
+
+/** Distancia en km entre dos puntos (haversine). */
+export function distanciaKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const r = (g: number) => (g * Math.PI) / 180
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(a))
+}
+
+/**
+ * Km de un recorrido con la misma regla que la base (flota_km_gps): sin
+ * puntos de más de 100 m de imprecisión, sin el ruido de menos de 20 m y
+ * sin saltos de más de 180 km/h. Los puntos de viajes distintos no se unen.
+ */
+export function kmDeRuta(pos: { ts: string; lat: number; lng: number; precision_m: number | null; viaje_id?: string }[]): number {
+  const p = pos.filter((x) => (x.precision_m ?? 0) <= 100).sort((a, b) => a.ts.localeCompare(b.ts))
+  let km = 0
+  for (let i = 1; i < p.length; i++) {
+    if (p[i].viaje_id !== p[i - 1].viaje_id) continue
+    const d = distanciaKm(p[i - 1].lat, p[i - 1].lng, p[i].lat, p[i].lng)
+    const h = (Date.parse(p[i].ts) - Date.parse(p[i - 1].ts)) / 3_600_000
+    if (d < 0.02) continue
+    if (h > 0 && d / h > 180) continue
+    km += d
+  }
+  return Math.round(km * 100) / 100
+}
+
+export interface ComparaKm {
+  odometro: number
+  gps: number
+  /** (GPS − odómetro) ÷ odómetro, en %; null si no hay con qué comparar */
+  diferenciaPct: number | null
+  viajes: number
+  estado: 'ok' | 'revisar' | 'mal' | 'sin_datos'
+}
+
+/**
+ * Odómetro contra GPS de viajes cerrados de un vehículo con km. Lo normal es
+ * que el GPS dé un poco menos (corta las curvas entre puntos): hasta 5 % está
+ * bien; hasta 15 %, revisar; más, el odómetro o el rastreo tienen un problema.
+ */
+export function compararOdometroGps(viajes: { fin: string | null; lectura_inicio: number | null; lectura_fin: number | null; km_gps: number }[]): ComparaKm {
+  const v = viajes.filter((x) => x.fin && x.lectura_inicio != null && x.lectura_fin != null)
+  const odometro = v.reduce((s, x) => s + (Number(x.lectura_fin) - Number(x.lectura_inicio)), 0)
+  const gps = v.reduce((s, x) => s + (Number(x.km_gps) || 0), 0)
+  if (!v.length || odometro <= 0) return { odometro, gps, diferenciaPct: null, viajes: v.length, estado: 'sin_datos' }
+  const pct = ((gps - odometro) / odometro) * 100
+  const abs = Math.abs(pct)
+  return { odometro, gps, diferenciaPct: Math.round(pct * 10) / 10, viajes: v.length, estado: abs <= 5 ? 'ok' : abs <= 15 ? 'revisar' : 'mal' }
+}

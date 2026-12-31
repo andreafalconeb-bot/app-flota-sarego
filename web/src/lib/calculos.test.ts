@@ -774,3 +774,23 @@ describe('emergencias y conducción', () => {
     expect(resumenConduccion([]).calificacion).toBeNull()
   })
 })
+
+describe('odómetro contra GPS', () => {
+  it('km de un recorrido sin ruido ni saltos', async () => {
+    const { kmDeRuta } = await import('./calculos')
+    const p = (min: number, lat: number, prec = 8, viaje = 'v1') => ({ ts: new Date(Date.UTC(2026, 11, 31, 12, min)).toISOString(), lat, lng: -66.9, precision_m: prec, viaje_id: viaje })
+    // 0,1° de latitud ≈ 11,1 km en 10 min; un punto impreciso; un salto imposible
+    const km = kmDeRuta([p(0, 10.4), p(10, 10.5), p(11, 10.5001), p(12, 10.7, 500), p(20, 10.6), p(21, 11.6)])
+    expect(km).toBeCloseTo(22.24, 1)
+    // puntos de viajes distintos no se unen
+    expect(kmDeRuta([p(0, 10.4, 8, 'a'), p(10, 10.5, 8, 'b')])).toBe(0)
+  })
+  it('compara con tolerancia', async () => {
+    const { compararOdometroGps } = await import('./calculos')
+    const v = (o: number, g: number) => ({ fin: 'x', lectura_inicio: 1000, lectura_fin: 1000 + o, km_gps: g })
+    expect(compararOdometroGps([v(100, 97)]).estado).toBe('ok')
+    expect(compararOdometroGps([v(100, 88)]).estado).toBe('revisar')
+    expect(compararOdometroGps([v(100, 60)])).toMatchObject({ estado: 'mal', diferenciaPct: -40 })
+    expect(compararOdometroGps([{ fin: null, lectura_inicio: 1, lectura_fin: null, km_gps: 0 }]).estado).toBe('sin_datos')
+  })
+})

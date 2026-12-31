@@ -474,3 +474,4 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .alerta-emergencia a { color: #fff; font-weight: 700; }
 .boton-grande { font-size: 20px; padding: 14px 12px; font-weight: 700; }
 .choque .boton-grande { display: block; text-align: center; width: 100%; }
+.boton-sos { background: #c62828; color: #fff; border: none; font-size: 28px; font-weight: 800; padding: 18px; border-radius: 12px; letter-spacing: 1px; }

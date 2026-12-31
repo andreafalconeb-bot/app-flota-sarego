@@ -64,6 +64,9 @@ export function BotonesEmergencia({ token }: { token: string }) {
         <h2>Emergencias</h2>
         <a className="boton peligro" href="tel:911">📞 Llamar al 911</a>
       </div>
+      {!pidiendo && (
+        <button className="boton-sos" onClick={() => { setEstado(null); setPidiendo('sos') }}>🆘 SOS</button>
+      )}
       {pidiendo ? (
         <div className="pila">
           <b style={{ fontSize: 18 }}>¿Enviar aviso de {TIPOS_ALERTA[pidiendo].nombre.toLowerCase()}?</b>
@@ -82,6 +85,7 @@ export function BotonesEmergencia({ token }: { token: string }) {
           ))}
         </div>
       )}
+      <a className="boton chico" href="org.traccar.client://action/abrir">Abrir Traccar (su botón SOS funciona con esta página cerrada)</a>
       <button className="chico sec boton-discreto"
         onPointerDown={() => { setEstado(null); robo.current = window.setTimeout(() => { robo.current = null; void enviar('robo') }, 2000) }}
         onPointerUp={soltar} onPointerLeave={soltar} onContextMenu={(x) => x.preventDefault()}>
