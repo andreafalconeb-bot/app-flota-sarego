@@ -255,7 +255,7 @@
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
   televisor de la oficina: todas las unidades móviles con su última posición
-  (en marcha, detenido, sin señal > 15 min, fuera de viaje), se actualiza cada
+  (en marcha, detenido, sin señal con la regla de `traccarApagado` —"¿Traccar apagado?"—, fuera de viaje), se actualiza cada
   30 s y deja la pantalla encendida. Los enlaces los crea y quita el
   administrador de la empresa en Mapa → "Pantallas de monitoreo". Una
   emergencia sin atender hace **parpadear** la unidad (`.marca-vehiculo.emergencia`)
