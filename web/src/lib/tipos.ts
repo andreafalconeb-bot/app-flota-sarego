@@ -20,6 +20,9 @@ export interface Empresa {
   /** Última configuración del administrador (0180): límite y segundos permitidos encima para adelantar */
   limite_kmh?: number
   tolerancia_seg?: number
+  /** Resumen semanal con IA (0189): encendido y hasta 3 correos además de los administradores */
+  resumen_ia?: boolean
+  correos_resumen?: string[]
   b2b_proyecto_id: string | null
   cliente_erp_id: string | null
   activa: boolean

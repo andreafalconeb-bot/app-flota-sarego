@@ -51,6 +51,8 @@ export type Funcion =
   | 'equivalencias'
   /** Rastreo GPS del chofer, mapa y viajes (0174) */
   | 'gps'
+  /** Resumen semanal con IA al administrador y al gerente de mantenimiento (0189) */
+  | 'resumen_ia'
   | 'intervalo_sugerido'
   | 'informe_aditivo'
   | 'alarmas'
@@ -61,7 +63,7 @@ export type Funcion =
  * alerta): solo pago (Andrea, 23/nov/2026); en la gratis el cliente ve
  * los datos y lo verifica a mano.
  */
-const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'equivalencias', 'gps', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
+const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'equivalencias', 'gps', 'resumen_ia', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
 
 export function disponible(plan: Plan, f: Funcion): boolean {
   return plan === 'pago' || !SOLO_PAGO.includes(f)

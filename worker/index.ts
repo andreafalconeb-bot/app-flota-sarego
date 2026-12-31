@@ -7,10 +7,12 @@
 // enlace, para que "Agregar a inicio" en el iPhone abra directo su pantalla.
 // Y POST /api/correo: los correos de la app (invitaciones, claves, emergencias) salen
 // por Cloudflare desde notificaciones@cuidaloia.com (correo.ts).
+// Y cada lunes a las 6 a. m. (cron), el resumen semanal con IA (resumen.ts).
 import { landing } from './landing'
 import { enviarCorreo, type EnvCorreo } from './correo'
+import { correrResumen, resumenAPedido, type EnvResumen } from './resumen'
 
-interface Env extends EnvCorreo { ASSETS: { fetch: (r: Request) => Promise<Response> } }
+interface Env extends EnvCorreo, EnvResumen { ASSETS: { fetch: (r: Request) => Promise<Response> } }
 
 const PANEL = 'cuidaloia.app'
 const PRESENTACION = 'cuidaloia.com'
@@ -26,6 +28,7 @@ export default {
     const host = url.hostname
 
     if (url.pathname === '/api/correo') return enviarCorreo(req, env)
+    if (url.pathname === '/api/resumen-semanal') return resumenAPedido(req, env)
     if (A_PRESENTACION.has(host)) return mover(PRESENTACION, url)
     if (A_PANEL.has(host)) return mover(PANEL, url)
     if (host === PRESENTACION) {
@@ -51,5 +54,10 @@ export default {
     return new Response(JSON.stringify(manifiesto), {
       headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' },
     })
+  },
+
+  // Lunes 10:00 UTC = 6 a. m. en Venezuela: resumen semanal con IA
+  async scheduled(_ev: unknown, env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }): Promise<void> {
+    ctx.waitUntil(correrResumen(env).then((r) => console.log('resumen semanal', JSON.stringify(r))))
   },
 }

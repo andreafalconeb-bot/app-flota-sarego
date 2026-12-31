@@ -21,6 +21,13 @@ run_worker_first = true
 name = "CORREO"
 allowed_sender_addresses = ["notificaciones@cuidaloia.com"]
 
+# Resumen semanal con IA (worker/resumen.ts): lunes 10:00 UTC = 6 a. m. en Venezuela
+[triggers]
+crons = ["0 10 * * 1"]
+
+[vars]
+SUPABASE_URL = "https://atpciarcbtqbevtgmyaz.supabase.co"
+
 # Crea el DNS y el certificado de cada dominio (todos en la misma cuenta de
 # Cloudflare). Panel: cuidaloia.app. Presentación: cuidaloia.com. cuidalo-ia.com y
 # los www redirigen.
