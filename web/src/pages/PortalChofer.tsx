@@ -9,9 +9,9 @@ import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
-export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12'
+export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12b'
 const TERMINOS_CHOFER = [
-  'Mientras tengas un viaje abierto en esta app, tu teléfono envía su ubicación a la empresa para la que manejas y a SAREGO, que le presta el servicio.',
+  'Mientras tengas un viaje abierto, tu teléfono envía su ubicación a la aplicación de mantenimiento de la flota.',
   'La ubicación solo se guarda entre "Iniciar viaje" y "Terminar viaje". Fuera de un viaje no se guarda nada, aunque Traccar siga encendido.',
   'Se usa para conocer la ubicación de los vehículos, los km recorridos y el costo de operación. No se usa para nada fuera de tu trabajo.',
   'Las posiciones se borran a los 90 días. El resumen de cada viaje (fecha, vehículo, km y horas) se conserva.',
@@ -101,7 +101,7 @@ export default function PortalChofer() {
         <div className="sec chico">{p.empresa}</div>
         <h1 style={{ margin: '2px 0' }}>Hola, {p.conductor.split(' ')[0]}</h1>
       </div>
-      {!p.pago && <div className="aviso alerta">Tu empresa no tiene activo el rastreo (versión completa de Flota SAREGO).</div>}
+      {!p.pago && <div className="aviso alerta">Tu empresa no tiene activo el rastreo (versión completa).</div>}
 
       {!p.terminos_aceptados_at ? (
         <section className="tarjeta pila">
@@ -183,7 +183,7 @@ export default function PortalChofer() {
         </>
       )}
       {error && <div className="aviso error" role="alert">{error}</div>}
-      <span className="chico sec" style={{ textAlign: 'center' }}>Flota SAREGO · Agrega esta página a tu pantalla de inicio para tenerla a mano.</span>
+      <span className="chico sec" style={{ textAlign: 'center' }}>Agrega esta página a tu pantalla de inicio para tenerla a mano.</span>
     </Marco>
   )
 }
