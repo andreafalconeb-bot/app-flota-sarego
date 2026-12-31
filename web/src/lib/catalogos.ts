@@ -151,12 +151,31 @@ export const RAZONES_DESECHO: Mapa = {
 export function esGrasa(componente?: string | null, tipo?: string | null): boolean {
   return componente === 'engrase' || tipo === 'engrase'
 }
-export const nombreFluido = (grasa: boolean) => (grasa ? 'Grasa' : 'Lubricante')
-export const unidadFluido = (grasa: boolean) => (grasa ? 'Kg' : 'Lt')
+/**
+ * Qué fluido lleva el compartimiento (Andrea, 31/dic/2026: el refrigerante no es un
+ * lubricante y la pantalla tiene que decirlo).
+ */
+export type ClaseFluido = 'lubricante' | 'grasa' | 'refrigerante' | 'frenos'
+export const FLUIDOS: Record<ClaseFluido, { nombre: string; el: string; unidad: string }> = {
+  lubricante: { nombre: 'Lubricante', el: 'el lubricante', unidad: 'Lt' },
+  grasa: { nombre: 'Grasa', el: 'la grasa', unidad: 'Kg' },
+  refrigerante: { nombre: 'Refrigerante', el: 'el refrigerante', unidad: 'Lt' },
+  frenos: { nombre: 'Líquido de frenos', el: 'el líquido de frenos', unidad: 'Lt' },
+}
+export function claseFluido(componente?: string | null, tipo?: string | null): ClaseFluido {
+  if (esGrasa(componente, tipo)) return 'grasa'
+  if (componente === 'refrigerante') return 'refrigerante'
+  if (componente === 'frenos') return 'frenos'
+  return 'lubricante'
+}
+const clase = (x: boolean | ClaseFluido): ClaseFluido => (x === true ? 'grasa' : x === false ? 'lubricante' : x)
+export const nombreFluido = (x: boolean | ClaseFluido) => FLUIDOS[clase(x)].nombre
+export const unidadFluido = (x: boolean | ClaseFluido) => FLUIDOS[clase(x)].unidad
 
-/** Tipos de servicio con la palabra que toca: "Cambio de grasa" si es grasa. */
-export function tiposServicio(grasa: boolean): Mapa {
-  return grasa ? { ...TIPOS_SERVICIO, cambio: 'Cambio de grasa', relleno: 'Relleno de grasa' } : { ...TIPOS_SERVICIO, relleno: 'Relleno de lubricante' }
+/** Tipos de servicio con la palabra que toca: "Cambio de refrigerante", "Agregar grasa"… */
+export function tiposServicio(x: boolean | ClaseFluido): Mapa {
+  const n = FLUIDOS[clase(x)].nombre.toLowerCase()
+  return { ...TIPOS_SERVICIO, cambio: `Cambio de ${n}`, relleno: `Agregar ${n}` }
 }
 
 /** Tipos de filtro (0154). La caja automática lleva kit (filtro + empaque). */
