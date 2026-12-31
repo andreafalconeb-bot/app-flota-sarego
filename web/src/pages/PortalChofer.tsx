@@ -3,6 +3,7 @@
 // termina el viaje del vehículo que tiene asignado hoy. Solo se guardan
 // posiciones con el viaje abierto: al terminarlo, lo que mande el teléfono
 // (por ejemplo, de camino a su casa) se descarta. Ver la migración 0174.
+import { Version } from '../components/version'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -200,6 +201,7 @@ export default function PortalChofer() {
         <h1 style={{ margin: '2px 0' }}>Hola, {p.conductor.split(' ')[0]}</h1>
       </div>
       {!p.pago && <div className="aviso alerta">Tu empresa no tiene activo el rastreo (versión completa).</div>}
+      <Version />
 
       {!p.terminos_aceptados_at ? (
         <section className="tarjeta pila">

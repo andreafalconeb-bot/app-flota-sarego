@@ -11,6 +11,7 @@ import media from 'nosleep.js/src/media.js'
 import { supabase } from '../lib/supabase'
 import { CHOQUE_G, DetectorConduccion, TIPOS_ALERTA, enG, esPosibleChoque } from '../lib/calculos'
 import { anotarEvento, anotarSegundos, enviarTablero } from '../lib/tableroCola'
+import { marcarTablero } from '../lib/version'
 
 type Ubicacion = { lat: number; lng: number; precision_m: number; velocidad_kmh: number | null; ts: number }
 
@@ -135,6 +136,8 @@ function crearVideoDespierto(): HTMLVideoElement {
  */
 export function ModoTablero({ token, viajeAbierto, viajeId, vehiculo }: { token: string; viajeAbierto: boolean; viajeId?: string; vehiculo?: string }) {
   const [activo, setActivo] = useState(false)
+  // Con el tablero encendido la app no se recarga para actualizarse
+  useEffect(() => { marcarTablero(activo); return () => marcarTablero(false) }, [activo])
   const [error, setError] = useState<string | null>(null)
   const [vel, setVel] = useState<number | null>(null)
   const [lim, setLim] = useState<{ limite: number; tolerancia: number } | null>(null)

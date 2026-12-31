@@ -163,6 +163,13 @@
 - **Cuentas aparte** (0184, Andrea 31/dic/2026): EnMarcha no comparte
   usuarios ni claves con la B2B ni la retail (`lib/entrar.ts`). El ingeniero
   autorizado entra con su cuenta de EnMarcha, que se crea al autorizarlo.
+- **Versión y actualización** (Andrea, 31/dic/2026): `lib/version.ts` y
+  `components/version.tsx`. La versión visible (pie de la app y portal del chofer) es la
+  fecha y hora de publicación en Venezuela + el commit (`__VERSION__`, `vite.config.ts`).
+  El service worker va en modo `prompt`: revisa al abrir, cada hora y al volver a la app
+  (como mucho cada 5 min; el iPhone no reabre una app de inicio que no se cierra). Al
+  abrir se pone la nueva sola; con la app en uso ofrece "Actualizar a la nueva" y se pone
+  sola al salir de la app. **Con el tablero encendido nunca recarga** (`marcarTablero`).
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a

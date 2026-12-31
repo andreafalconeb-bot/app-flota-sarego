@@ -1,12 +1,20 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+
+// Versión visible: fecha y hora de publicación (Venezuela) + commit
+const fecha = new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).replace(/\./g, '').replace(',', '').replace('-', '/')
+let commit = ''
+try { commit = execSync('git rev-parse --short HEAD').toString().trim() } catch { /* sin git */ }
+const VERSION = commit ? `${fecha} · ${commit}` : fecha
 
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(VERSION) },
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'EnMarcha',
