@@ -258,6 +258,17 @@
   pantalla: velocímetro gigante (naranja con los segundos que quedan para
   adelantar, rojo al pasarse), SOS y los botones de emergencia a mano; si el
   teléfono no da la velocidad (iPhone), la calcula entre lecturas.
+- **Inventario de lubricantes, fluidos y grasas** (Andrea, 31/dic/2026; migración
+  0186): en Lubricantes (`components/inventarioFluidos.tsx`), existencia por sitio en
+  Lt o Kg con costo promedio ponderado (`existenciasFluidos`, sumando
+  `fluidoMovimientos`; llave `claveFluido` = código del catálogo o nombre). Entradas:
+  compra manual y factura del distribuidor (la importa el personal autorizado con
+  `flota_factura_fluidos_erp`, el cliente la recibe y elige el sitio con
+  `flota_recibir_fluidos`; si no tiene neumáticos por recibir, la factura queda
+  recibida). Salidas: el servicio saca solo del inventario ("Sacar del inventario",
+  sitio del activo primero) y, si no se escribió el costo del lubricante, pone el del
+  promedio; borrar el servicio lo devuelve. Ajuste por conteo con motivo y traslado
+  entre sitios. La previsión muestra lo que hay y cuánto comprar.
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
   televisor de la oficina: todas las unidades móviles con su última posición

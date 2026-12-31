@@ -474,6 +474,32 @@ export interface Analisis {
 }
 
 /** Todo lo de una empresa, tal como queda en la base local. */
+/** Movimiento del inventario de lubricantes, fluidos y grasas (0186): Lt o Kg, por sitio. */
+export interface FluidoMovimiento extends Base, EnBolivares {
+  sitio_id: string | null
+  tipo: 'compra' | 'consumo' | 'ajuste' | 'traslado'
+  producto: string
+  producto_codigo: string | null
+  unidad: 'l' | 'kg'
+  /** Positiva entra, negativa sale */
+  cantidad: number
+  /** US$ por Lt o Kg (en el consumo y el traslado, el promedio de ese momento) */
+  costo_unitario: number | null
+  estado: 'por_recibir' | 'recibido'
+  fecha: string
+  proveedor: string | null
+  presentacion: string | null
+  articulo_codigo: string | null
+  factura_id: string | null
+  servicio_id: string | null
+  traslado_id: string | null
+  motivo: string | null
+  notas: string | null
+  registrado_por?: string | null
+  recibido_por?: string | null
+  recibido_at?: string | null
+}
+
 export interface Datos {
   sitios: Sitio[]
   activos: Activo[]
@@ -494,6 +520,7 @@ export interface Datos {
   movimientos: Movimiento[]
   inspecciones: Inspeccion[]
   inspeccionNeumaticos: InspeccionNeumatico[]
+  fluidoMovimientos: FluidoMovimiento[]
 }
 
 export type Coleccion = keyof Datos
@@ -518,17 +545,18 @@ export const TABLAS: Record<Coleccion, string> = {
   movimientos: 'flota_neumatico_movimientos',
   inspecciones: 'flota_inspecciones',
   inspeccionNeumaticos: 'flota_inspeccion_neumaticos',
+  fluidoMovimientos: 'flota_fluido_movimientos',
 }
 
 /** Orden de subida y bajada: primero lo que otras tablas referencian. */
 export const ORDEN_COLECCIONES: Coleccion[] = [
   'sitios', 'activos', 'lecturas', 'compartimientos', 'documentos', 'filtros', 'conductores', 'turnos', 'viajes', 'analisis', 'servicios', 'combustible',
-  'costos', 'costosFijos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos',
+  'costos', 'costosFijos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos', 'fluidoMovimientos',
 ]
 
 export function datosVacios(): Datos {
   return {
     sitios: [], activos: [], lecturas: [], compartimientos: [], documentos: [], filtros: [], conductores: [], turnos: [], viajes: [], analisis: [], servicios: [], combustible: [],
-    costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [],
+    costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [], fluidoMovimientos: [],
   }
 }

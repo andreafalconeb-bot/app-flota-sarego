@@ -203,7 +203,10 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
     setError(null)
     const n = numero.trim().toUpperCase()
     if (!n) return setError('Falta el número de factura.')
-    if (datos.facturas.some((f) => f.numero.toUpperCase() === n)) return setError('Esa factura ya está cargada en esta empresa.')
+    // Si la factura ya existe solo con lubricantes (0186), los neumáticos se suman a ella
+    const existente = datos.facturas.find((f) => f.numero.toUpperCase() === n)
+    if (existente && datos.neumaticos.some((x) => x.factura_id === existente.id)) return setError('Esa factura ya está cargada en esta empresa.')
+    if (existente?.estado === 'recibida') return setError('Esa factura ya la recibió la empresa (con sus lubricantes). Carga los neumáticos antes de que reciban la factura, o avísale a la oficina.')
     const validas = lineas.filter((l) => (num(l.cantidad) ?? 0) > 0)
     if (!validas.length) return setError('Agrega al menos un neumático con su cantidad.')
     if (validas.some((l) => !l.medida.trim())) return setError('Cada línea necesita la medida.')
@@ -212,7 +215,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
     if (unidades > MAX_UNIDADES) return setError(`Se pueden cargar hasta ${MAX_UNIDADES} neumáticos por factura.`)
     setEnviando(true)
     try {
-      const facturaId = await guardar('facturas', { numero: n, fecha: dia, estado: 'por_recibir', notas: notas.trim() || null })
+      const facturaId = await guardar('facturas', { ...(existente ?? {}), numero: n, fecha: dia, estado: 'por_recibir', notas: notas.trim() || existente?.notas || null })
       for (const l of validas) {
         for (let i = 0; i < Math.floor(num(l.cantidad)!); i++) {
           await guardar('neumaticos', {
@@ -434,7 +437,10 @@ export function TarjetaFacturas() {
   const [cargar, setCargar] = useState(false)
   const [recibir, setRecibir] = useState<Factura | null>(null)
   const sarego = rol === 'sarego'
-  const facturas = [...datos.facturas].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  // Una factura solo de lubricantes (0186) se recibe en Lubricantes, no aquí
+  const facturas = [...datos.facturas]
+    .filter((f) => datos.neumaticos.some((n) => n.factura_id === f.id) || !datos.fluidoMovimientos.some((m) => m.factura_id === f.id))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
   const pendientes = facturas.filter((f) => f.estado === 'por_recibir')
   const visibles = sarego ? facturas.slice(0, 10) : pendientes
   if (!sarego && !pendientes.length) return null

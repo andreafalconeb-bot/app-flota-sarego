@@ -9,7 +9,7 @@ import { useEmpresa } from '../lib/empresa'
 import { COMPONENTES, FILTROS_DE_COMPONENTE, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
 import { dinero, fecha, nombreNeumatico, numero } from '../lib/formato'
 import { nombrePosicion, posicionesDe } from '../lib/ejes'
-import { USO_MAXIMO_DIA, filtrosDePrevision, lecturasActivo, previsionFluidos, previsionNeumaticos, ritmoBruto, vidaFluido } from '../lib/calculos'
+import { USO_MAXIMO_DIA, claveFluido, existenciasFluidos, filtrosDePrevision, lecturasActivo, previsionFluidos, previsionNeumaticos, ritmoBruto, vidaFluido } from '../lib/calculos'
 import type { Activo, Compartimiento } from '../lib/tipos'
 import { Bloqueado } from './costoCompleto'
 import { Pill, Vacio, num } from './ui'
@@ -76,10 +76,10 @@ function CuerpoFluidos({ dias }: { dias: number }) {
   const r = useMemo(() => previsionFluidos(e.datos, dias), [e.datos, dias])
   const [abierto, setAbierto] = useState<string | null>(null)
   const grupos = useMemo(() => {
-    const m = new Map<string, { producto: string; unidad: string; cantidad: number; costo: number; sinPrecio: boolean; items: typeof r.necesidades }>()
+    const m = new Map<string, { producto: string; codigo: string | null; unidad: string; cantidad: number; costo: number; sinPrecio: boolean; items: typeof r.necesidades }>()
     for (const x of r.necesidades) {
       const k = `${x.producto}|${x.unidad}`
-      const g = m.get(k) ?? { producto: x.producto, unidad: x.unidad, cantidad: 0, costo: 0, sinPrecio: false, items: [] }
+      const g = m.get(k) ?? { producto: x.producto, codigo: x.codigo, unidad: x.unidad, cantidad: 0, costo: 0, sinPrecio: false, items: [] }
       g.cantidad += x.cantidad
       g.costo += x.costo ?? 0
       g.sinPrecio ||= x.costo == null
@@ -90,6 +90,13 @@ function CuerpoFluidos({ dias }: { dias: number }) {
   }, [r])
   const total = grupos.reduce((t, g) => t + g.costo, 0)
   const base = `/e/${e.empresa!.id}`
+  // Inventario (0186): lo que hay de cada producto, sumando todos los sitios
+  const hay = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const x of existenciasFluidos(e.datos.fluidoMovimientos)) m.set(x.clave, (m.get(x.clave) ?? 0) + x.cantidad)
+    return m
+  }, [e.datos.fluidoMovimientos])
+  const conInventario = e.datos.fluidoMovimientos.length > 0
   return (
     <div className="pila" style={{ gap: 10 }}>
       <span className="chico sec">
@@ -100,19 +107,23 @@ function CuerpoFluidos({ dias }: { dias: number }) {
         <Vacio>No se prevén cambios ni rellenos en esos días.</Vacio>
       ) : (
         <table>
-          <thead><tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Costo estimado</th><th className="num">Activos</th></tr></thead>
+          <thead><tr><th>Producto</th><th className="num">Cantidad</th>{conInventario && <th className="num">En inventario</th>}<th className="num">Costo estimado</th><th className="num">Activos</th></tr></thead>
           <tbody>
             {grupos.map((g) => (
               <Fragment key={g.producto + g.unidad}>
                 <tr className="clic" onClick={() => setAbierto(abierto === g.producto ? null : g.producto)}>
                   <td><b>{abierto === g.producto ? '▾' : '▸'} {g.producto}</b></td>
                   <td className="num"><b>{cant(g.cantidad, g.unidad)}</b></td>
+                  {conInventario && (() => {
+                    const h = Math.max(0, hay.get(claveFluido({ producto: g.producto, producto_codigo: g.codigo })) ?? 0)
+                    return <td className="num">{cant(h, g.unidad)}{h + 0.0005 < g.cantidad && <div className="chico" style={{ color: 'var(--critico)' }}>comprar {cant(g.cantidad - h, g.unidad)}</div>}</td>
+                  })()}
                   <td className="num">{dinero(g.costo)}{g.sinPrecio && <div className="sec chico">falta precio de algunos</div>}</td>
                   <td className="num">{new Set(g.items.map((x) => x.activo.id)).size}</td>
                 </tr>
                 {abierto === g.producto && (
                   <tr>
-                    <td colSpan={4} style={{ background: 'var(--superficie-2)' }}>
+                    <td colSpan={conInventario ? 5 : 4} style={{ background: 'var(--superficie-2)' }}>
                       <table>
                         <tbody>
                           {g.items.map((x, i) => (
@@ -132,7 +143,7 @@ function CuerpoFluidos({ dias }: { dias: number }) {
                 )}
               </Fragment>
             ))}
-            <tr style={{ background: 'var(--superficie-2)' }}><td><b>Total estimado</b></td><td /><td className="num"><b>{dinero(total)}</b></td><td /></tr>
+            <tr style={{ background: 'var(--superficie-2)' }}><td><b>Total estimado</b></td><td />{conInventario && <td />}<td className="num"><b>{dinero(total)}</b></td><td /></tr>
           </tbody>
         </table>
       )}
