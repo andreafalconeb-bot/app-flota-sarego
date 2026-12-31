@@ -1,7 +1,7 @@
 // Cálculos de Flota SAREGO. Funciones puras, con pruebas en
 // calculos.test.ts.
 import { FILTROS_CON_MOTOR, filtroPermitido } from './catalogos'
-import type { Activo, Carga, Compartimiento, Costo, CostoFijo, Datos, Medidor, Neumatico, Plan, Servicio } from './tipos'
+import type { Activo, Carga, Compartimiento, Costo, CostoFijo, Datos, Medidor, Neumatico, Plan, Servicio, Viaje } from './tipos'
 
 const DIA = 86_400_000
 
@@ -49,6 +49,8 @@ export type Funcion =
   | 'prevision'
   /** Equivalencias de filtros entre marcas, buscadas con IA */
   | 'equivalencias'
+  /** Rastreo GPS del chofer, mapa y viajes (0174) */
+  | 'gps'
   | 'intervalo_sugerido'
   | 'informe_aditivo'
   | 'alarmas'
@@ -59,7 +61,7 @@ export type Funcion =
  * alerta): solo pago (Andrea, 23/nov/2026); en la gratis el cliente ve
  * los datos y lo verifica a mano.
  */
-const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'equivalencias', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
+const SOLO_PAGO: Funcion[] = ['sin_conexion', 'combustible', 'costo_por_hora', 'costo_completo', 'consumo_fluidos', 'prevision', 'equivalencias', 'gps', 'intervalo_sugerido', 'informe_aditivo', 'alarmas']
 
 export function disponible(plan: Plan, f: Funcion): boolean {
   return plan === 'pago' || !SOLO_PAGO.includes(f)
@@ -2354,4 +2356,23 @@ export function otrosFiltrosDelActivo(filtros: Datos['filtros'], compartimientos
     const c = f.compartimiento_id ? comps.get(f.compartimiento_id) : null
     return !c || !filtroPermitido(c.componente, f.tipo)
   })
+}
+
+// ------------------------------------------------------------
+// Rastreo GPS (0174, Andrea 31/dic/2026)
+// ------------------------------------------------------------
+
+/** Horas de viaje abierto que ya son sospechosas (lo olvidó abierto). */
+export const VIAJE_HORAS_MAX = 16
+/** Horas sin posiciones en un viaje abierto (Traccar apagado o sin señal). */
+export const VIAJE_HORAS_SIN_SENAL = 3
+
+/** Aviso de un viaje abierto: olvidado o sin posiciones. Null si está bien o cerrado. */
+export function alertaViaje(v: Pick<Viaje, 'inicio' | 'fin' | 'ultima_posicion_at'>, ahora: Date): string | null {
+  if (v.fin) return null
+  const horas = (desde: string) => (ahora.getTime() - Date.parse(desde)) / 3_600_000
+  if (horas(v.inicio) > VIAJE_HORAS_MAX) return `Abierto hace ${Math.floor(horas(v.inicio))} h: ¿lo olvidó?`
+  const ultima = v.ultima_posicion_at ?? v.inicio
+  if (horas(ultima) > VIAJE_HORAS_SIN_SENAL) return v.ultima_posicion_at ? `Sin posiciones hace ${Math.floor(horas(ultima))} h` : 'No llegan posiciones'
+  return null
 }

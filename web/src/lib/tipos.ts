@@ -94,6 +94,9 @@ export interface Activo extends Base {
   pct_retorno_vacio?: number | null
   /** Medida de los neumáticos por eje (0153): {"1": "295/80R22.5"} */
   medidas_eje?: Record<string, string>
+  /** Rastreo GPS (0174): ¿se mueve? y dónde trabaja */
+  es_movil?: boolean
+  tipo_operacion?: 'carretera' | 'urbano' | 'mina' | 'patio' | 'fijo' | null
   activo: boolean
   notas: string | null
 }
@@ -129,6 +132,54 @@ export interface Documento extends Base {
   ruta: string
   tamano: number | null
   subido_por?: string | null
+}
+
+/** Conductor (0174): sin cuenta; usa su web app con token_portal y Traccar con codigo_gps. */
+export interface Conductor extends Base {
+  nombre: string
+  telefono: string | null
+  cedula: string | null
+  codigo_gps: string
+  token_portal: string
+  activo: boolean
+  terminos_version: string | null
+  terminos_aceptados_at: string | null
+}
+
+/** Conductor asignado a un vehículo en un día (y turno). */
+export interface Turno extends Base {
+  fecha: string
+  activo_id: string
+  conductor_id: string
+  turno: string | null
+}
+
+/** Viaje del chofer: de Iniciar a Terminar en su web app. */
+export interface Viaje extends Base {
+  activo_id: string
+  conductor_id: string
+  inicio: string
+  fin: string | null
+  lectura_inicio: number | null
+  lectura_fin: number | null
+  km_gps: number
+  puntos: number
+  ultima_posicion_at: string | null
+  notas: string | null
+}
+
+/** Posición GPS (no va en la copia local: se consulta con internet). */
+export interface Posicion {
+  id: number
+  viaje_id: string
+  activo_id: string
+  ts: string
+  lat: number
+  lng: number
+  velocidad_kmh: number | null
+  rumbo: number | null
+  precision_m: number | null
+  bateria: number | null
 }
 
 export interface Lectura extends Base {
@@ -385,6 +436,9 @@ export interface Datos {
   compartimientos: Compartimiento[]
   documentos: Documento[]
   filtros: Filtro[]
+  conductores: Conductor[]
+  turnos: Turno[]
+  viajes: Viaje[]
   analisis: Analisis[]
   servicios: Servicio[]
   combustible: Carga[]
@@ -406,6 +460,9 @@ export const TABLAS: Record<Coleccion, string> = {
   compartimientos: 'flota_compartimientos',
   documentos: 'flota_documentos',
   filtros: 'flota_filtros',
+  conductores: 'flota_conductores',
+  turnos: 'flota_turnos',
+  viajes: 'flota_viajes',
   analisis: 'flota_analisis',
   servicios: 'flota_servicios',
   combustible: 'flota_combustible',
@@ -420,13 +477,13 @@ export const TABLAS: Record<Coleccion, string> = {
 
 /** Orden de subida y bajada: primero lo que otras tablas referencian. */
 export const ORDEN_COLECCIONES: Coleccion[] = [
-  'sitios', 'activos', 'lecturas', 'compartimientos', 'documentos', 'filtros', 'analisis', 'servicios', 'combustible',
+  'sitios', 'activos', 'lecturas', 'compartimientos', 'documentos', 'filtros', 'conductores', 'turnos', 'viajes', 'analisis', 'servicios', 'combustible',
   'costos', 'costosFijos', 'facturas', 'neumaticos', 'movimientos', 'inspecciones', 'inspeccionNeumaticos',
 ]
 
 export function datosVacios(): Datos {
   return {
-    sitios: [], activos: [], lecturas: [], compartimientos: [], documentos: [], filtros: [], analisis: [], servicios: [], combustible: [],
+    sitios: [], activos: [], lecturas: [], compartimientos: [], documentos: [], filtros: [], conductores: [], turnos: [], viajes: [], analisis: [], servicios: [], combustible: [],
     costos: [], costosFijos: [], facturas: [], neumaticos: [], movimientos: [], inspecciones: [], inspeccionNeumaticos: [],
   }
 }

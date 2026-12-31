@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { configFaltante } from './lib/supabase'
 import { faltanTerminos, useSesion } from './lib/sesion'
 import { ProveedorEmpresa } from './lib/empresa'
@@ -19,6 +19,9 @@ import Informe from './pages/Informe'
 import Lubricantes from './pages/Lubricantes'
 import Usuarios from './pages/Usuarios'
 import ConfigEmpresa from './pages/ConfigEmpresa'
+import Mapa from './pages/Mapa'
+import Conductores from './pages/Conductores'
+import PortalChofer, { tokenChoferGuardado } from './pages/PortalChofer'
 
 function EmpresaRaiz() {
   const { empresaId } = useParams()
@@ -35,6 +38,16 @@ function Pantalla({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const { cargando, session, yo, error, salir, recargar } = useSesion()
+  const { pathname } = useLocation()
+
+  // Web app del chofer: sin cuenta, con su enlace personal (0174)
+  if (pathname.startsWith('/chofer/')) {
+    return (
+      <Routes>
+        <Route path="/chofer/:token" element={<PortalChofer />} />
+      </Routes>
+    )
+  }
 
   if (configFaltante) {
     return (
@@ -44,6 +57,8 @@ export default function App() {
     )
   }
   if (cargando) return <Cargando />
+  // La app instalada por el chofer arranca en "/": vuelve a su enlace
+  if (!session && pathname === '/' && tokenChoferGuardado()) return <Navigate to={`/chofer/${tokenChoferGuardado()}`} replace />
   if (!session) return <Login />
   if (!yo) {
     return (
@@ -93,6 +108,8 @@ export default function App() {
         <Route path="flete" element={<CalculadoraFlete />} />
         <Route path="informe" element={<Informe />} />
         <Route path="lubricantes" element={<Lubricantes />} />
+        <Route path="mapa" element={<Mapa />} />
+        <Route path="conductores" element={<Conductores />} />
         <Route path="usuarios" element={<Usuarios />} />
         <Route path="empresa" element={<ConfigEmpresa />} />
       </Route>
