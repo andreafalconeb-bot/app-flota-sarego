@@ -56,7 +56,7 @@ export default function Layout() {
           <NavLink to={`${base}/informe`}>Informe</NavLink>
           <NavLink to={`${base}/mapa`}>Mapa</NavLink>
           {e.esAdminEmpresa && <NavLink to={`${base}/usuarios`}>Usuarios</NavLink>}
-          {e.rol === 'sarego' && <NavLink to={`${base}/empresa`}>Empresa</NavLink>}
+          {e.rol === 'sarego' && yo?.esGestion && <NavLink to={`${base}/empresa`}>Empresa</NavLink>}
         </nav>
         <div className="usuario">
           {!e.online && <span className="pill alerta">Sin internet</span>}
@@ -69,7 +69,7 @@ export default function Layout() {
             {e.sincronizando ? 'Sincronizando…' : '⟳ Sincronizar'}
           </button>
           <span className="ocultar-movil">
-            {yo?.nombre} · {e.rol === 'sarego' ? 'Distribuidor' : e.rol ? ROLES[e.rol] : ''}
+            {yo?.nombre} · {e.rol === 'sarego' ? (yo?.esGestion ? 'Administrador de EnMarcha' : 'Ingeniero autorizado') : e.rol ? ROLES[e.rol] : ''}
           </span>
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>

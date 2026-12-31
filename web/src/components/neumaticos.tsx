@@ -58,7 +58,7 @@ export function NeumaticosActivo({ activo }: { activo: Activo }) {
     [datos.neumaticos, activo.id],
   )
   const medidas = useMemo(() => ultimasMediciones(activo.id, datos), [activo.id, datos])
-  const { tiene, esAdminEmpresa } = useEmpresa()
+  const { tiene, esAdminEmpresa, rol } = useEmpresa()
   // Fuga lenta: alarma, solo en la versión pago
   const fugas = useMemo(() => {
     if (!tiene('alarmas')) return []
@@ -129,7 +129,7 @@ export function NeumaticosActivo({ activo }: { activo: Activo }) {
           {fugas.map(([p, n]) => `${p} ${nombreNeumatico(n)}`).join(' · ')}. Revisa válvula, rin y pinchazos.
         </div>
       )}
-      <ResumenPresiones activo={activo} montados={montados} puedeEditar={esAdminEmpresa} />
+      <ResumenPresiones activo={activo} montados={montados} puedeEditar={esAdminEmpresa || rol === 'sarego'} />
       {!Object.keys(activo.medidas_eje ?? {}).length && (
         <div className="aviso alerta chico">Falta la medida de los neumáticos de este activo: edítalo en "Datos" para proyectar sus compras.</div>
       )}

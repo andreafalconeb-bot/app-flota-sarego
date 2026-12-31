@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
+import { olvidarOtras } from '../lib/datos'
 import type { EmpresaEstado } from '../lib/tipos'
 import { ROLES, SUCURSALES, etiqueta } from '../lib/catalogos'
 import { fechaHora } from '../lib/formato'
@@ -23,7 +24,7 @@ export default function Empresas() {
         </span>
         <div style={{ flex: 1 }} />
         <div className="usuario">
-          <span className="ocultar-movil">{yo?.nombre}{yo?.esSarego ? ' · Distribuidor' : ''}</span>
+          <span className="ocultar-movil">{yo?.nombre}{yo?.esGestion ? ' · Administrador de EnMarcha' : yo?.esSarego ? ' · Distribuidor' : ''}</span>
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>
       </header>
@@ -58,6 +59,8 @@ function ListaSarego() {
       supabase.rpc('b2b_listar_usuarios'),
     ])
     if (e.error) throw new Error(e.error.message)
+    // Lo que se bajó en este equipo de empresas que ya no puede ver, se borra
+    await olvidarOtras((e.data ?? []).map((x) => (x as EmpresaEstado).id))
     return { empresas: (e.data ?? []) as EmpresaEstado[], personas: (p.data ?? []) as PersonaSarego[] }
   }, [])
 
@@ -76,11 +79,11 @@ function ListaSarego() {
           <h1>Empresas cliente</h1>
           <div className="sec chico">
             {yo?.esGestion
-              ? 'Todas las flotas que usan la app. Asigna cada empresa a sus ingenieros y vendedores desde “Empresa”.'
-              : 'Las empresas que tienes asignadas. Si falta alguna, pídele al administrador que te la asigne.'}
+              ? 'Todas las empresas que usan la app. Sus datos se ven solo para administrar EnMarcha; no se comparten con ventas.'
+              : 'Las empresas que te autorizaron a ver sus datos. Cada cliente lo decide en su sección “Usuarios”.'}
           </div>
         </div>
-        <button className="primario" onClick={() => setNueva(true)}>+ Nueva empresa</button>
+        {yo?.esGestion && <button className="primario" onClick={() => setNueva(true)}>+ Nueva empresa</button>}
       </div>
       <ErrorMsg error={error} />
       {alertas.length > 0 && (
@@ -93,7 +96,7 @@ function ListaSarego() {
       {cargando ? (
         <Cargando />
       ) : lista.length === 0 ? (
-        <Vacio>{yo?.esGestion ? 'Todavía no hay empresas. Crea la primera con “Nueva empresa”.' : 'No tienes empresas asignadas. Crea una con “Nueva empresa” o pídele al administrador que te asigne.'}</Vacio>
+        <Vacio>{yo?.esGestion ? 'Todavía no hay empresas. Crea la primera con “Nueva empresa”.' : 'Ningún cliente te ha autorizado todavía. Solo un ingeniero puede recibir la autorización, y la da el administrador de la empresa cliente en “Usuarios”.'}</Vacio>
       ) : (
         <div className="tarjeta tabla-wrap" style={{ padding: 0 }}>
           <table>
@@ -218,7 +221,7 @@ function NuevaEmpresa({ abierto, yoId, personas, onCerrar, onCreada }: {
         <input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} />
       </Campo>
       <p className="sec chico" style={{ margin: 0 }}>
-        Empieza en la versión gratis (hasta 10 activos). La gerencia B2B la pasa a la versión completa desde “Empresa”.
+        Empieza en la versión gratis (hasta 10 activos). Se pasa a la versión completa desde “Empresa”.
       </p>
       <ErrorMsg error={error} />
     </Modal>

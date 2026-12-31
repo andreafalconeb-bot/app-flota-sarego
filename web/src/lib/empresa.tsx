@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useSesion } from './sesion'
-import { alCambiar, borrarRechazos, cola, leerCopia, leerMeta, nuevoId, parcharLocal, registrarCambio, sincronizar, subirCola, type Rechazo } from './datos'
+import { alCambiar, borrarRechazos, cola, leerCopia, leerMeta, nuevoId, olvidarEmpresa, parcharLocal, registrarCambio, sincronizar, subirCola, type Rechazo } from './datos'
 import { disponible, estadoBloqueo, type EstadoBloqueo, type Funcion } from './calculos'
 import { datosVacios, type Coleccion, type Datos, type Empresa, type RolFlota } from './tipos'
 
@@ -13,7 +13,7 @@ interface EstadoEmpresa {
   datos: Datos
   cargando: boolean
   error: string | null
-  /** 'sarego' = personal de SAREGO */
+  /** 'sarego' = administrador de la app o ingeniero que el cliente autorizó (0177) */
   rol: RolFlota | 'sarego' | null
   online: boolean
   sincronizando: boolean
@@ -73,14 +73,24 @@ export function ProveedorEmpresa({ empresaId, children }: { empresaId: string; c
   const recargarEmpresa = useCallback(async () => {
     const { data, error: e } = await supabase.from('flota_empresas').select('*').eq('id', empresaId).maybeSingle()
     if (e) throw new Error(e.message)
-    if (!data) throw new Error('No tienes acceso a esta empresa.')
+    if (!data) {
+      // Personal del distribuidor sin autorización del cliente: tampoco le
+      // queda la copia que se bajó en este equipo cuando la tenía
+      if (yo?.esSarego) {
+        await olvidarEmpresa(empresaId)
+        localStorage.removeItem(CLAVE_EMPRESA + empresaId)
+        setEmpresa(null)
+        await refrescarLocal()
+      }
+      throw new Error('No tienes acceso a esta empresa.')
+    }
     setEmpresa(data as Empresa)
     try {
       localStorage.setItem(CLAVE_EMPRESA + empresaId, JSON.stringify(data))
     } catch {
       /* sin espacio */
     }
-  }, [empresaId])
+  }, [empresaId, yo?.esSarego, refrescarLocal])
 
   const sincronizarAhora = useCallback(async (): Promise<string | null> => {
     if (enCurso.current) return null
@@ -193,7 +203,7 @@ export function ProveedorEmpresa({ empresaId, children }: { empresaId: string; c
     reportesBloqueados: bloqueo.estado === 'bloqueada' || (bloqueo.estado === 'sin_copia' && rol !== 'sarego'),
     puedeEscribir: motivoSoloLectura === null,
     motivoSoloLectura,
-    esAdminEmpresa: rol === 'sarego' || rol === 'admin',
+    esAdminEmpresa: rol === 'sarego' ? (yo?.esGestion ?? false) : rol === 'admin',
     tiene: (f) => disponible(plan, f),
     sincronizarAhora,
     guardar,
