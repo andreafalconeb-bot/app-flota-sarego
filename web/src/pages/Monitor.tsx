@@ -30,7 +30,9 @@ export function estadoUnidad(u: { en_viaje: boolean; ts: string | null; velocida
   // Misma regla que el aviso del portal del chofer: Traccar manda al menos cada 5 min
   const ultima = u.ts && (!u.viaje_inicio || Date.parse(u.ts) >= Date.parse(u.viaje_inicio)) ? u.ts : null
   const t = new Date(ahora)
-  if (traccarApagado({ inicio: u.viaje_inicio ?? u.ts ?? t.toISOString(), ultima_posicion_at: ultima }, t, t)) return 'sin_senal'
+  const sin = traccarApagado({ inicio: u.viaje_inicio ?? u.ts ?? t.toISOString(), ultima_posicion_at: ultima }, t, t)
+  // Si la última llegó parado, el silencio es normal en iPhone (Traccar se pausa): sigue "detenido"
+  if (sin === 'sin_inicio' || (sin === 'sin_senal' && (u.velocidad_kmh ?? 0) >= 5)) return 'sin_senal'
   if (!ultima) return 'detenido'
   return (u.velocidad_kmh ?? 0) >= 5 ? 'moviendo' : 'detenido'
 }
@@ -157,7 +159,7 @@ export default function Monitor() {
                 <i style={{ background: COLOR[est] }} />
                 <div>
                   <b>{u.codigo}</b>{u.placa ? <span className="sec"> · {u.placa}</span> : null}
-                  <div className="chico">{est === 'sin_senal' ? <b>Sin señal · ¿Traccar apagado?{u.ts ? ` · ${hace(u.ts, ahora)}` : ''}</b> : TEXTO[est]}{est === 'moviendo' && u.velocidad_kmh != null ? ` · ${Math.round(u.velocidad_kmh)} km/h` : ''}{u.en_viaje && u.conductor ? ` · ${u.conductor}` : ''}</div>
+                  <div className="chico">{est === 'sin_senal' ? <b>Sin señal · ¿Traccar apagado?{u.ts ? ` · ${hace(u.ts, ahora)}` : ''}</b> : TEXTO[est]}{est === 'detenido' && u.ts && ahora - Date.parse(u.ts) > 8 * 60_000 ? ` · última ${hace(u.ts, ahora)}` : ''}{est === 'moviendo' && u.velocidad_kmh != null ? ` · ${Math.round(u.velocidad_kmh)} km/h` : ''}{u.en_viaje && u.conductor ? ` · ${u.conductor}` : ''}</div>
                   <div className="chico sec">{hace(u.ts, ahora)}</div>
                 </div>
               </div>

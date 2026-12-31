@@ -8,7 +8,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
 import { BotonesEmergencia, ModoTablero } from '../components/tablero'
-import { traccarApagado } from '../lib/calculos'
+import { seMueve, traccarApagado, type FixGps } from '../lib/calculos'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
 export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12b'
@@ -95,6 +95,30 @@ interface Portal {
   viaje: null | { id: string; inicio: string; lectura_inicio: number | null; puntos: number; km_gps: number; ultima_posicion_at: string | null; activo: { id: string; codigo: string; medidor: string } }
 }
 
+/**
+ * Solo mientras se sospecha que Traccar está apagado, mira el GPS del teléfono:
+ * 'moviendo', 'quieto', 'sin_gps' (sin permiso o sin GPS) o null (esperando).
+ * En iPhone Traccar se pausa con el vehículo parado: parado no se acusa al chofer.
+ */
+function useMovimiento(activo: boolean): null | 'moviendo' | 'quieto' | 'sin_gps' {
+  const [estado, setEstado] = useState<null | 'moviendo' | 'quieto' | 'sin_gps'>(null)
+  useEffect(() => {
+    setEstado(null)
+    if (!activo) return
+    if (!navigator.geolocation) { setEstado('sin_gps'); return }
+    let primero: FixGps | null = null
+    const id = navigator.geolocation.watchPosition((p) => {
+      const fix: FixGps = { lat: p.coords.latitude, lng: p.coords.longitude, precision_m: p.coords.accuracy, velocidad_kmh: p.coords.speed != null && p.coords.speed >= 0 ? p.coords.speed * 3.6 : null }
+      if (!primero) primero = fix
+      setEstado((e) => (e === 'moviendo' || seMueve(primero!, fix) ? 'moviendo' : 'quieto'))
+    }, () => setEstado('sin_gps'), { enableHighAccuracy: true, maximumAge: 5000 })
+    // Si en 60 s el GPS no da nada, se avisa igual
+    const t = setTimeout(() => setEstado((e) => e ?? 'sin_gps'), 60000)
+    return () => { navigator.geolocation.clearWatch(id); clearTimeout(t) }
+  }, [activo])
+  return estado
+}
+
 const hace = (iso: string) => {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60000)
   return min < 1 ? 'hace menos de 1 minuto' : min < 60 ? `hace ${min} min` : `hace ${Math.floor(min / 60)} h ${min % 60} min`
@@ -131,7 +155,9 @@ export default function PortalChofer() {
   useEffect(() => { manifiestoDelChofer(`${location.origin}/chofer/${token}`) }, [token])
   // ¿Traccar está apagado? Solo se sabe por las posiciones que llegan a la base
   const apagado = traccarApagado(p?.viaje ?? null, consultado, ahora)
-  const bloquear = !!apagado && ahora.getTime() > posponerHasta
+  // Parado, Traccar del iPhone se pausa solo: el aviso sale cuando el teléfono se mueve
+  const movimiento = useMovimiento(!!apagado)
+  const bloquear = !!apagado && (movimiento === 'moviendo' || movimiento === 'sin_gps') && ahora.getTime() > posponerHasta
   // Con un viaje abierto, refresca cada minuto (cada 20 s si Traccar está apagado)
   useEffect(() => {
     if (!p?.viaje) return

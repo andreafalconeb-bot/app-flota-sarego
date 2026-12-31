@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido, seMueve } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type FluidoMovimiento, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -842,5 +842,18 @@ describe('existenciasFluidos (inventario)', () => {
     expect(r[0].cantidad).toBe(-2)
     expect(r[0].valor).toBe(0)
     expect(claveFluido({ producto: 'Aceite X 15W40' })).toBe('aceite x 15w40')
+  })
+})
+
+describe('seMueve (Traccar pausado en iPhone con el vehículo parado)', () => {
+  const f = (lat: number, lng: number, precision_m = 10, velocidad_kmh: number | null = null) => ({ lat, lng, precision_m, velocidad_kmh })
+  it('parado: no se mueve aunque el GPS baile', () => {
+    expect(seMueve(f(10.5, -66.9), f(10.5005, -66.9))).toBe(false) // ~55 m
+    expect(seMueve(f(10.5, -66.9, 120), f(10.502, -66.9, 120))).toBe(false) // ~220 m con 120 m de precisión
+  })
+  it('en marcha: por la velocidad o por la distancia', () => {
+    expect(seMueve(f(10.5, -66.9), f(10.5, -66.9, 8, 40))).toBe(true)
+    expect(seMueve(f(10.5, -66.9), f(10.5, -66.9, 120, 40))).toBe(false) // velocidad con mala precisión no cuenta
+    expect(seMueve(f(10.5, -66.9), f(10.503, -66.9))).toBe(true) // ~330 m
   })
 })

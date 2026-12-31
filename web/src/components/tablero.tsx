@@ -7,6 +7,7 @@
 // página abierta en pantalla (teléfono en el soporte, cargando). Con el
 // teléfono bloqueado sigue el rastreo de Traccar y su botón SOS.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import media from 'nosleep.js/src/media.js'
 import { supabase } from '../lib/supabase'
 import { CHOQUE_G, TIPOS_ALERTA, enG, esPosibleChoque } from '../lib/calculos'
 
@@ -97,6 +98,34 @@ export function BotonesEmergencia({ token }: { token: string }) {
   )
 }
 
+const esIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
+/**
+ * Pantalla siempre encendida. El bloqueo del navegador (wakeLock) no funciona en el
+ * iPhone con la app de inicio antes de iOS 18.4: ahí se suma un video mudo en bucle
+ * (la técnica de NoSleep), que se arranca con el toque de "Encender".
+ */
+function crearVideoDespierto(): HTMLVideoElement {
+  const v = document.createElement('video')
+  v.setAttribute('playsinline', '')
+  v.setAttribute('muted', '')
+  v.muted = true
+  v.setAttribute('aria-hidden', 'true')
+  Object.assign(v.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0.01', pointerEvents: 'none', left: '0', top: '0' })
+  for (const [tipo, src] of [['webm', media.webm], ['mp4', media.mp4]] as const) {
+    const f = document.createElement('source')
+    f.src = src
+    f.type = `video/${tipo}`
+    v.appendChild(f)
+  }
+  v.addEventListener('loadedmetadata', () => {
+    if (v.duration <= 1) v.loop = true
+    else v.addEventListener('timeupdate', () => { if (v.currentTime > 0.5) v.currentTime = Math.random() })
+  })
+  document.body.appendChild(v)
+  return v
+}
+
 /**
  * Modo tablero: ocupa toda la pantalla con el velocímetro gigante contra el
  * límite (y el tiempo que queda para adelantar), los botones de emergencia
@@ -123,6 +152,26 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
   const ultima = useRef<Ubicacion | null>(null)
   const velMax15 = useRef<{ v: number; ts: number }[]>([])
   const bloqueo = useRef<WakeLockSentinel | null>(null)
+  const video = useRef<HTMLVideoElement | null>(null)
+  // El iPhone no vibra: los avisos suenan. El audio se habilita con el toque de "Encender"
+  const audio = useRef<AudioContext | null>(null)
+  const pitar = useCallback((veces = 3, ms = 300) => {
+    const ctx = audio.current
+    if (!ctx) return
+    try {
+      void ctx.resume()
+      for (let i = 0; i < veces; i++) {
+        const o = ctx.createOscillator()
+        const g = ctx.createGain()
+        o.frequency.value = 880
+        g.gain.value = 0.35
+        o.connect(g).connect(ctx.destination)
+        const t0 = ctx.currentTime + (i * ms * 2) / 1000
+        o.start(t0)
+        o.stop(t0 + ms / 1000)
+      }
+    } catch { /* sin audio */ }
+  }, [])
 
   useEffect(() => {
     if (!activo || !viajeAbierto) return
@@ -136,13 +185,14 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
       try { bloqueo.current = await (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<WakeLockSentinel> } }).wakeLock?.request('screen') ?? null } catch { /* no soportado */ }
     }
     void pedir()
-    const vis = () => { if (document.visibilityState === 'visible') void pedir() }
+    const vis = () => { if (document.visibilityState === 'visible') { void pedir(); void video.current?.play().catch(() => {}) } }
     document.addEventListener('visibilitychange', vis)
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('visibilitychange', vis)
       void bloqueo.current?.release().catch(() => {})
       bloqueo.current = null
+      if (video.current) { video.current.pause(); video.current.remove(); video.current = null }
       document.body.style.overflow = ''
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     }
@@ -184,10 +234,10 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
     let avisado = false
     const t = setInterval(() => {
       setTic((x) => x + 1)
-      if (!avisado && Date.now() - sobreDesde > lim.tolerancia * 1000) { avisado = true; navigator.vibrate?.([400, 150, 400, 150, 400]) }
+      if (!avisado && Date.now() - sobreDesde > lim.tolerancia * 1000) { avisado = true; navigator.vibrate?.([400, 150, 400, 150, 400]); pitar(3) }
     }, 500)
     return () => clearInterval(t)
-  }, [sobreDesde, lim])
+  }, [sobreDesde, lim, pitar])
 
   // Acelerómetro
   useEffect(() => {
@@ -218,34 +268,36 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
   // Cuenta regresiva, vibración y pitido; sin respuesta en 30 s se envía
   useEffect(() => {
     if (!choque) return
-    let ctx: AudioContext | null = null
-    try {
-      ctx = new AudioContext()
-      const o = ctx.createOscillator()
-      const gan = ctx.createGain()
-      o.frequency.value = 880
-      gan.gain.value = 0.3
-      o.connect(gan).connect(ctx.destination)
-      o.start()
-      const t = setInterval(() => { gan.gain.value = gan.gain.value ? 0 : 0.3 }, 400)
-      o.onended = () => clearInterval(t)
-    } catch { /* sin audio */ }
+    pitar(2, 200)
     const t = setInterval(() => {
       const q = 30 - Math.floor((Date.now() - choque.desde) / 1000)
       setQuedan(q)
       navigator.vibrate?.(400)
+      pitar(2, 200)
       if (q <= 0) void responder(true)
     }, 1000)
-    return () => { clearInterval(t); void ctx?.close() }
-  }, [choque, responder])
+    return () => clearInterval(t)
+  }, [choque, responder, pitar])
 
   const activar = async () => {
     setError(null)
-    // iPhone pide permiso para el acelerómetro con un toque
-    const DM = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }
-    if (typeof DM.requestPermission === 'function') {
+    // En el iPhone todo esto tiene que arrancar con el toque, antes de cualquier espera:
+    // el permiso del acelerómetro, el audio de los avisos y el video que mantiene la pantalla
+    const DM = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
+    const permiso = typeof DM?.requestPermission === 'function' ? DM.requestPermission() : null
+    try {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (AC && !audio.current) audio.current = new AC()
+      void audio.current?.resume()
+      pitar(1, 60)
+    } catch { /* sin audio */ }
+    if (esIOS() && !video.current) {
+      video.current = crearVideoDespierto()
+      void video.current.play().catch(() => {})
+    }
+    if (permiso) {
       try {
-        if ((await DM.requestPermission()) !== 'granted') setError('Sin permiso de movimiento: la detección de choque no funcionará.')
+        if ((await permiso) !== 'granted') setError('Sin permiso de movimiento: la detección de choque no funcionará. Sal del tablero, vuelve a tocar Encender y toca Permitir.')
       } catch { setError('Sin permiso de movimiento: la detección de choque no funcionará.') }
     }
     try { await document.documentElement.requestFullscreen?.() } catch { /* el iPhone no lo deja: igual ocupa la pantalla */ }
