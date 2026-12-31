@@ -214,3 +214,16 @@
   y en el Mapa (`ListaAlertas`, "Atender" con nota) y le llegan por correo.
   Conducción por viaje (`conduccion`) en el Mapa y calificación de 7 días
   por conductor (`resumenConduccion`) en Conductores.
+- **Traccar desde el portal y app de inicio** (Andrea, 31/dic/2026): Traccar
+  Client tiene enlace propio `org.traccar.client://` (iPhone y Android):
+  `setup?url=…&id=…&interval=10…` lo configura (`traccarConfigurar`) y
+  `action/start|stop` lo enciende o apaga; iniciar y terminar el viaje lo
+  hacen solos si el chofer ya lo configuró desde el portal. Botón SOS directo
+  en el portal (`flota-alerta`, tipo `sos`). En el iPhone la app de inicio
+  no comparte memoria con Safari: el portal usa el manifiesto
+  `/chofer-manifest/<token>` que sirve `worker/index.ts` (arranca en el
+  enlace del chofer), y en el Login está "Soy conductor" para pegar el enlace.
+  El portal pide confirmar una lectura que salta más de 300 km (24 h) o da más
+  de 130 km/h de promedio. Mapa: recorrido de un vehículo por fecha y hora
+  (`kmDeRuta`, misma regla que `flota_km_gps`) y odómetro contra GPS por viaje
+  y por vehículo en 30 días (`compararOdometroGps`: hasta 5 % coinciden).

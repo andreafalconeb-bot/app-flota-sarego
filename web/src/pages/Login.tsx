@@ -1,12 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { ErrorMsg } from '../components/ui'
+import { useNavigate } from 'react-router-dom'
+import { tokenDeEnlace } from './PortalChofer'
 
 export default function Login() {
   const [email, setEmail] = useState('')
   const [clave, setClave] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [chofer, setChofer] = useState(false)
+  const [enlace, setEnlace] = useState('')
+  const ir = useNavigate()
+  const entrarChofer = () => {
+    const t = tokenDeEnlace(enlace)
+    if (!t) return setError('Ese no parece tu enlace. Cópialo completo del mensaje de WhatsApp.')
+    try { localStorage.setItem('flota-chofer-token', t) } catch { /* sin espacio */ }
+    ir(`/chofer/${t}`)
+  }
 
   const entrar = async (e: FormEvent) => {
     e.preventDefault()
@@ -40,6 +51,18 @@ export default function Login() {
         <p className="sec chico" style={{ margin: 0 }}>
           ¿No tienes usuario? Te lo da tu distribuidor o el administrador de tu empresa.
         </p>
+        {!chofer ? (
+          <button type="button" className="chico" onClick={() => { setError(null); setChofer(true) }}>Soy conductor</button>
+        ) : (
+          <div className="pila" style={{ gap: 8 }}>
+            <label className="campo">
+              <span>Pega el enlace que te llegó por WhatsApp</span>
+              <input value={enlace} onChange={(x) => setEnlace(x.target.value)} placeholder="https://…/chofer/…" autoCapitalize="off" autoCorrect="off" />
+            </label>
+            <button type="button" className="primario" onClick={entrarChofer}>Entrar como conductor</button>
+            <span className="sec chico">Solo la primera vez: después la app abre directo tu pantalla.</span>
+          </div>
+        )}
       </form>
     </div>
   )

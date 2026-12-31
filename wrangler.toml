@@ -5,11 +5,15 @@
 name = "app-flota-sarego"
 compatibility_date = "2026-01-01"
 workers_dev = true
+# Solo para el manifiesto del chofer (worker/index.ts); lo demás son assets
+main = "worker/index.ts"
 
 [assets]
 directory = "./web/dist"
 # Rutas de cliente (/e/:empresa/activos/:id…) las resuelve la app
 not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/chofer-manifest/*"]
 
 # Crea el DNS y el certificado del subdominio en la zona
 # distribuidorasarego.com (misma cuenta de Cloudflare)
