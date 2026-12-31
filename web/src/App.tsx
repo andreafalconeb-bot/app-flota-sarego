@@ -21,6 +21,7 @@ import Usuarios from './pages/Usuarios'
 import ConfigEmpresa from './pages/ConfigEmpresa'
 import Mapa from './pages/Mapa'
 import Conductores from './pages/Conductores'
+import NuevaClave from './pages/NuevaClave'
 import Monitor from './pages/Monitor'
 import PortalChofer, { tokenChoferGuardado } from './pages/PortalChofer'
 
@@ -65,6 +66,7 @@ export default function App() {
       </Pantalla>
     )
   }
+  if (pathname === '/nueva-clave') return <NuevaClave />
   if (cargando) return <Cargando />
   // La app instalada por el chofer arranca en "/": vuelve a su enlace
   if (!session && pathname === '/' && tokenChoferGuardado()) return <Navigate to={`/chofer/${tokenChoferGuardado()}`} replace />

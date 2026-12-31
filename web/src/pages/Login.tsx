@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { ErrorMsg } from '../components/ui'
+import OlvideClave from './OlvideClave'
 import { useNavigate } from 'react-router-dom'
 import { tokenDeEnlace } from './PortalChofer'
 
@@ -9,6 +10,7 @@ export default function Login() {
   const [clave, setClave] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [olvide, setOlvide] = useState(() => new URLSearchParams(window.location.search).has('recuperar'))
   const [chofer, setChofer] = useState(false)
   const [enlace, setEnlace] = useState('')
   const ir = useNavigate()
@@ -27,6 +29,8 @@ export default function Login() {
     if (error) setError(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message)
     setEnviando(false)
   }
+
+  if (olvide) return <OlvideClave correo={email} onVolver={() => setOlvide(false)} />
 
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
@@ -48,6 +52,7 @@ export default function Login() {
         </label>
         <ErrorMsg error={error} />
         <button className="primario" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+        <button type="button" onClick={() => setOlvide(true)}>¿Olvidaste tu contraseña?</button>
         <p className="sec chico" style={{ margin: 0 }}>
           ¿No tienes usuario? Te lo da tu distribuidor o el administrador de tu empresa.
         </p>
