@@ -305,9 +305,12 @@
   compra manual y factura del distribuidor (la importa el personal autorizado con
   `flota_factura_fluidos_erp`, el cliente la recibe y elige el sitio con
   `flota_recibir_fluidos`; si no tiene neumáticos por recibir, la factura queda
-  recibida). Salidas: el servicio saca solo del inventario ("Sacar del inventario",
-  sitio del activo primero) y, si no se escribió el costo del lubricante, pone el del
-  promedio; borrar el servicio lo devuelve. Ajuste por conteo con motivo y traslado
+  recibida). Salidas: en el servicio se elige **"Tomar del inventario" o "Compra
+  puntual"** (Andrea, 31/dic/2026). Del inventario (por defecto si hay existencia; sitio
+  del activo primero): el costo es cantidad × promedio, no se pide costo ni factura y no
+  deja sacar más de lo que hay; la nota pasa a "Nota de servicio (referencia interna)".
+  Compra puntual: el costo es obligatorio, va todo a gasto y no toca el inventario ni su
+  promedio. Borrar el servicio devuelve lo sacado. Ajuste por conteo con motivo y traslado
   entre sitios. La previsión muestra lo que hay y cuánto comprar.
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
