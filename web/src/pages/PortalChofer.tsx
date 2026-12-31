@@ -157,8 +157,6 @@ export default function PortalChofer() {
       setConsultado(new Date())
       setError(null)
       try { localStorage.setItem(CLAVE, token) } catch { /* sin espacio */ }
-      // Viene del dominio viejo con Traccar ya configurado desde el portal
-      try { if (new URLSearchParams(location.search).get('traccar') === '1') localStorage.setItem(CLAVE_TRACCAR, '1') } catch { /* */ }
     }
     setCargando(false)
   }, [token])

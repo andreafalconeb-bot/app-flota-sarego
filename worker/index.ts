@@ -3,9 +3,6 @@
 //   · cuidaloia.com            → la página de presentación (landing.ts); cualquier otra
 //                                ruta (/login, /chofer/…) va al panel.
 //   · cuidalo-ia.com, www.*    → 301 a cuidaloia.com (o al panel si era www.cuidaloia.app).
-//   · flota.distribuidorasarego.com (viejo) → quien entra por primera vez va directo al
-//     panel nuevo; quien ya tenía la app la abre desde su service worker y la pantalla de
-//     mudanza sube lo pendiente antes de pasar (web/src/lib/mudanza.ts).
 // Además, /chofer-manifest/<token>: el manifiesto de la app del chofer arranca en SU
 // enlace, para que "Agregar a inicio" en el iPhone abra directo su pantalla.
 // Y POST /api/correo: los correos de la app (invitaciones, claves, emergencias) salen
@@ -17,7 +14,6 @@ interface Env extends EnvCorreo { ASSETS: { fetch: (r: Request) => Promise<Respo
 
 const PANEL = 'cuidaloia.app'
 const PRESENTACION = 'cuidaloia.com'
-const VIEJO = 'flota.distribuidorasarego.com'
 const A_PRESENTACION = new Set(['www.cuidaloia.com', 'cuidalo-ia.com', 'www.cuidalo-ia.com'])
 const A_PANEL = new Set(['www.cuidaloia.app'])
 
@@ -28,7 +24,6 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
     const host = url.hostname
-    const navegacion = req.method === 'GET' && (req.headers.get('sec-fetch-mode') === 'navigate' || (req.headers.get('accept') ?? '').includes('text/html'))
 
     if (url.pathname === '/api/correo') return enviarCorreo(req, env)
     if (A_PRESENTACION.has(host)) return mover(PRESENTACION, url)
@@ -40,13 +35,6 @@ export default {
       if (url.pathname === '/favicon.svg') return env.ASSETS.fetch(req)
       return mover(PANEL, url, 302)
     }
-    // Dominio viejo: una visita nueva (sin service worker) no tiene nada guardado
-    // aquí y pasa directo. Los archivos (sw.js, js) se siguen sirviendo para que la
-    // app instalada se actualice y muestre la mudanza.
-    if (host === VIEJO && navegacion && !url.pathname.startsWith('/chofer-manifest/')) {
-      return mover(PANEL, url, 302)
-    }
-
     const m = url.pathname.match(/^\/chofer-manifest\/([a-f0-9]{32,128})$/i)
     if (!m) return env.ASSETS.fetch(req)
     const manifiesto = {
