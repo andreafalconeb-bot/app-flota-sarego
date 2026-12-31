@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useEmpresa } from '../lib/empresa'
 import { hoyISO, nombreNeumatico, numero, serialNeumatico } from '../lib/formato'
-import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, etiqueta, nombreFluido, tiposServicio, unidadFluido, TIPOS_FILTRO, FILTROS_CON_MOTOR } from '../lib/catalogos'
-import { claveFluido, existenciasFluidos, filtrosDeCompartimiento, otrosFiltrosDelActivo, coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
+import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS_COSTO, compartimientosSugeridos, esGrasa, etiqueta, claseFluido, FLUIDOS, nombreFluido, tiposServicio, unidadFluido, TIPOS_FILTRO, FILTROS_CON_MOTOR } from '../lib/catalogos'
+import { vidaFluido, claveFluido, existenciasFluidos, filtrosDeCompartimiento, otrosFiltrosDelActivo, coherenciaLectura, lecturasActivo, unidadPrincipal, aDolares, marcasParaLote, reconocerNaturaleza, tasaConocida, type Naturaleza } from '../lib/calculos'
 import { CampoMonto, NormasBs, type MontoEnDolares } from './costoCompleto'
 import { PLANTILLAS, ejeDe, plantillaPorTipo } from '../lib/ejes'
 import { ID_LISTA_MEDIDAS } from '../lib/medidas'
@@ -577,11 +577,25 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
 }) {
   const { guardar, datos } = useEmpresa()
   const comps = datos.compartimientos.filter((c) => c.activo_id === activo.id)
+  // Sugerencia desde la tarjeta: si le queda vida, se agrega; si le toca (o no hay
+  // cambio anotado), se cambia. El de engrase sugiere engrase.
+  const sug = (() => {
+    const c = comps.find((x) => x.id === compId)
+    if (!c) return { tipo: 'cambio', texto: null as string | null }
+    if (c.componente === 'engrase') return { tipo: 'engrase', texto: null }
+    const v = vidaFluido(c, activo, datos)
+    if (!v) return { tipo: 'cambio', texto: 'No hay un cambio anotado: se sugiere el cambio.' }
+    const pct = Math.round(v.pct * 100)
+    return v.pct > 0.1
+      ? { tipo: 'relleno', texto: `Le queda ${pct} % de vida útil: se sugiere agregar. Si lo cambiaste, toca "Cambiar".` }
+      : { tipo: 'cambio', texto: `Le queda ${pct} % de vida útil: le toca el cambio.` }
+  })()
+  const sugerencia = sug.texto
   const [f, setF] = useState(() => {
     const c = comps.find((x) => x.id === compId)
     return {
       compartimiento_id: compId ?? '',
-      tipo: 'cambio',
+      tipo: sug.tipo,
       fecha: hoyISO(),
       producto: c?.producto ?? '',
       producto_codigo: c?.producto_codigo ?? null as string | null,
@@ -608,8 +622,12 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   const { error, enviando, enviar } = useEnvio(onCerrar)
 
   const enUso = comps.find((x) => x.id === f.compartimiento_id)
-  // Lubricante (Lt) o grasa (Kg), según el compartimiento o el servicio
-  const grasa = esGrasa(enUso?.componente, f.tipo)
+  // Lubricante, grasa, refrigerante o líquido de frenos, según el compartimiento
+  const grasa = claseFluido(enUso?.componente, f.tipo)
+  const fluido = FLUIDOS[grasa]
+  // Desde la tarjeta del compartimiento no se pregunta qué se hizo: se sugiere
+  const desdeComp = !!compId && !!enUso
+  const [verTodos, setVerTodos] = useState(false)
   // Inventario (0186): si hay existencia del producto, sale sola del sitio del
   // activo (o del que tenga) y el costo se toma del promedio del inventario
   const conStock = f.producto.trim() && f.tipo !== 'filtro' && f.tipo !== 'muestra'
@@ -624,7 +642,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   const llevaFluido = !!f.producto.trim() && f.tipo !== 'filtro' && f.tipo !== 'muestra'
   const origen = !llevaFluido ? null : origenElegido === 'inventario' && !stock ? 'puntual' : origenElegido ?? (stock ? 'inventario' : 'puntual')
   const sacar = origen === 'inventario'
-  const nombreSitio = (id: string | null) => (id ? datos.sitios.find((x) => x.id === id)?.nombre ?? 'otro sitio' : 'inventario sin sitio')
+  const nombreSitio = (id: string | null) => (id ? datos.sitios.find((x) => x.id === id)?.nombre ?? 'Otro sitio' : 'Inventario sin sitio')
   const costoStock = stock && sacar && stock.costo_promedio != null && num(f.litros) ? Math.round(num(f.litros)! * stock.costo_promedio * 100) / 100 : null
   // Filtros del compartimiento: en un cambio van marcados; se desmarcan los que no se cambiaron
   // Los de su área y, con el lubricante de motor, los "otros" del activo
@@ -657,7 +675,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   return (
     <Modal
       abierto={abierto}
-      titulo={`Servicio de lubricante o grasa — ${activo.codigo}`}
+      titulo={desdeComp ? `${grasa === 'refrigerante' ? 'Refrigerante' : `${COMPONENTES[enUso!.componente] ?? enUso!.componente}: ${fluido.nombre.toLowerCase()}`} — ${activo.codigo}` : `Servicio de fluidos — ${activo.codigo}`}
       onCerrar={onCerrar}
       pie={
         <Pie
@@ -681,7 +699,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
               const usarStock = !!(stock && sacar)
               if (usarStock && !(num(f.litros)! > 0)) return `Anota la cantidad que sale del inventario.`
               if (usarStock && num(f.litros)! > stock!.cantidad + 0.0005) return `En el inventario (${nombreSitio(stock!.sitio_id)}) solo hay ${numero(stock!.cantidad, 1)} ${stock!.unidad === 'kg' ? 'Kg' : 'Lt'}. Registra primero la compra o márcalo como compra puntual.`
-              if (origen === 'puntual' && !(num(f.costo_lubricante)! > 0)) return `Es una compra puntual: anota el costo ${grasa ? 'de la grasa' : 'del lubricante'} (va todo a gasto).`
+              if (origen === 'puntual' && !(num(f.costo_lubricante)! > 0)) return `Es una compra puntual: anota el costo ${fluido.el.startsWith('el ') ? 'del ' + fluido.el.slice(3) : 'de ' + fluido.el} (va todo a gasto).`
               // Del inventario: el costo es el del promedio, en US$, y no se pide factura
               const totalBs = [usarStock ? '' : f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)
               const fila: Partial<Servicio> = {
@@ -723,18 +741,35 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
         />
       }
     >
+      {desdeComp && !verTodos ? (
+        <div className="pila" style={{ gap: 6 }}>
+          <div className="fila" role="group" aria-label="Qué se hizo">
+            {(grasa === 'grasa' && enUso!.componente === 'engrase' ? ['engrase', 'cambio'] : ['cambio', 'relleno']).map((t) => (
+              <button key={t} type="button" className={f.tipo === t ? 'primario' : ''} onClick={() => setF({ ...f, tipo: t })}>
+                {t === 'cambio' ? `Cambiar ${fluido.nombre.toLowerCase()}` : t === 'relleno' ? `Agregar ${fluido.nombre.toLowerCase()}` : 'Engrase'}
+              </button>
+            ))}
+            <button type="button" className="enlace chico" onClick={() => setVerTodos(true)}>Otro (solo filtro, muestra…)</button>
+          </div>
+          {sugerencia && <span className="sec chico">{sugerencia}</span>}
+        </div>
+      ) : null}
       <div className="grid grid-2">
-        <Campo etiqueta="Qué se hizo">
-          <Selector valor={f.tipo} onCambio={(v) => setF({ ...f, tipo: v })} opciones={tiposServicio(grasa)} />
-        </Campo>
-        <Campo etiqueta="Compartimiento">
-          <Selector
-            valor={f.compartimiento_id}
-            onCambio={elegirComp}
-            opciones={Object.fromEntries(comps.map((c) => [c.id, COMPONENTES[c.componente] ?? c.componente]))}
-            vacio={f.tipo === 'engrase' ? 'General' : 'Elige…'}
-          />
-        </Campo>
+        {(!desdeComp || verTodos) && (
+          <>
+            <Campo etiqueta="Qué se hizo">
+              <Selector valor={f.tipo} onCambio={(v) => setF({ ...f, tipo: v })} opciones={tiposServicio(grasa)} />
+            </Campo>
+            <Campo etiqueta="Compartimiento">
+              <Selector
+                valor={f.compartimiento_id}
+                onCambio={elegirComp}
+                opciones={Object.fromEntries(comps.map((c) => [c.id, COMPONENTES[c.componente] ?? c.componente]))}
+                vacio={f.tipo === 'engrase' ? 'General' : 'Elige…'}
+              />
+            </Campo>
+          </>
+        )}
         <Campo etiqueta="Fecha">
           <input type="date" value={f.fecha} max={hoyISO()} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
         </Campo>
@@ -747,16 +782,16 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
             componente={f.tipo === 'engrase' ? 'engrase' : comps.find((x) => x.id === f.compartimiento_id)?.componente}
           />
           {f.tipo === 'relleno' && enUso?.producto && f.producto && f.producto !== enUso.producto && (
-            <span className="aviso alerta chico">Ojo: es distinto al que tiene en uso ({enUso.producto}). Mezclar {grasa ? 'grasas' : 'lubricantes'} puede afectar el análisis de aceite.</span>
+            <span className="aviso alerta chico">Ojo: es distinto al que tiene en uso ({enUso.producto}). Mezclarlos puede afectar el análisis de aceite.</span>
           )}
-          {f.tipo === 'cambio' && <span className="sec chico">Con el cambio, {grasa ? 'esta pasa a ser la grasa en uso' : 'este pasa a ser el lubricante en uso'} del compartimiento.</span>}
+          {f.tipo === 'cambio' && <span className="sec chico">Con el cambio, pasa a ser {fluido.el} en uso del compartimiento.</span>}
         </div>
         <Campo etiqueta={`Cantidad (${unidadFluido(grasa)})`}>
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
         {llevaFluido && (
           <div className="campo ancho-completo">
-            <span>¿De dónde sale {grasa ? 'la grasa' : 'el lubricante'}?</span>
+            <span>¿De dónde sale {fluido.el}?</span>
             <span className="fila chico" role="group" aria-label="Origen del fluido">
               <button type="button" className={'chico' + (origen === 'inventario' ? ' primario' : '')} disabled={!stock} onClick={() => setOrigen('inventario')}>
                 Tomar del inventario

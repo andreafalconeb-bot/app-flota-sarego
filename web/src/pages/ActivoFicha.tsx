@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
-import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS, TIPOS_COSTO, esGrasa, etiqueta, tiposServicio, unidadFluido } from '../lib/catalogos'
+import { ADITIVOS, COMBUSTIBLES, COMPONENTES, CUENTAS, MEDIDORES, TIPOS, TIPOS_COSTO, esGrasa, claseFluido, etiqueta, tiposServicio, unidadFluido } from '../lib/catalogos'
 import { PLANTILLAS } from '../lib/ejes'
 import { dinero, fecha, fechaHora, hoyISO, numero, textoRestante } from '../lib/formato'
 import { esFortuito, AHORRO_PROMETIDO, DIAS_LECTURA, compararAditivo, estadoLectura, costoPorUso, proximoCambio, totalServicio, tramosConsumo, unidadPrincipal } from '../lib/calculos'
@@ -237,7 +237,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                     <tr key={s.id}>
                       <td>{fecha(s.fecha)}</td>
                       <td>
-                        {etiqueta(tiposServicio(esGrasa(c?.componente, s.tipo)), s.tipo)}
+                        {etiqueta(tiposServicio(claseFluido(c?.componente, s.tipo)), s.tipo)}
                         <div className="sec chico">{c ? etiqueta(COMPONENTES, c.componente) : 'General'}</div>
                       </td>
                       <td className="num chico">{s.km != null && `${numero(s.km)} km`} {s.horas != null && `${numero(s.horas)} h`}</td>
