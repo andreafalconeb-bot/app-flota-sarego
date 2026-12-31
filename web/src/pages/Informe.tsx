@@ -65,7 +65,7 @@ export default function Informe() {
               <div><b>{nombreMes(mes)}</b> · del {fecha(inf.desde)} al {fecha(inf.hasta)}</div>
             </div>
             <div className="sec chico" style={{ textAlign: 'right' }}>
-              EnMarcha<br />Todo en US$<br />Emitido el {fecha(new Date().toISOString().slice(0, 10))}
+              Cuídalo IA<br />Todo en US$<br />Emitido el {fecha(new Date().toISOString().slice(0, 10))}
             </div>
           </header>
 

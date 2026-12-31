@@ -7,7 +7,7 @@ aditivos (ahorro medido contra una línea base de 2 meses), neumáticos
 (marca a fuego, posición, presión y profundidad) y costos por sistema.
 
 - **Web:** `web/` (Vite + React + TypeScript, PWA). Se publica como
-  Worker de Cloudflare en `flota.distribuidorasarego.com`.
+  Worker de Cloudflare en `cuidaloia.app` (presentación en `cuidaloia.com`).
 - **Base:** la Supabase de la app retail, tablas `flota_*` (migraciones
   en `app-retail-lubricantes`).
 - **Versiones:** gratis (solo en la nube, hasta 10 activos, funciones

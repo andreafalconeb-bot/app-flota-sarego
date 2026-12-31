@@ -17,8 +17,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'EnMarcha',
-        short_name: 'EnMarcha',
+        name: 'Cuídalo IA',
+        short_name: 'Cuídalo IA',
         description: 'Mantenimiento de flota: fluidos, combustible, neumáticos y costos',
         theme_color: '#123a4a',
         background_color: '#f3f5f6',

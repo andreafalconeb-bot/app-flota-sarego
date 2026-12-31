@@ -125,13 +125,13 @@ export function mensajeError(e: unknown): string {
 }
 
 /**
- * La app se llama EnMarcha y no nombra al distribuidor (Andrea, 31/dic/2026).
+ * La app se llama Cuídalo IA y no nombra al distribuidor (Andrea, 31/dic/2026).
  * Algunos mensajes de la base todavía lo nombran: aquí se cambian por
  * "tu distribuidor" antes de mostrarlos.
  */
 export function sinMarcaDistribuidor(m: string): string {
   return m
-    .replace(/Flota SAREGO/g, 'EnMarcha')
+    .replace(/Flota SAREGO|EnMarcha/g, 'Cuídalo IA')
     .replace(/(ingeniero|personal) de SAREGO/g, '$1 de tu distribuidor')
     .replace(/tu (ingeniero|personal) de tu distribuidor/g, 'tu distribuidor')
     .replace(/(?:Pídele|pídele) a SAREGO/g, (x) => x.replace('SAREGO', 'tu distribuidor'))
@@ -179,7 +179,7 @@ export function SoloPago({ que }: { que: string }) {
     <div className="tarjeta pila" style={{ borderStyle: 'dashed' }}>
       <b>{que} es de la versión completa</b>
       <span className="sec chico">
-        La versión completa de EnMarcha puede venir como beneficio de tu distribuidor; también se puede contratar
+        La versión completa de Cuídalo IA puede venir como beneficio de tu distribuidor; también se puede contratar
         mensualmente. Pídesela a tu distribuidor.
       </span>
     </div>

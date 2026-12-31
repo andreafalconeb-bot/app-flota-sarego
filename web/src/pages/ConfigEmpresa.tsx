@@ -34,7 +34,7 @@ export default function ConfigEmpresa() {
   }, [])
 
   const gestion = yo?.esGestion ?? false
-  if (e.rol !== 'sarego' || !gestion) return <Vacio>Esta sección es del administrador de EnMarcha.</Vacio>
+  if (e.rol !== 'sarego' || !gestion) return <Vacio>Esta sección es del administrador de Cuídalo IA.</Vacio>
 
   const guardar = async () => {
     setEnviando(true)

@@ -293,3 +293,8 @@ export async function olvidarOtras(permitidas: string[]) {
 export function nuevoId(): string {
   return crypto.randomUUID()
 }
+
+/** Empresas con copia en este equipo (para la mudanza a cuidaloia.app). */
+export async function empresasGuardadas(): Promise<string[]> {
+  return (await (await db()).getAllKeys('copia')) as string[]
+}

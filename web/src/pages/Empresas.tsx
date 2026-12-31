@@ -20,11 +20,11 @@ export default function Empresas() {
     <>
       <header className="cabecera">
         <span className="logo">
-          <img src="/favicon.svg" alt="" width={26} height={26} /> EnMarcha
+          <img src="/favicon.svg" alt="" width={26} height={26} /> Cuídalo IA
         </span>
         <div style={{ flex: 1 }} />
         <div className="usuario">
-          <span className="ocultar-movil">{yo?.nombre}{yo?.esGestion ? ' · Administrador de EnMarcha' : yo?.esSarego ? ' · Distribuidor' : ''}</span>
+          <span className="ocultar-movil">{yo?.nombre}{yo?.esGestion ? ' · Administrador de Cuídalo IA' : yo?.esSarego ? ' · Distribuidor' : ''}</span>
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>
       </header>
@@ -79,7 +79,7 @@ function ListaSarego() {
           <h1>Empresas cliente</h1>
           <div className="sec chico">
             {yo?.esGestion
-              ? 'Todas las empresas que usan la app. Sus datos se ven solo para administrar EnMarcha; no se comparten con ventas.'
+              ? 'Todas las empresas que usan la app. Sus datos se ven solo para administrar Cuídalo IA; no se comparten con ventas.'
               : 'Las empresas que te autorizaron a ver sus datos. Cada cliente lo decide en su sección “Usuarios”.'}
           </div>
         </div>
