@@ -144,7 +144,16 @@ export function ProveedorEmpresa({ empresaId, children }: { empresaId: string; c
     window.addEventListener('offline', off)
     // Sincroniza cada 10 minutos mientras la app está abierta
     const t = setInterval(() => navigator.onLine && void sincronizarAhora(), 10 * 60_000)
+    // Y al volver a la app (estaba en segundo plano o en otra pestaña), si pasó más de 1 minuto
+    let ultimaVuelta = Date.now()
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - ultimaVuelta < 60_000) return
+      ultimaVuelta = Date.now()
+      void sincronizarAhora()
+    }
+    document.addEventListener('visibilitychange', alVolver)
     return () => {
+      document.removeEventListener('visibilitychange', alVolver)
       vivo = false
       quitar()
       window.removeEventListener('online', on)
