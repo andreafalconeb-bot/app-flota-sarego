@@ -174,8 +174,10 @@ export default function Mapa() {
         const v = abiertos.find((x) => x.id === p.viaje_id)
         const c = v ? conductor(v.conductor_id) : undefined
         const ll = L.latLng(p.lat, p.lng)
+        const sos = emergencias.find((x) => x.activo_id === p.activo_id && TIPOS_ALERTA[x.tipo]?.emergencia)
         L.marker(ll, {
-          icon: L.divIcon({ className: 'marca-vehiculo', html: `<span>${(a?.codigo ?? '?').replace(/[<>&"]/g, '')}</span>`, iconSize: undefined }),
+          zIndexOffset: sos ? 1000 : 0,
+          icon: L.divIcon({ className: `marca-vehiculo${sos ? ' emergencia' : ''}`, html: `<span>${sos ? `${TIPOS_ALERTA[sos.tipo].icono} ` : ''}${(a?.codigo ?? '?').replace(/[<>&"]/g, '')}</span>`, iconSize: undefined }),
         })
           .bindPopup(`<b>${(a?.codigo ?? '').replace(/[<>&"]/g, '')}</b><br>${(c?.nombre ?? '').replace(/[<>&"]/g, '')}<br>${fechaHora(p.ts)}${p.velocidad_kmh != null ? ` · ${Math.round(p.velocidad_kmh)} km/h` : ''}`)
           .addTo(g)
@@ -186,7 +188,7 @@ export default function Mapa() {
       if (a.lat == null || a.lng == null) continue
       const ll = L.latLng(a.lat, a.lng)
       const t = TIPOS_ALERTA[a.tipo]
-      L.marker(ll, { icon: L.divIcon({ className: 'marca-vehiculo', html: `<span style="background:${t?.emergencia ? '#c62828' : '#e08a00'}">${t?.icono ?? '!'} ${(t?.nombre ?? '').replace(/[<>&"]/g, '')}</span>` }) })
+      L.marker(ll, { zIndexOffset: t?.emergencia ? 900 : 0, icon: L.divIcon({ className: `marca-vehiculo${t?.emergencia && a.estado === 'abierta' ? ' emergencia' : ''}`, html: `<span style="background:${t?.emergencia ? '#c62828' : '#e08a00'}">${t?.icono ?? '!'} ${(t?.nombre ?? '').replace(/[<>&"]/g, '')}</span>` }) })
         .bindPopup(`<b>${(t?.nombre ?? '').replace(/[<>&"]/g, '')}</b><br>${fechaHora(a.ts)}`).addTo(g)
       if (alertaVista) puntos.splice(0, puntos.length, ll)
       else puntos.push(ll)
@@ -227,6 +229,7 @@ export default function Mapa() {
         {!ruta && abiertos.length > 0 && ultimas.length === 0 && !cargando && <div className="aviso">Hay viajes abiertos, pero todavía no llegan posiciones. Revisa que el chofer tenga Traccar encendido con su código.</div>}
         <ErrorMsg error={error} />
         <ComparativaKm viajes={viajes} />
+        {e.esAdminEmpresa && <PantallasMonitoreo />}
         <ListaAlertas onVer={(a) => { setRuta(null); setViajeVisto(null); setAlertaVista(a); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
         <section className="tarjeta pila">
           <h2>Viajes</h2>
@@ -314,6 +317,74 @@ function ComparativaKm({ viajes }: { viajes: Viaje[] }) {
         Más de 15 %: una lectura del odómetro mal anotada, Traccar apagado o sin señal en parte del viaje, o el odómetro del vehículo descalibrado
         (por ejemplo, con cauchos de otra medida).
       </span>
+    </section>
+  )
+}
+
+interface Pantalla { id: string; nombre: string; token: string; activo: boolean; created_at: string; ultimo_uso_at: string | null }
+
+/** Enlaces para un televisor o monitor de la oficina (0179). Solo el administrador de la empresa. */
+function PantallasMonitoreo() {
+  const e = useEmpresa()
+  const [lista, setLista] = useState<Pantalla[]>([])
+  const [nombre, setNombre] = useState('')
+  const [msg, setMsg] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState<string | null>(null)
+  const cargar = async () => {
+    const { data, error: er } = await supabase.from('flota_monitores').select('id,nombre,token,activo,created_at,ultimo_uso_at').eq('empresa_id', e.empresa?.id ?? '').eq('activo', true).order('created_at')
+    if (er) setMsg(mensajeError(er))
+    else setLista((data ?? []) as Pantalla[])
+  }
+  useEffect(() => { if (e.online) void cargar() }, [e.empresa?.id, e.online])
+  const enlace = (t: string) => `${location.origin}/monitor/${t}`
+  const crear = async () => {
+    if (!nombre.trim()) return setMsg('Ponle un nombre, por ejemplo "TV de la oficina".')
+    const { error: er } = await supabase.rpc('flota_crear_monitor', { p_empresa: e.empresa?.id, p_nombre: nombre })
+    if (er) return setMsg(mensajeError(er))
+    setNombre(''); setMsg(null); await cargar()
+  }
+  const quitar = async (p: Pantalla) => {
+    if (!confirm(`¿Quitar "${p.nombre}"? Esa pantalla deja de ver las unidades al momento.`)) return
+    const { error: er } = await supabase.rpc('flota_revocar_monitor', { p_monitor: p.id })
+    if (er) return setMsg(mensajeError(er))
+    await cargar()
+  }
+  const copiar = async (t: string) => {
+    try { await navigator.clipboard.writeText(enlace(t)); setCopiado(t); setTimeout(() => setCopiado(null), 2000) } catch { prompt('Copia el enlace:', enlace(t)) }
+  }
+  return (
+    <section className="tarjeta pila">
+      <h2>Pantallas de monitoreo</h2>
+      <span className="sec chico">
+        Un enlace para un televisor o monitor de la oficina: muestra todas las unidades en el mapa, se actualiza cada 30 segundos y hace
+        parpadear la unidad con una emergencia. No pide usuario: quien tenga el enlace ve dónde están tus unidades, así que úsalo solo
+        en pantallas de tu empresa y quítalo si se comparte por error.
+      </span>
+      {lista.length > 0 && (
+        <div className="tabla-wrap">
+          <table>
+            <thead><tr><th>Pantalla</th><th>Último uso</th><th /></tr></thead>
+            <tbody>
+              {lista.map((p) => (
+                <tr key={p.id}>
+                  <td><b>{p.nombre}</b><div className="sec chico mono" style={{ wordBreak: 'break-all' }}>{enlace(p.token)}</div></td>
+                  <td className="chico">{p.ultimo_uso_at ? fechaHora(p.ultimo_uso_at) : 'Sin usar'}</td>
+                  <td className="fila" style={{ gap: 4 }}>
+                    <a className="boton chico primario" href={enlace(p.token)} target="_blank" rel="noreferrer">Abrir</a>
+                    <button className="chico" onClick={() => void copiar(p.token)}>{copiado === p.token ? '✓ Copiado' : 'Copiar enlace'}</button>
+                    <button className="chico" onClick={() => void quitar(p)}>Quitar</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="fila" style={{ alignItems: 'flex-end' }}>
+        <label className="campo"><span>Nueva pantalla</span><input value={nombre} onChange={(x) => setNombre(x.target.value)} placeholder="TV de la oficina" maxLength={80} /></label>
+        <button className="primario" disabled={!e.online} onClick={() => void crear()}>Crear enlace</button>
+      </div>
+      <ErrorMsg error={msg} />
     </section>
   )
 }
