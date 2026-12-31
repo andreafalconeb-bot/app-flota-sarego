@@ -6,7 +6,7 @@ import { dinero, fecha, fechaHora, textoRestante } from '../lib/formato'
 import { DIAS_LECTURA, estadoLectura, estadoPresion, estadoProfundidad, gastoPorCuenta, perdidaPorPresion, presionActual, profundidadIlogica, proximoCambio, type ProximoCambio } from '../lib/calculos'
 import { nombrePosicion } from '../lib/ejes'
 import { ultimasMediciones } from '../components/neumaticos'
-import { Metrica, Pill, SoloPago, Vacio } from '../components/ui'
+import { Metrica, Pill, SoloPago, Vacio, sinMarcaDistribuidor } from '../components/ui'
 import type { Activo, Compartimiento } from '../lib/tipos'
 
 export default function Resumen() {
@@ -142,7 +142,7 @@ export default function Resumen() {
           <ul style={{ margin: 0, paddingLeft: 18 }} className="chico">
             {e.rechazos.map((r) => (
               <li key={r.id + r.at}>
-                {fechaHora(r.at)} · {r.coleccion}: {r.error}
+                {fechaHora(r.at)} · {r.coleccion}: {sinMarcaDistribuidor(r.error)}
               </li>
             ))}
           </ul>

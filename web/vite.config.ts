@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Flota SAREGO',
-        short_name: 'Flota SAREGO',
+        name: 'EnMarcha',
+        short_name: 'EnMarcha',
         description: 'Mantenimiento de flota: fluidos, combustible, neumáticos y costos',
         theme_color: '#123a4a',
         background_color: '#f3f5f6',

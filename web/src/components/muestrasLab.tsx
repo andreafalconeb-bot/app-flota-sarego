@@ -71,7 +71,7 @@ export function MuestrasLaboratorio({ activo }: { activo: Activo }) {
         Al tomar una muestra, registra aquí el número de la botella (está en la etiqueta, p. ej. p000020688) y el compartimiento. Se confirma dos veces: escaneando el código de la botella o escribiendo el número otra vez. Así el resultado del
         laboratorio llega solo a este activo.
         {!e.online && ' Necesitas internet para registrarla.'}
-        {e.online && !e.empresa?.b2b_proyecto_id && ' Tu empresa todavía no está ligada a SAREGO para los análisis: pídeselo a tu ingeniero.'}
+        {e.online && !e.empresa?.b2b_proyecto_id && ' Tu empresa todavía no está ligada a tu distribuidor para los análisis: pídeselo a tu ingeniero.'}
       </span>
       {msg && <div className="aviso ok chico" style={{ margin: 0 }}>{msg}</div>}
       {pendientes.length > 0 && (
@@ -187,7 +187,7 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
           </Campo>
         </div>
         <Campo etiqueta="Observaciones"><textarea value={f.notas} onChange={(x) => setF({ ...f, notas: x.target.value })} placeholder="Tomada con el motor caliente, aceite oscuro…" /></Campo>
-        <span className="sec chico">Las horas o km del lubricante son clave: sin ellas el laboratorio y SAREGO no pueden leer bien la tendencia.</span>
+        <span className="sec chico">Las horas o km del lubricante son clave: sin ellas el laboratorio y tu distribuidor no pueden leer bien la tendencia.</span>
         <ErrorMsg error={error} />
       </div>
     </Modal>

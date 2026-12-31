@@ -47,7 +47,7 @@ export default function Combustible() {
         <div>
           <h1>Combustible y aditivos</h1>
           <div className="sec chico">
-            Ahorro medido contra los 2 meses anteriores al aditivo. SAREGO espera alrededor de {Math.round(AHORRO_PROMETIDO * 100)} % menos
+            Ahorro medido contra los 2 meses anteriores al aditivo. Se espera alrededor de {Math.round(AHORRO_PROMETIDO * 100)} % menos
             combustible y {Math.round(AHORRO_INYECCION_PROMETIDO * 100)} % menos gasto en inyección.
           </div>
         </div>

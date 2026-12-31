@@ -51,7 +51,7 @@ export default function Lubricantes() {
           <Metrica valor={dinero(total.costo)} etiqueta="Costo de lubricantes y grasa" />
           <Metrica valor={`${numero(total.litros, 1)} Lt`} etiqueta="Lubricante" />
           <Metrica valor={`${numero(total.kilos, 1)} Kg`} etiqueta="Grasa" />
-          <Metrica valor={total.costo ? `${numero((sarego / total.costo) * 100, 0)} %` : '—'} etiqueta="Del costo, productos de SAREGO" />
+          <Metrica valor={total.costo ? `${numero((sarego / total.costo) * 100, 0)} %` : '—'} etiqueta="Del costo, productos del distribuidor" />
         </div>
         <div className="fila" role="group" aria-label="Agrupar por">
           <span className="chico sec">Agrupar por:</span>
@@ -135,7 +135,7 @@ function Detalle({ g, base }: { g: GrupoFluido; base: string }) {
               <td>{u.activo ? <Link to={`${base}/activos/${u.activo.id}`}>{u.activo.codigo}</Link> : '—'}</td>
               <td className="chico">{u.componente ? etiqueta(COMPONENTES, u.componente) : 'General'}</td>
               <td className="chico">{u.servicio.tipo === 'cambio' ? 'Cambio' : u.servicio.tipo === 'relleno' ? 'Relleno' : 'Engrase'}</td>
-              <td className="chico">{u.producto} {u.sarego ? <Pill tono="ok">SAREGO</Pill> : <Pill>Otro proveedor</Pill>}<div className="sec">{u.viscosidad}</div></td>
+              <td className="chico">{u.producto} {u.sarego ? <Pill tono="ok">Distribuidor</Pill> : <Pill>Otro proveedor</Pill>}<div className="sec">{u.viscosidad}</div></td>
               <td className="num chico">{numero(u.cantidad, 1)} {u.unidad}</td>
               <td className="num chico">{dinero(u.costo)}</td>
             </tr>

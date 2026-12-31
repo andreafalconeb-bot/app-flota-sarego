@@ -23,7 +23,7 @@ export default function Login() {
         <div className="fila">
           <img src="/favicon.svg" alt="" width={40} height={40} />
           <div>
-            <h1>Flota SAREGO</h1>
+            <h1>EnMarcha</h1>
             <div className="sec chico">Mantenimiento de flota: fluidos, combustible, neumáticos y costos</div>
           </div>
         </div>
@@ -38,8 +38,7 @@ export default function Login() {
         <ErrorMsg error={error} />
         <button className="primario" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
         <p className="sec chico" style={{ margin: 0 }}>
-          ¿No tienes usuario? Te lo da tu ingeniero de SAREGO o el administrador de tu empresa. El personal de SAREGO
-          entra con su usuario de siempre.
+          ¿No tienes usuario? Te lo da tu distribuidor o el administrador de tu empresa.
         </p>
       </form>
     </div>

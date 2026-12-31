@@ -101,7 +101,7 @@ export function SelectorFluido({ valor, onCambio, componente }: {
         </span>
         <input value={valor.producto} onChange={(e) => onCambio({ producto: e.target.value, codigo: null })} placeholder="Marca, producto y viscosidad de otro proveedor (ej.: Shell Rimula R4 15W-40)" />
         <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => { setOtro(false); onCambio({ producto: '', codigo: null }) }}>
-          Elegir del catálogo de SAREGO
+          Elegir del catálogo del distribuidor
         </button>
       </div>
     )
@@ -111,7 +111,7 @@ export function SelectorFluido({ valor, onCambio, componente }: {
     <div className="pila" style={{ gap: 4, position: 'relative' }}>
       {valor.codigo && !abierto ? (
         <button type="button" className="fluido-elegido" onClick={() => setAbierto(true)}>
-          <span className="pill ok">SAREGO</span> <span>{valor.producto}</span> <span className="sec chico">cambiar</span>
+          <span className="pill ok">Distribuidor</span> <span>{valor.producto}</span> <span className="sec chico">cambiar</span>
         </button>
       ) : (
         <input
@@ -119,7 +119,7 @@ export function SelectorFluido({ valor, onCambio, componente }: {
           value={q}
           onFocus={() => setAbierto(true)}
           onChange={(e) => { setQ(e.target.value); setAbierto(true) }}
-          placeholder={catalogo.length ? 'Busca por marca o tipo (ej.: Mobil 85W-140, Delvac, hidráulico 68)' : 'Conéctate a internet para cargar el catálogo de SAREGO'}
+          placeholder={catalogo.length ? 'Busca por marca o tipo (ej.: Mobil 85W-140, Delvac, hidráulico 68)' : 'Conéctate a internet para cargar el catálogo del distribuidor'}
         />
       )}
       {abierto && (
@@ -138,7 +138,7 @@ export function SelectorFluido({ valor, onCambio, componente }: {
               <span className="sec chico">{f.categoria}</span>
             </button>
           ))}
-          {lista.length === 0 && <span className="sec chico" style={{ padding: 6 }}>Nada coincide en el catálogo de SAREGO.</span>}
+          {lista.length === 0 && <span className="sec chico" style={{ padding: 6 }}>Nada coincide en el catálogo del distribuidor.</span>}
           <button type="button" className="fluido-otro" onClick={() => { setOtro(true); setAbierto(false); onCambio({ producto: q, codigo: null }) }}>
             Otro proveedor: escribirlo a mano
           </button>

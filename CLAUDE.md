@@ -1,5 +1,15 @@
 # Notas para Claude
 
+- **Nombre: EnMarcha** (Andrea, 31/dic/2026, provisional). SAREGO es un
+  distribuidor, no el dueño del software: **no aparece en nada que vea el
+  cliente o el chofer** (pantallas, PDF, correos, manifiesto de la PWA). Se
+  dice "tu distribuidor" / "del distribuidor" (pill "Distribuidor" para sus
+  productos). Los mensajes viejos de la base que lo nombran se cambian al
+  mostrarlos (`sinMarcaDistribuidor` en `ErrorMsg` y `mensajeError`); un
+  texto nuevo no debe nombrarlo. Términos de uso versión 2 (0176). En el
+  código y en estas notas el nombre interno sigue igual (`esSarego`,
+  `flota_es_sarego`, "personal de SAREGO").
+
 - Flota SAREGO: app para que los clientes de SAREGO lleven el
   mantenimiento de su flota (`flota.distribuidorasarego.com`). La base es
   la **misma Supabase de la app retail**

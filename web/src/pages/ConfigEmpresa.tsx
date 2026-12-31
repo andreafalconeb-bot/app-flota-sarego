@@ -33,7 +33,7 @@ export default function ConfigEmpresa() {
     return (data ?? []) as { user_id: string; nombre: string }[]
   }, [])
 
-  if (e.rol !== 'sarego') return <Vacio>Esta sección es del personal de SAREGO.</Vacio>
+  if (e.rol !== 'sarego') return <Vacio>Esta sección es del personal del distribuidor.</Vacio>
   const gestion = yo?.esGestion ?? false
 
   const guardar = async () => {
@@ -79,13 +79,13 @@ export default function ConfigEmpresa() {
           <Campo etiqueta="Nombre"><input value={f.nombre} onChange={(x) => setF({ ...f, nombre: x.target.value })} /></Campo>
           <Campo etiqueta="RIF"><input value={f.rif} onChange={(x) => setF({ ...f, rif: x.target.value })} /></Campo>
           <Campo etiqueta="Teléfono"><input value={f.telefono} onChange={(x) => setF({ ...f, telefono: x.target.value })} /></Campo>
-          <Campo etiqueta="Sucursal SAREGO"><Selector valor={f.sucursal} onCambio={(v) => setF({ ...f, sucursal: v })} opciones={SUCURSALES} vacio="—" /></Campo>
+          <Campo etiqueta="Sucursal"><Selector valor={f.sucursal} onCambio={(v) => setF({ ...f, sucursal: v })} opciones={SUCURSALES} vacio="—" /></Campo>
           <Campo etiqueta="Ingeniero responsable">
             <Selector valor={f.ingeniero_id} onCambio={(v) => setF({ ...f, ingeniero_id: v })} opciones={Object.fromEntries((personas ?? []).map((p) => [p.user_id, p.nombre]))} vacio="Sin asignar" />
           </Campo>
         </div>
         <Campo etiqueta="Dirección"><input value={f.direccion} onChange={(x) => setF({ ...f, direccion: x.target.value })} /></Campo>
-        <Campo etiqueta="Notas internas de SAREGO (el cliente no las ve aquí)"><textarea value={f.notas} onChange={(x) => setF({ ...f, notas: x.target.value })} /></Campo>
+        <Campo etiqueta="Notas internas del distribuidor (el cliente no las ve aquí)"><textarea value={f.notas} onChange={(x) => setF({ ...f, notas: x.target.value })} /></Campo>
         <label className="check"><input type="checkbox" checked={f.activa} onChange={(x) => setF({ ...f, activa: x.target.checked })} /> Empresa activa (si la desactivas, sus usuarios dejan de ver los datos)</label>
       </section>
       <Asignados empresaId={emp.id} gestion={gestion} online={e.online} />
@@ -161,9 +161,9 @@ function Asignados({ empresaId, gestion, online }: { empresaId: string; gestion:
 
   return (
     <section className="tarjeta pila">
-      <h2>Personal de SAREGO asignado</h2>
+      <h2>Personal del distribuidor asignado</h2>
       <span className="sec chico">
-        Los ingenieros y vendedores de SAREGO ven solo las empresas que tienen asignadas. El administrador ve todas
+        Los ingenieros y vendedores del distribuidor ven solo las empresas que tienen asignadas. El administrador ve todas
         {gestion ? ' y asigna aquí.' : '; pídele que te asigne o te quite empresas.'}
       </span>
       {(asignados ?? []).length === 0 ? (
