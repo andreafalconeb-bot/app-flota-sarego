@@ -233,6 +233,12 @@
   de 130 km/h de promedio. Mapa: recorrido de un vehículo por fecha y hora
   (`kmDeRuta`, misma regla que `flota_km_gps`) y odómetro contra GPS por viaje
   y por vehículo en 30 días (`compararOdometroGps`: hasta 5 % coinciden).
+- **Corregir lecturas de un viaje** (Andrea, 31/dic/2026; migración 0185): en el
+  Mapa, el administrador de la empresa toca "Corregir" en la fila del viaje
+  (`CorregirViaje`) y cambia el odómetro u horómetro de inicio y fin con motivo
+  (`flota_corregir_viaje`); se ajustan las lecturas del registro y la lectura
+  actual del vehículo, y la fila queda "corregido". Hoy todos los vehículos son
+  de prueba; los reales se crean después.
 - **Traccar apagado** (Andrea, 31/dic/2026): regla para el chofer, "Traccar nunca
   se cierra durante el viaje: solo se sale de ella" (`REGLA_TRACCAR`). El portal no
   puede ver si Traccar está abierto: lo deduce porque no llegan posiciones con el

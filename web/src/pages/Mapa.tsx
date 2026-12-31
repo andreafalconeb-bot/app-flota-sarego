@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/empresa'
 import { fechaHora } from '../lib/formato'
 import type { Posicion, Viaje } from '../lib/tipos'
-import { ErrorMsg, Pill, Vacio, mensajeError } from '../components/ui'
+import { Campo, ErrorMsg, Modal, Pill, Vacio, mensajeError, num } from '../components/ui'
 import { Bloqueado } from '../components/costoCompleto'
 import { alertaViaje, TIPOS_ALERTA, compararOdometroGps, kmDeRuta } from '../lib/calculos'
 import { hoyISO } from '../lib/formato'
@@ -32,6 +32,7 @@ export default function Mapa() {
   const [dia, setDia] = useState({ activo: '', fecha: hoyISO(), desde: '00:00', hasta: '23:59' })
   const [resumenRuta, setResumenRuta] = useState<string | null>(null)
   const [kmVivo, setKmVivo] = useState<Record<string, number>>({})
+  const [corregir, setCorregir] = useState<Viaje | null>(null)
   const [viajeVisto, setViajeVisto] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
@@ -230,6 +231,11 @@ export default function Mapa() {
         <ErrorMsg error={error} />
         <ComparativaKm viajes={viajes} />
         {e.esAdminEmpresa && <PantallasMonitoreo />}
+        {corregir && (
+          <CorregirViaje viaje={corregir} medidor={activo(corregir.activo_id)?.medidor ?? 'km'} codigo={activo(corregir.activo_id)?.codigo ?? ''}
+            onCerrar={() => setCorregir(null)}
+            onListo={() => { setCorregir(null); void cargarUltimas(); void e.sincronizarAhora() }} />
+        )}
         <ListaAlertas onVer={(a) => { setRuta(null); setViajeVisto(null); setAlertaVista(a); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
         <section className="tarjeta pila">
           <h2>Viajes</h2>
@@ -251,7 +257,11 @@ export default function Mapa() {
                         <td>{conductor(v.conductor_id)?.nombre ?? '—'}</td>
                         <td className="chico">{fechaHora(v.inicio)}</td>
                         <td className="chico">{v.fin ? fechaHora(v.fin) : <Pill tono={alerta ? 'alerta' : 'ok'}>{alerta ?? 'En curso'}</Pill>}</td>
-                        <td className="num">{recorrido != null ? `${fmt(recorrido, 1)} ${unidad}` : '—'}</td>
+                        <td className="num">
+                          {recorrido != null ? `${fmt(recorrido, 1)} ${unidad}` : '—'}
+                          {(v.correcciones?.length ?? 0) > 0 && <div className="sec chico" title={v.correcciones!.map((c) => `${fechaHora(c.at)}: ${c.motivo}`).join('\n')}>corregido</div>}
+                          {e.esAdminEmpresa && <div><button className="chico" onClick={() => setCorregir(v)}>Corregir</button></div>}
+                        </td>
                         <td className="num">{v.fin ? `${fmt(v.km_gps, 1)} km` : kmVivo[v.id] != null ? `${fmt(kmVivo[v.id], 1)} km hasta ahora` : '—'}<div className="sec chico">{v.puntos} puntos</div></td>
                         <td className="num">
                           {(() => {
@@ -386,5 +396,51 @@ function PantallasMonitoreo() {
       </div>
       <ErrorMsg error={msg} />
     </section>
+  )
+}
+
+/** El administrador corrige el odómetro u horómetro que anotó el chofer (0185). */
+function CorregirViaje({ viaje, medidor, codigo, onCerrar, onListo }: { viaje: Viaje; medidor: string; codigo: string; onCerrar: () => void; onListo: () => void }) {
+  const [inicio, setInicio] = useState(viaje.lectura_inicio?.toString() ?? '')
+  const [fin, setFin] = useState(viaje.lectura_fin?.toString() ?? '')
+  const [motivo, setMotivo] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const nombre = medidor === 'horas' ? 'Horómetro' : 'Odómetro'
+  const unidad = medidor === 'horas' ? 'h' : 'km'
+  const ni = num(inicio)
+  const nf = viaje.fin ? num(fin) : null
+  const recorrido = ni != null && nf != null ? nf - ni : null
+  const listo = ni != null && (!viaje.fin || nf != null) && motivo.trim().length >= 5 && (recorrido == null || recorrido >= 0)
+  const guardar = async () => {
+    setEnviando(true)
+    setError(null)
+    const { error: x } = await supabase.rpc('flota_corregir_viaje', { p_viaje: viaje.id, p_inicio: ni, p_fin: nf, p_motivo: motivo.trim() })
+    setEnviando(false)
+    if (x) setError(mensajeError(x))
+    else onListo()
+  }
+  return (
+    <Modal abierto titulo={`Corregir lecturas · ${codigo}`} onCerrar={onCerrar}
+      pie={<><button onClick={onCerrar}>Cancelar</button><button className="primario" disabled={!listo || enviando} onClick={() => void guardar()}>Guardar corrección</button></>}>
+      <div className="pila">
+        <span className="chico">Viaje del {fechaHora(viaje.inicio)}{viaje.fin ? ` al ${fechaHora(viaje.fin)}` : ' (en curso)'}. Se corrigen también las lecturas que dejó en el registro del vehículo, y su lectura actual pasa a ser la más alta que quede.</span>
+        <Campo etiqueta={`${nombre} al iniciar`}><input inputMode="decimal" value={inicio} onChange={(x) => setInicio(x.target.value)} /></Campo>
+        {viaje.fin
+          ? <Campo etiqueta={`${nombre} al terminar`}><input inputMode="decimal" value={fin} onChange={(x) => setFin(x.target.value)} /></Campo>
+          : <span className="chico sec">El viaje sigue abierto: la lectura final la pone el chofer al terminarlo.</span>}
+        {recorrido != null && <span className={recorrido < 0 ? 'aviso alerta chico' : 'chico'}>{recorrido < 0 ? 'La final no puede ser menor que la del inicio.' : `Recorrido: ${fmt(recorrido, 1)} ${unidad} (GPS: ${fmt(viaje.km_gps, 1)} km)`}</span>}
+        <Campo etiqueta="Motivo"><input value={motivo} onChange={(x) => setMotivo(x.target.value)} placeholder="Ej.: el chofer anotó un número de más" /></Campo>
+        {(viaje.correcciones?.length ?? 0) > 0 && (
+          <div className="chico sec">
+            Correcciones anteriores:
+            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+              {viaje.correcciones!.map((c, i) => <li key={i}>{fechaHora(c.at)} · {fmt(c.antes.inicio, 1)}–{fmt(c.antes.fin, 1)} → {fmt(c.despues.inicio, 1)}–{fmt(c.despues.fin, 1)} · {c.motivo}</li>)}
+            </ul>
+          </div>
+        )}
+        <ErrorMsg error={error} />
+      </div>
+    </Modal>
   )
 }

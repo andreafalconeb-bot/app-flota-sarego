@@ -176,6 +176,8 @@ export interface Viaje extends Base {
   notas: string | null
   /** Resumen de conducción (0178, flota_conduccion_viaje) */
   conduccion?: Conduccion | null
+  /** Correcciones del administrador a las lecturas (0185) */
+  correcciones?: { at: string; por: string | null; motivo: string; antes: { inicio: number | null; fin: number | null }; despues: { inicio: number | null; fin: number | null } }[]
 }
 
 export interface Conduccion {
