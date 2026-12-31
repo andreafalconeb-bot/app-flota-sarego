@@ -79,9 +79,9 @@ export default function App() {
     return (
       <Pantalla>
         <div className="tarjeta pila" style={{ width: 'min(440px, 100%)' }}>
-          <h1>Flota SAREGO</h1>
+          <h1>EnMarcha</h1>
           <p style={{ margin: 0 }}>
-            Tu cuenta ({yo.email}) todavía no está asociada a ninguna empresa. Pídele a tu ingeniero de SAREGO o al
+            Tu cuenta ({yo.email}) todavía no está asociada a ninguna empresa. Pídele a tu distribuidor o al
             administrador de tu empresa que te invite.
           </p>
           <div className="fila">

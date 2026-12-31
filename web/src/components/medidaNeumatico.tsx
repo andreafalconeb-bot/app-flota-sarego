@@ -50,7 +50,7 @@ export function ListaMedidas() {
   for (const m of erp) {
     if (vistas.has(m.medida.toUpperCase())) continue
     vistas.add(m.medida.toUpperCase())
-    opciones.push({ valor: m.medida, etiqueta: `${m.tipos.join(', ') || 'ERP SAREGO'}` })
+    opciones.push({ valor: m.medida, etiqueta: `${m.tipos.join(', ') || 'Catálogo del distribuidor'}` })
   }
   return (
     <datalist id={ID_LISTA_MEDIDAS}>
@@ -132,7 +132,7 @@ export function MedidaYCapacidad({ valor, onCambio }: { valor: Capacidad; onCamb
                   {indices.map((i) => (
                     <button key={i} type="button" className={'chico' + (valor.indice === i ? ' primario' : '')} onClick={() => set({ indice: i })}>{i}</button>
                   ))}
-                  <span className="sec chico">{enErp ? 'en el ERP de SAREGO' : 'típico'}</span>
+                  <span className="sec chico">{enErp ? 'en el catálogo del distribuidor' : 'típico'}</span>
                 </div>
               )}
             </label>

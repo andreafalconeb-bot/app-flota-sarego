@@ -19,11 +19,11 @@ export default function Empresas() {
     <>
       <header className="cabecera">
         <span className="logo">
-          <img src="/favicon.svg" alt="" width={26} height={26} /> Flota SAREGO
+          <img src="/favicon.svg" alt="" width={26} height={26} /> EnMarcha
         </span>
         <div style={{ flex: 1 }} />
         <div className="usuario">
-          <span className="ocultar-movil">{yo?.nombre}{yo?.esSarego ? ' · SAREGO' : ''}</span>
+          <span className="ocultar-movil">{yo?.nombre}{yo?.esSarego ? ' · Distribuidor' : ''}</span>
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>
       </header>
@@ -202,7 +202,7 @@ function NuevaEmpresa({ abierto, yoId, personas, onCerrar, onCreada }: {
         <Campo etiqueta="Teléfono">
           <input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} />
         </Campo>
-        <Campo etiqueta="Sucursal SAREGO">
+        <Campo etiqueta="Sucursal">
           <Selector valor={f.sucursal} onCambio={(v) => setF({ ...f, sucursal: v })} opciones={SUCURSALES} />
         </Campo>
         <Campo etiqueta="Ingeniero responsable">

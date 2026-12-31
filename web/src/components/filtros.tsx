@@ -208,7 +208,7 @@ export function Equivalencias({ filtro, onCerrar }: { filtro: { marca: string; r
       <Bloqueado que="Las equivalencias de filtros" funcion="equivalencias">
         <div className="pila" style={{ gap: 10 }}>
           <div className="fila-entre">
-            <span className="sec chico">Verificadas por SAREGO, y sugeridas con su fuente (a verificar antes de comprar).</span>
+            <span className="sec chico">Verificadas por tu distribuidor, y sugeridas con su fuente (a verificar antes de comprar).</span>
             <button className="primario" disabled={buscando || !navigator.onLine} onClick={() => void buscar()}>{buscando ? 'Buscando…' : 'Buscar con IA en internet'}</button>
           </div>
           {aviso && <div className="aviso chico" role="status">{aviso}</div>}
@@ -226,7 +226,7 @@ export function Equivalencias({ filtro, onCerrar }: { filtro: { marca: string; r
                     <td className="mono"><b>{x.referencia_eq}</b></td>
                     <td>{x.estado === 'verificada' ? <Pill tono="ok">Verificada</Pill> : <Pill tono="alerta">A verificar</Pill>}</td>
                     <td className="chico">
-                      {x.fuente_url ? <a href={x.fuente_url} target="_blank" rel="noreferrer">{new URL(x.fuente_url).hostname}</a> : x.origen === 'sarego' ? 'SAREGO' : '—'}
+                      {x.fuente_url ? <a href={x.fuente_url} target="_blank" rel="noreferrer">{new URL(x.fuente_url).hostname}</a> : x.origen === 'sarego' ? 'Tu distribuidor' : '—'}
                       {x.fuente_texto && <div className="sec">«{x.fuente_texto.slice(0, 140)}…»</div>}
                     </td>
                     {sarego && (

@@ -152,7 +152,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                 <div className="en-uso">
                   <span className="sec chico">En uso</span>
                   <b>{c.producto ?? 'Sin indicar'}</b>
-                  {c.producto && (c.producto_codigo ? <Pill tono="ok">SAREGO</Pill> : <Pill>Otro proveedor</Pill>)}
+                  {c.producto && (c.producto_codigo ? <Pill tono="ok">Distribuidor</Pill> : <Pill>Otro proveedor</Pill>)}
                   {c.capacidad_l ? <span className="sec chico">· {numero(c.capacidad_l, 1)} {unidadFluido(esGrasa(c.componente))}</span> : null}
                 </div>
                 <span className="chico">
@@ -198,7 +198,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                 <UltimoAnalisis comp={c} />
                 {e.tiene('intervalo_sugerido') && sugerido && (
                   <div className="aviso chico">
-                    <b>SAREGO sugiere cada {numero(sugerido)} {unidadTxt(u)}</b>
+                    <b>Tu distribuidor sugiere cada {numero(sugerido)} {unidadTxt(u)}</b>
                     {c.sugerencia_nota ? `: ${c.sugerencia_nota}` : ''}
                     {c.sugerido_at && <span className="sec"> ({fecha(c.sugerido_at)})</span>}
                   </div>
@@ -298,7 +298,7 @@ function CombustibleActivo({ activo }: { activo: Activo }) {
       <section className="tarjeta pila">
         <h2>Aditivo de combustible</h2>
         <span className="sec chico">
-          Se compara el consumo de los 2 meses antes de empezar el aditivo con el consumo desde que se usa. SAREGO espera
+          Se compara el consumo de los 2 meses antes de empezar el aditivo con el consumo desde que se usa. Se espera
           alrededor de {Math.round(AHORRO_PROMETIDO * 100)} % de ahorro de combustible y la mitad del gasto en inyección.
         </span>
         {e.puedeEscribir && (

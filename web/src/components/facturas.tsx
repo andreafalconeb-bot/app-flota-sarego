@@ -78,7 +78,7 @@ function BuscarCaucho({ onElegir }: { onElegir: (a: Articulo) => void }) {
   }, [q])
   return (
     <div className="pila" style={{ gap: 4 }}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en el catálogo de SAREGO: medida, código o modelo (ej.: 295/80R22.5)" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en el catálogo del distribuidor: medida, código o modelo (ej.: 295/80R22.5)" />
       {error && <span className="chico" style={{ color: 'var(--critico)' }}>{error}</span>}
       {lista.length > 0 && (
         <div className="tarjeta" style={{ padding: 4, maxHeight: 220, overflowY: 'auto' }}>
@@ -219,7 +219,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
             estado: 'por_recibir', factura_id: facturaId, articulo_codigo: l.articulo_codigo || null,
             marca_fuego: null, marca: l.marca.trim() || null, modelo: l.modelo.trim() || null, medida: l.medida.trim() || null,
             dot: l.dot.trim() || null, profundidad_inicial_mm: num(l.profundidad), presion_ideal_psi: num(l.presion),
-            costo: num(l.costo), fecha_compra: dia, notas: `Factura SAREGO ${n}`,
+            costo: num(l.costo), fecha_compra: dia, notas: `Factura del distribuidor ${n}`,
             indice_carga: l.indice.trim() || null, construccion: l.construccion || null,
             presion_max_psi: num(l.pmax),
             activo_id: null, posicion: null, montado_at: null, km_montaje: null, horas_montaje: null,
@@ -237,7 +237,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
   return (
     <Modal
       abierto
-      titulo="Importar factura de SAREGO"
+      titulo="Importar factura del distribuidor"
       onCerrar={onCerrar}
       pie={
         <>
@@ -449,7 +449,7 @@ export function TarjetaFacturas() {
     <section className="tarjeta pila">
       <div className="fila-entre">
         <div>
-          <h2>Facturas de neumáticos de SAREGO</h2>
+          <h2>Facturas de neumáticos del distribuidor</h2>
           {pendientes.length > 0 && <span className="sec chico">{pendientes.length} por recibir</span>}
         </div>
         {sarego && puedeEscribir && <button className="primario" onClick={() => setCargar(true)}>+ Importar factura</button>}

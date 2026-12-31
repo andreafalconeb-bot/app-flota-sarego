@@ -156,7 +156,7 @@ export function ProveedorEmpresa({ empresaId, children }: { empresaId: string; c
   if (rol === 'consulta') motivoSoloLectura = 'Tu usuario es de solo consulta.'
   else if (!rol) motivoSoloLectura = 'No tienes acceso a esta empresa.'
   else if (!online && (rol === 'sarego' || !disponible(plan, 'sin_conexion')))
-    motivoSoloLectura = rol === 'sarego' ? 'Sin internet: el personal de SAREGO carga datos en línea.' : 'La versión gratis funciona solo con internet.'
+    motivoSoloLectura = rol === 'sarego' ? 'Sin internet: el personal del distribuidor carga datos en línea.' : 'La versión gratis funciona solo con internet.'
 
   const guardar = useCallback(
     async (c: Coleccion, fila: Fila) => {

@@ -332,7 +332,7 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
     >
       {sinCupo && (
         <div className="aviso alerta">
-          La versión gratis admite hasta {empresa?.max_activos} activos. Pídele a SAREGO la versión completa para cargar más.
+          La versión gratis admite hasta {empresa?.max_activos} activos. Pídele a tu distribuidor la versión completa para cargar más.
         </div>
       )}
       <div className="grid grid-2">
@@ -540,7 +540,7 @@ export function FormCompartimiento({ activo, comp, abierto, onCerrar }: {
       </div>
       {sarego && tiene('intervalo_sugerido') && (
         <div className="pila" style={{ background: 'var(--acento-suave)', padding: 10, borderRadius: 6 }}>
-          <b className="chico">Intervalo sugerido por SAREGO (según los análisis de aceite usado)</b>
+          <b className="chico">Intervalo sugerido por tu distribuidor (según los análisis de aceite usado)</b>
           <div className="grid grid-3">
             {usaKm(activo) && (
               <Campo etiqueta="Sugerido (km)">
@@ -1078,13 +1078,13 @@ export function FormNeumatico({ neumatico, abierto, onCerrar }: { neumatico?: Ne
       {neumatico && (
         <div className="fila chico">
           <span>Serial <b className="mono">{serialNeumatico(neumatico)}</b></span>
-          {neumatico.estado === 'por_recibir' && <span className="pill alerta">Facturado por SAREGO, por recibir</span>}
+          {neumatico.estado === 'por_recibir' && <span className="pill alerta">Facturado por tu distribuidor, por recibir</span>}
         </div>
       )}
       {neumatico && !bloqueado && (neumatico.estado === 'inventario' || neumatico.estado === 'reparacion' || neumatico.estado === 'renovacion') && (
         <RenovarBanda neumatico={neumatico} onListo={onCerrar} />
       )}
-      {bloqueado && <div className="aviso alerta">Este neumático viene en una factura de SAREGO. Recibe la factura en Neumáticos para pasarlo a tu inventario.</div>}
+      {bloqueado && <div className="aviso alerta">Este neumático viene en una factura de tu distribuidor. Recibe la factura en Neumáticos para pasarlo a tu inventario.</div>}
       <fieldset disabled={bloqueado} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} className="pila">
         <div className="grid grid-2">
           {!neumatico && (

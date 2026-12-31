@@ -15,7 +15,7 @@ export function Vacio({ children }: { children: ReactNode }) {
 
 export function ErrorMsg({ error }: { error: string | null | undefined }) {
   if (!error) return null
-  return <div className="aviso error" role="alert">{error}</div>
+  return <div className="aviso error" role="alert">{sinMarcaDistribuidor(error)}</div>
 }
 
 export function Modal({ abierto, titulo, onCerrar, children, pie, ancho }: {
@@ -120,7 +120,23 @@ export function useCarga<T>(fn: () => Promise<T>, deps: unknown[]) {
 }
 
 export function mensajeError(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+  const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
+  return sinMarcaDistribuidor(m)
+}
+
+/**
+ * La app se llama EnMarcha y no nombra al distribuidor (Andrea, 31/dic/2026).
+ * Algunos mensajes de la base todavía lo nombran: aquí se cambian por
+ * "tu distribuidor" antes de mostrarlos.
+ */
+export function sinMarcaDistribuidor(m: string): string {
+  return m
+    .replace(/Flota SAREGO/g, 'EnMarcha')
+    .replace(/(ingeniero|personal) de SAREGO/g, '$1 de tu distribuidor')
+    .replace(/tu (ingeniero|personal) de tu distribuidor/g, 'tu distribuidor')
+    .replace(/(?:Pídele|pídele) a SAREGO/g, (x) => x.replace('SAREGO', 'tu distribuidor'))
+    .replace(/\b(a|de) SAREGO/g, (_x, p: string) => (p === 'a' ? 'a tu distribuidor' : 'de tu distribuidor'))
+    .replace(/\bSAREGO\b/g, 'tu distribuidor')
 }
 
 /** Convierte el texto de un input numérico en número o null. */
@@ -163,8 +179,8 @@ export function SoloPago({ que }: { que: string }) {
     <div className="tarjeta pila" style={{ borderStyle: 'dashed' }}>
       <b>{que} es de la versión completa</b>
       <span className="sec chico">
-        La versión completa de Flota SAREGO es un beneficio para los clientes de SAREGO; también se puede contratar
-        mensualmente. Pídesela a tu ingeniero de SAREGO.
+        La versión completa de EnMarcha puede venir como beneficio de tu distribuidor; también se puede contratar
+        mensualmente. Pídesela a tu distribuidor.
       </span>
     </div>
   )

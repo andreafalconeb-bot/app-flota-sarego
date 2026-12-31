@@ -44,12 +44,12 @@ export default function Terminos() {
               </div>
             )}
             <div className="aviso alerta">
-              <b>Importante:</b> SAREGO, sus ingenieros y sus asistentes de inteligencia artificial pueden ver y analizar
-              todos los datos que cargues en Flota SAREGO.
+              <b>Importante:</b> tu distribuidor autorizado, su personal técnico y los asistentes de inteligencia artificial
+              de EnMarcha pueden ver y analizar todos los datos que cargues.
             </div>
             <label className="check">
               <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
-              <span>Leí los términos y los acepto, incluido el acceso de SAREGO y de sus asistentes de IA a los datos.</span>
+              <span>Leí los términos y los acepto, incluido el acceso de tu distribuidor y de los asistentes de IA a los datos.</span>
             </label>
             <ErrorMsg error={error} />
             <div className="fila">

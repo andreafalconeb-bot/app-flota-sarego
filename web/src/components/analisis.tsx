@@ -84,7 +84,7 @@ export function AnalisisActivo({ activo }: { activo: Activo }) {
       <div className="pila" style={{ gap: 14 }}>
         <MuestrasLaboratorio activo={activo} />
         <Vacio>
-          Todavía no hay análisis de aceite usado de este activo. Los hace SAREGO con el laboratorio Smart Assistance y aparecen aquí solos
+          Todavía no hay análisis de aceite usado de este activo. Los hace tu distribuidor con el laboratorio Smart Assistance y aparecen aquí solos
           cuando sale el resultado.
         </Vacio>
       </div>
@@ -164,7 +164,7 @@ function Compartimento({ titulo, lista, activo }: { titulo: string; lista: Anali
 
       {sel.interpretacion && (
         <div className="aviso chico">
-          <b>Lo que dice el ingeniero de SAREGO:</b> {sel.interpretacion}
+          <b>Lo que dice el ingeniero de tu distribuidor:</b> {sel.interpretacion}
         </div>
       )}
       {sel.recomendacion && (
