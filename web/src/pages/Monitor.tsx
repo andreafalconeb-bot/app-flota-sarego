@@ -7,7 +7,7 @@ import { useParams } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { supabase } from '../lib/supabase'
-import { TIPOS_ALERTA } from '../lib/calculos'
+import { TIPOS_ALERTA, traccarApagado } from '../lib/calculos'
 import { mensajeError } from '../components/ui'
 
 interface Unidad {
@@ -25,9 +25,13 @@ const hace = (iso: string | null, ahora: number) => {
 }
 
 /** Estado de la unidad para la pantalla. */
-export function estadoUnidad(u: { en_viaje: boolean; ts: string | null; velocidad_kmh: number | null }, ahora: number): 'moviendo' | 'detenido' | 'sin_senal' | 'fuera' {
+export function estadoUnidad(u: { en_viaje: boolean; ts: string | null; velocidad_kmh: number | null; viaje_inicio?: string | null }, ahora: number): 'moviendo' | 'detenido' | 'sin_senal' | 'fuera' {
   if (!u.en_viaje) return 'fuera'
-  if (!u.ts || ahora - Date.parse(u.ts) > 15 * 60000) return 'sin_senal'
+  // Misma regla que el aviso del portal del chofer: Traccar manda al menos cada 5 min
+  const ultima = u.ts && (!u.viaje_inicio || Date.parse(u.ts) >= Date.parse(u.viaje_inicio)) ? u.ts : null
+  const t = new Date(ahora)
+  if (traccarApagado({ inicio: u.viaje_inicio ?? u.ts ?? t.toISOString(), ultima_posicion_at: ultima }, t, t)) return 'sin_senal'
+  if (!ultima) return 'detenido'
   return (u.velocidad_kmh ?? 0) >= 5 ? 'moviendo' : 'detenido'
 }
 const COLOR = { moviendo: '#1f8a4c', detenido: '#e08a00', sin_senal: '#757575', fuera: '#455a64' } as const
@@ -153,7 +157,7 @@ export default function Monitor() {
                 <i style={{ background: COLOR[est] }} />
                 <div>
                   <b>{u.codigo}</b>{u.placa ? <span className="sec"> · {u.placa}</span> : null}
-                  <div className="chico">{TEXTO[est]}{est === 'moviendo' && u.velocidad_kmh != null ? ` · ${Math.round(u.velocidad_kmh)} km/h` : ''}{u.en_viaje && u.conductor ? ` · ${u.conductor}` : ''}</div>
+                  <div className="chico">{est === 'sin_senal' ? <b>Sin señal · ¿Traccar apagado?{u.ts ? ` · ${hace(u.ts, ahora)}` : ''}</b> : TEXTO[est]}{est === 'moviendo' && u.velocidad_kmh != null ? ` · ${Math.round(u.velocidad_kmh)} km/h` : ''}{u.en_viaje && u.conductor ? ` · ${u.conductor}` : ''}</div>
                   <div className="chico sec">{hace(u.ts, ahora)}</div>
                 </div>
               </div>
