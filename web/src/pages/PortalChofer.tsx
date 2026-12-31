@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
 import { BotonesEmergencia, ModoTablero } from '../components/tablero'
 import { seMueve, traccarApagado, type FixGps } from '../lib/calculos'
+import { enviarTablero } from '../lib/tableroCola'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
 export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12b'
@@ -152,6 +153,8 @@ export default function PortalChofer() {
     setCargando(false)
   }, [token])
   useEffect(() => { void cargar() }, [cargar])
+  // Lo que el tablero guardó sin señal (también de viajes anteriores) sale al abrir
+  useEffect(() => { void enviarTablero(token).catch(() => {}) }, [token])
   useEffect(() => { manifiestoDelChofer(`${location.origin}/chofer/${token}`) }, [token])
   // ¿Traccar está apagado? Solo se sabe por las posiciones que llegan a la base
   const apagado = traccarApagado(p?.viaje ?? null, consultado, ahora)
@@ -238,7 +241,7 @@ export default function PortalChofer() {
                   const porHora = v.activo.medidor === 'horas' ? recorrido / horas : recorrido / horas
                   const tope = v.activo.medidor === 'horas' ? 1.2 : 130
                   if (recorrido > 0 && porHora > tope && !confirm(`Eso da ${fmt(recorrido)} ${v.activo.medidor === 'horas' ? 'horas' : 'km'} en ${horas < 1 ? `${Math.round(horas * 60)} minutos` : `${fmt(horas, 1)} horas`}. ¿Está bien escrito el ${v.activo.medidor === 'horas' ? 'horómetro' : 'odómetro'}?`)) return
-                  void accion(async () => supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }), (d) => { setResumen(d as NonNullable<typeof resumen>); lanzarTraccar(TRACCAR_APAGAR) })
+                  void accion(async () => { await enviarTablero(token).catch(() => {}); return supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }) }, (d) => { setResumen(d as NonNullable<typeof resumen>); lanzarTraccar(TRACCAR_APAGAR) })
                 }}>
                 Terminar viaje
               </button>
@@ -304,7 +307,7 @@ export default function PortalChofer() {
               {p.pago && <BotonesEmergencia token={token} />}
             </div>
           )}
-          {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} vehiculo={p.viaje?.activo.codigo} />}
+          {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} viajeId={p.viaje?.id} vehiculo={p.viaje?.activo.codigo} />}
           <section className="tarjeta pila">
             <button onClick={() => setVerGuia(!verGuia)}>{verGuia ? 'Ocultar' : 'Cómo configurar Traccar Client'}</button>
             {verGuia && (

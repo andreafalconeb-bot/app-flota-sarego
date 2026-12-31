@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido, seMueve } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido, seMueve, DetectorConduccion } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type FluidoMovimiento, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -855,5 +855,50 @@ describe('seMueve (Traccar pausado en iPhone con el vehículo parado)', () => {
     expect(seMueve(f(10.5, -66.9), f(10.5, -66.9, 8, 40))).toBe(true)
     expect(seMueve(f(10.5, -66.9), f(10.5, -66.9, 120, 40))).toBe(false) // velocidad con mala precisión no cuenta
     expect(seMueve(f(10.5, -66.9), f(10.503, -66.9))).toBe(true) // ~330 m
+  })
+})
+
+describe('DetectorConduccion (tablero)', () => {
+  const t0 = 1_700_000_000_000
+  // Muestras una por segundo, hacia el norte (cada 0,00001° de latitud ≈ 1,1 m)
+  const serie = (vels: number[], o: { rumbos?: number[]; g?: number | null; precision?: number } = {}) => {
+    const d = new DetectorConduccion()
+    let lat = 10.5
+    const ev = vels.flatMap((kmh, i) => {
+      lat += (kmh / 3.6) / 111_000
+      return d.agregar({ ts: t0 + i * 1000, lat, lng: -66.9, kmh, rumbo: o.rumbos?.[i] ?? 0, precision_m: o.precision ?? 5, gAcel: o.g === undefined ? 0.4 : o.g })
+    })
+    return [...ev, ...d.cerrarTodo()]
+  }
+  it('frenada brusca de 60 a 25 en 2 s: un solo evento con su punto más fuerte', () => {
+    const ev = serie([60, 60, 60, 45, 25, 20, 20, 20])
+    expect(ev).toHaveLength(1)
+    expect(ev[0].tipo).toBe('frenada')
+    expect(ev[0].vel_ini).toBe(60)
+    expect(ev[0].intensidad).toBeGreaterThanOrEqual(17)
+  })
+  it('frenada normal (60 a 30 en 6 s) no cuenta', () => {
+    expect(serie([60, 60, 55, 50, 45, 40, 35, 30, 30])).toEqual([])
+  })
+  it('severa y aceleración', () => {
+    expect(serie([80, 80, 55, 30, 30])[0]).toMatchObject({ tipo: 'frenada', severa: true })
+    expect(serie([10, 10, 25, 40, 50, 50])[0]).toMatchObject({ tipo: 'aceleracion' })
+  })
+  it('salto del GPS: el acelerómetro dice que no hubo nada', () => {
+    expect(serie([60, 60, 60, 30, 30, 30], { g: 0.05 })).toEqual([])
+    // sin acelerómetro, se cree al GPS
+    expect(serie([60, 60, 60, 30, 30, 30], { g: null })).toHaveLength(1)
+  })
+  it('con mala precisión no se evalúa', () => {
+    expect(serie([60, 60, 60, 30, 30, 30], { precision: 40 })).toEqual([])
+  })
+  it('curva brusca a 60 km/h girando 20° por segundo; recta y curva suave no cuentan', () => {
+    const rumbos = [0, 0, 20, 40, 60, 80, 80, 80]
+    const ev = serie([60, 60, 60, 60, 60, 60, 60, 60], { rumbos })
+    expect(ev).toHaveLength(1)
+    expect(ev[0].tipo).toBe('curva')
+    expect(ev[0].intensidad).toBeGreaterThan(0.55)
+    expect(serie([60, 60, 60, 60, 60], { rumbos: [0, 5, 10, 15, 20] })).toEqual([])
+    expect(serie([60, 60, 60, 60, 60])).toEqual([])
   })
 })

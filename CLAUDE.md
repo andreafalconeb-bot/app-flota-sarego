@@ -271,6 +271,15 @@
   pantalla: velocímetro gigante (naranja con los segundos que quedan para
   adelantar, rojo al pasarse), SOS y los botones de emergencia a mano; si el
   teléfono no da la velocidad (iPhone), la calcula entre lecturas.
+- **Maniobras bruscas desde el tablero** (Andrea, 31/dic/2026; migración 0187): Traccar
+  no mide aceleraciones y con una posición cada 50 m las frenadas se diluyen. El modo
+  tablero detecta en el teléfono (`DetectorConduccion`, GPS una vez por segundo: frenada o
+  aceleración ≥ 12 km/h por segundo en 1,5–3,5 s, severa ≥ 18; curva ≥ 0,4 g lateral,
+  severa ≥ 0,55). El acelerómetro solo confirma (si dio datos en los últimos 2 s y marcó
+  < 0,15 g, era un salto del GPS). Sale **solo el evento** (`lib/tableroCola.ts`, guardado
+  en el teléfono, cada minuto y al terminar el viaje, `flota_chofer_tablero`) y los segundos
+  con el tablero encendido. Solo se mide con el tablero encendido: Conductores y el Mapa
+  muestran el % del viaje con tablero (en naranja si < 80 %); el recorrido marca cada maniobra.
 - **Inventario de lubricantes, fluidos y grasas** (Andrea, 31/dic/2026; migración
   0186): en Lubricantes (`components/inventarioFluidos.tsx`), existencia por sitio en
   Lt o Kg con costo promedio ponderado (`existenciasFluidos`, sumando

@@ -2454,10 +2454,12 @@ export interface ResumenConductor {
   minExceso: number
   bruscas: number
   maxKmh: number
+  /** % del tiempo de los viajes con el tablero encendido (null si ningún viaje lo mide) */
+  tableroPct: number | null
 }
 
 /** Conducción de un conductor en un período: calificación ponderada por km. */
-export function resumenConduccion(viajes: Pick<Viaje, 'km_gps' | 'conduccion'>[]): ResumenConductor {
+export function resumenConduccion(viajes: (Pick<Viaje, 'km_gps' | 'conduccion'> & { inicio?: string; fin?: string | null })[]): ResumenConductor {
   const con = viajes.filter((v) => v.conduccion)
   const km = viajes.reduce((s, v) => s + (Number(v.km_gps) || 0), 0)
   const peso = con.reduce((s, v) => s + Math.max(Number(v.km_gps) || 0, 1), 0)
@@ -2466,8 +2468,14 @@ export function resumenConduccion(viajes: Pick<Viaje, 'km_gps' | 'conduccion'>[]
     km,
     calificacion: con.length ? Math.round(con.reduce((s, v) => s + v.conduccion!.calificacion * Math.max(Number(v.km_gps) || 0, 1), 0) / peso) : null,
     minExceso: con.reduce((s, v) => s + Number(v.conduccion!.min_exceso || 0), 0),
-    bruscas: con.reduce((s, v) => s + Number(v.conduccion!.frenadas || 0) + Number(v.conduccion!.aceleraciones || 0), 0),
+    bruscas: con.reduce((s, v) => s + Number(v.conduccion!.frenadas || 0) + Number(v.conduccion!.aceleraciones || 0) + Number(v.conduccion!.curvas || 0), 0),
     maxKmh: con.reduce((m, v) => Math.max(m, Number(v.conduccion!.max_kmh || 0)), 0),
+    tableroPct: (() => {
+      const med = viajes.filter((v) => v.conduccion?.tablero_pct != null && v.inicio && v.fin)
+      const total = med.reduce((s, v) => s + (Date.parse(v.fin!) - Date.parse(v.inicio!)), 0)
+      if (!total) return null
+      return Math.round(med.reduce((s, v) => s + v.conduccion!.tablero_pct! * (Date.parse(v.fin!) - Date.parse(v.inicio!)), 0) / total)
+    })(),
   }
 }
 
@@ -2591,4 +2599,129 @@ export const PRESENTACIONES_FLUIDO: Record<'l' | 'kg', { nombre: string; cantida
     { nombre: 'Cartucho 0,4 Kg', cantidad: 0.397 },
     { nombre: 'Kilo', cantidad: 1 },
   ],
+}
+
+// ------------------------------------------------------------
+// Maniobras bruscas detectadas en el teléfono (0187, Andrea 31/dic/2026)
+// ------------------------------------------------------------
+
+/** Frenada o aceleración brusca: más de 12 km/h por segundo (≈ 0,34 g); severa, más de 18 (≈ 0,5 g). */
+export const MANIOBRA_BRUSCA = 12
+export const MANIOBRA_SEVERA = 18
+/** Curva brusca: aceleración lateral de 0,4 g; severa, 0,55 g. */
+export const CURVA_G = 0.4
+export const CURVA_SEVERA_G = 0.55
+
+export interface MuestraGps {
+  ts: number
+  lat: number
+  lng: number
+  kmh: number
+  /** Rumbo en grados (0 = norte); si el teléfono no lo da, se calcula entre posiciones */
+  rumbo: number | null
+  precision_m: number
+  /** Lo más alto que marcó el acelerómetro desde la muestra anterior (g, sin la gravedad); null si no hay */
+  gAcel?: number | null
+}
+
+export interface EventoConduccion {
+  tipo: 'frenada' | 'aceleracion' | 'curva'
+  severa: boolean
+  ts: string
+  lat: number
+  lng: number
+  vel_ini: number
+  vel_fin: number
+  segundos: number
+  /** km/h por segundo (frenada y aceleración) o g lateral (curva) */
+  intensidad: number
+  g_acel: number | null
+}
+
+function rumboEntre(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = (g: number) => (g * Math.PI) / 180
+  const y = Math.sin(r(b.lng - a.lng)) * Math.cos(r(b.lat))
+  const x = Math.cos(r(a.lat)) * Math.sin(r(b.lat)) - Math.sin(r(a.lat)) * Math.cos(r(b.lat)) * Math.cos(r(b.lng - a.lng))
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
+}
+
+interface Maniobra { tipo: EventoConduccion['tipo']; ini: MuestraGps; fin: MuestraGps; max: number; g: number | null; n: number }
+
+/**
+ * Detecta frenadas, aceleraciones y curvas bruscas con el GPS del teléfono una vez por
+ * segundo (no depende de cómo esté puesto el teléfono en el soporte). El acelerómetro
+ * solo confirma: si dice que no hubo movimiento brusco, era un salto del GPS. Una
+ * maniobra da un solo evento, al terminar, con su punto más fuerte.
+ */
+export class DetectorConduccion {
+  private muestras: MuestraGps[] = []
+  private curso: Partial<Record<'long' | 'curva', Maniobra>> = {}
+
+  agregar(m: MuestraGps): EventoConduccion[] {
+    const salida: EventoConduccion[] = []
+    if (m.precision_m > 25) { this.muestras = []; return this.cerrarTodo() }
+    const prev = this.muestras[this.muestras.length - 1]
+    if (prev && (m.ts - prev.ts > 4000 || m.ts <= prev.ts)) { this.muestras = []; salida.push(...this.cerrarTodo()) }
+    this.muestras = [...this.muestras.filter((x) => m.ts - x.ts <= 6000), m]
+
+    // Frenada / aceleración: cambio de velocidad en 1,5 a 3,5 s
+    const base = [...this.muestras].reverse().find((x) => m.ts - x.ts >= 1500 && m.ts - x.ts <= 3500)
+    let long: { tipo: 'frenada' | 'aceleracion'; tasa: number } | null = null
+    if (base) {
+      const tasa = (m.kmh - base.kmh) / ((m.ts - base.ts) / 1000)
+      if (Math.abs(tasa) >= MANIOBRA_BRUSCA && Math.abs(tasa) <= 40 && Math.max(m.kmh, base.kmh) >= 15) long = { tipo: tasa < 0 ? 'frenada' : 'aceleracion', tasa: Math.abs(tasa) }
+    }
+    salida.push(...this.seguir('long', long && { tipo: long.tipo, valor: long.tasa, ini: base!, m }))
+
+    // Curva: velocidad × giro por segundo
+    let curva: number | null = null
+    if (prev && m.ts - prev.ts <= 3000 && m.precision_m <= 15 && prev.precision_m <= 15) {
+      const r1 = prev.rumbo ?? null
+      const r2 = m.rumbo ?? (distanciaKm(prev.lat, prev.lng, m.lat, m.lng) * 1000 >= 5 ? rumboEntre(prev, m) : null)
+      const vel = (m.kmh + prev.kmh) / 2
+      if (r1 != null && r2 != null && vel >= 25) {
+        const giro = Math.abs(((r2 - r1 + 540) % 360) - 180)
+        const g = ((vel / 3.6) * ((giro * Math.PI) / 180) / ((m.ts - prev.ts) / 1000)) / G
+        if (g >= CURVA_G && g <= 1.2) curva = g
+      }
+      if (m.rumbo == null && r2 != null) m.rumbo = r2
+    }
+    salida.push(...this.seguir('curva', curva != null ? { tipo: 'curva', valor: curva, ini: prev!, m } : null))
+    return salida
+  }
+
+  /** Al apagar el tablero: lo que estaba en curso se cierra. */
+  cerrarTodo(): EventoConduccion[] {
+    return (['long', 'curva'] as const).flatMap((k) => this.seguir(k, null))
+  }
+
+  private seguir(k: 'long' | 'curva', v: { tipo: EventoConduccion['tipo']; valor: number; ini: MuestraGps; m: MuestraGps } | null): EventoConduccion[] {
+    const c = this.curso[k]
+    if (v && c && c.tipo === v.tipo) {
+      c.fin = v.m; c.n++
+      c.max = Math.max(c.max, v.valor)
+      if (v.m.gAcel != null) c.g = Math.max(c.g ?? 0, v.m.gAcel)
+      return []
+    }
+    const out: EventoConduccion[] = []
+    if (c) {
+      delete this.curso[k]
+      // La curva tiene que durar al menos 2 lecturas; el acelerómetro, si lo hay, confirma
+      const confirmada = c.g == null || c.g >= 0.15
+      if ((c.tipo !== 'curva' || c.n >= 2) && confirmada) {
+        out.push({
+          tipo: c.tipo,
+          severa: c.max >= (c.tipo === 'curva' ? CURVA_SEVERA_G : MANIOBRA_SEVERA),
+          ts: new Date(c.ini.ts).toISOString(),
+          lat: c.ini.lat, lng: c.ini.lng,
+          vel_ini: Math.round(c.ini.kmh), vel_fin: Math.round(c.fin.kmh),
+          segundos: Math.round((c.fin.ts - c.ini.ts) / 100) / 10,
+          intensidad: Math.round(c.max * 100) / 100,
+          g_acel: c.g != null ? Math.round(c.g * 100) / 100 : null,
+        })
+      }
+    }
+    if (v) this.curso[k] = { tipo: v.tipo, ini: v.ini, fin: v.m, max: v.valor, g: v.m.gAcel ?? null, n: 1 }
+    return out
+  }
 }

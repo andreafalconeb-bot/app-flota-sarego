@@ -539,3 +539,5 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .traccar-apagado .boton-grande { text-align: center; font-size: 22px; }
 .traccar-apagado .tarjeta { color: initial; }
 .tablero-sin-viaje { background: #c62828; color: #fff; font-weight: 700; font-size: 18px; text-align: center; padding: 10px; border-radius: 12px; animation: franja-emergencia 1s ease-in-out infinite; }
+.tablero-maniobra { background: #e08a00; font-weight: 700; }
+.alerta-texto { color: #b26a00; font-weight: 600; }
