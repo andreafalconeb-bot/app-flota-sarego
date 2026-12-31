@@ -529,3 +529,12 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 }
 .tablero-botones .tablero-sos { flex-direction: row; gap: 10px; }
 .tablero-velocidad span { font-size: 19px; }
+
+/* Traccar apagado con el viaje abierto: tapa el portal hasta que vuelva la ubicación */
+.traccar-apagado { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; background: #7f1d1d; color: #fff; display: flex; flex-direction: column; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.traccar-apagado h2 { margin: 0; font-size: 26px; }
+.traccar-apagado p { margin: 0; }
+.traccar-apagado a:not(.boton) { color: #fff; text-decoration: underline; }
+.traccar-apagado .traccar-regla { font-size: 20px; font-weight: 700; background: rgba(0, 0, 0, .25); border-radius: 12px; padding: 12px; }
+.traccar-apagado .boton-grande { text-align: center; font-size: 22px; }
+.traccar-apagado .tarjeta { color: initial; }

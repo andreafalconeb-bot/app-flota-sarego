@@ -230,6 +230,15 @@
   de 130 km/h de promedio. Mapa: recorrido de un vehículo por fecha y hora
   (`kmDeRuta`, misma regla que `flota_km_gps`) y odómetro contra GPS por viaje
   y por vehículo en 30 días (`compararOdometroGps`: hasta 5 % coinciden).
+- **Traccar apagado** (Andrea, 31/dic/2026): regla para el chofer, "Traccar nunca
+  se cierra durante el viaje: solo se sale de ella" (`REGLA_TRACCAR`). El portal no
+  puede ver si Traccar está abierto: lo deduce porque no llegan posiciones con el
+  viaje abierto (`traccarApagado`: ninguna a los 3 min o la última hace más de 8;
+  Traccar manda al menos cada 5 min parado, `heartbeat=300`). Solo si el portal acaba
+  de hablar con la base, para no acusar al chofer sin internet. Entonces tapa la
+  pantalla en rojo (vibra) con Encender Traccar, revisar, Configurar y los botones
+  de emergencia, hasta que vuelva la ubicación; "Voy a terminar el viaje" lo aparta
+  3 min. Solo se ve con el portal abierto.
 - **Límite de velocidad con tolerancia** (Andrea, 31/dic/2026; migración
   0180): los límites legales no dejan adelantar con seguridad. En
   Conductores, el administrador pone el límite (110 km/h) y el tiempo máximo

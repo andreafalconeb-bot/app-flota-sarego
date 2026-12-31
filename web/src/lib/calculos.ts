@@ -2377,6 +2377,28 @@ export function alertaViaje(v: Pick<Viaje, 'inicio' | 'fin' | 'ultima_posicion_a
   return null
 }
 
+/** Minutos sin posiciones en un viaje abierto para dar Traccar por apagado en el portal
+ *  (Traccar manda al menos cada 5 min parado; se deja margen). */
+export const TRACCAR_MIN_SIN_POSICION = 8
+/** Minutos desde el inicio del viaje para esperar la primera posición. */
+export const TRACCAR_MIN_PRIMERA = 3
+
+/**
+ * ¿Traccar está apagado? (Andrea, 31/dic/2026). Solo con un viaje abierto y si el portal
+ * acaba de hablar con la base (`consultado`, hace menos de 3 min): sin internet no se sabe
+ * nada y no se acusa al chofer. 'sin_inicio' = no llegó ninguna; 'sin_senal' = dejó de llegar.
+ */
+export function traccarApagado(
+  v: { inicio: string; ultima_posicion_at: string | null } | null,
+  consultado: Date | null,
+  ahora: Date,
+): null | 'sin_inicio' | 'sin_senal' {
+  if (!v || !consultado || ahora.getTime() - consultado.getTime() > 3 * 60_000) return null
+  const min = (iso: string) => (ahora.getTime() - Date.parse(iso)) / 60_000
+  if (!v.ultima_posicion_at) return min(v.inicio) > TRACCAR_MIN_PRIMERA ? 'sin_inicio' : null
+  return min(v.ultima_posicion_at) > TRACCAR_MIN_SIN_POSICION ? 'sin_senal' : null
+}
+
 // ------------------------------------------------------------
 // Emergencias y conducción (0178, Andrea 31/dic/2026)
 // ------------------------------------------------------------
