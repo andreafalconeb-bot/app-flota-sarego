@@ -201,3 +201,16 @@
   Lo que ve el chofer (términos, avisos, mensaje de WhatsApp) **no nombra a
   SAREGO** (Andrea, 31/dic/2026): su teléfono reporta la posición a la
   aplicación de mantenimiento de la flota, y quién la ve después no va ahí.
+- **Emergencias y conducción** (Andrea, 31/dic/2026; migración 0178,
+  versión paga): en el portal del chofer, botones de emergencia (accidente,
+  médica, avería, neumático; robo silencioso manteniendo 2 s; llamar al
+  911) y **modo tablero** (pantalla encendida, velocímetro contra el límite,
+  posible choque con el acelerómetro: golpe ≥ 3,5 g con el vehículo a más
+  de 20 km/h en los últimos 15 s → "¿Estás bien?" y alerta sola a los 30 s;
+  `components/tablero.tsx`, `esPosibleChoque`). El acelerómetro y el
+  velocímetro **solo funcionan con el portal abierto**; con el teléfono
+  bloqueado queda el SOS de Traccar. Las alertas van por la Edge Function
+  `flota-alerta`; la empresa las ve en la franja roja (`AvisoEmergencias`)
+  y en el Mapa (`ListaAlertas`, "Atender" con nota) y le llegan por correo.
+  Conducción por viaje (`conduccion`) en el Mapa y calificación de 7 días
+  por conductor (`resumenConduccion`) en Conductores.

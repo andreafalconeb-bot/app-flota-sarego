@@ -8,6 +8,7 @@ import { hoyISO, sumarDias, fecha } from '../lib/formato'
 import type { Conductor } from '../lib/tipos'
 import { Campo, ErrorMsg, Modal, Pill, Vacio, mensajeError } from '../components/ui'
 import { Bloqueado } from '../components/costoCompleto'
+import { resumenConduccion } from '../lib/calculos'
 import { SERVIDOR_GPS, TRACCAR_ANDROID, TRACCAR_IOS } from './PortalChofer'
 
 /** Teléfono venezolano a formato de WhatsApp: 0412-1234567 → 584121234567. */
@@ -122,11 +123,16 @@ export default function Conductores() {
         </section>
         <section className="tarjeta pila">
           <h2>Conductores</h2>
+          <span className="sec chico">
+            Límites de velocidad según el tipo de operación del vehículo:{' '}
+            {Object.entries(e.empresa?.velocidad_max ?? { carretera: 80, urbano: 50, mina: 40, patio: 20 }).filter(([k]) => k !== 'otro').map(([k, v]) => `${k} ${v}`).join(' · ')} km/h.
+            La calificación parte de 100 y baja 2 por minuto sobre el límite, 5 por frenada o aceleración brusca y 1 por cada 10 km/h de la máxima sobre el límite.
+          </span>
           {conductores.length === 0 ? (
             <Vacio>Agrega a tus conductores: nombre y teléfono.</Vacio>
           ) : (
             <table>
-              <thead><tr><th>Nombre</th><th>Teléfono</th><th>Términos</th><th>Enlace</th><th /></tr></thead>
+              <thead><tr><th>Nombre</th><th>Teléfono</th><th>Términos</th><th title="Últimos 7 días, ponderada por km">Conducción (7 días)</th><th>Enlace</th><th /></tr></thead>
               <tbody>
                 {conductores.map((c) => <FilaConductor key={c.id} c={c} onEditar={() => setEditar(c)} />)}
               </tbody>
@@ -150,6 +156,19 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
       <td><b>{c.nombre}</b>{c.cedula && <div className="sec chico">C.I. {c.cedula}</div>}</td>
       <td className="chico">{c.telefono ?? '—'}</td>
       <td>{c.terminos_aceptados_at ? <Pill tono="ok">Aceptados</Pill> : <Pill tono="alerta">Pendiente</Pill>}</td>
+      <td>
+        {(() => {
+          const desde = new Date(Date.now() - 7 * 86400000).toISOString()
+          const r = resumenConduccion(e.datos.viajes.filter((v) => v.conductor_id === c.id && v.fin && v.inicio >= desde))
+          if (r.calificacion == null) return <span className="sec chico">{r.viajes ? `${r.viajes} viajes` : 'Sin viajes'}</span>
+          return (
+            <span title={`${r.viajes} viajes · ${Math.round(r.km)} km · ${r.minExceso.toFixed(1)} min en exceso · ${r.bruscas} maniobras bruscas · máxima ${r.maxKmh} km/h`}>
+              <Pill tono={r.calificacion >= 85 ? 'ok' : r.calificacion >= 65 ? 'alerta' : 'critico'}>{r.calificacion}/100</Pill>
+              <div className="sec chico">{r.viajes} viajes · {Math.round(r.km)} km</div>
+            </span>
+          )
+        })()}
+      </td>
       <td className="chico">
         {listo ? (
           <div className="fila" style={{ gap: 4 }}>

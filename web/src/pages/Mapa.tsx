@@ -11,7 +11,9 @@ import { fechaHora } from '../lib/formato'
 import type { Posicion, Viaje } from '../lib/tipos'
 import { ErrorMsg, Pill, Vacio, mensajeError } from '../components/ui'
 import { Bloqueado } from '../components/costoCompleto'
-import { alertaViaje } from '../lib/calculos'
+import { alertaViaje, TIPOS_ALERTA } from '../lib/calculos'
+import { ListaAlertas, useAlertas } from '../components/alertas'
+import type { Alerta } from '../lib/tipos'
 
 // Centro de Venezuela
 const VENEZUELA: L.LatLngExpression = [7.5, -66.2]
@@ -28,6 +30,8 @@ export default function Mapa() {
   const [viajeVisto, setViajeVisto] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
+  const { alertas: emergencias } = useAlertas(true, 20)
+  const [alertaVista, setAlertaVista] = useState<Alerta | null>(null)
   // Los viajes los abre y cierra el chofer: se leen de la nube, no de la copia local
   const [viajes, setViajes] = useState<Viaje[]>(e.datos.viajes)
   const abiertos = useMemo(() => viajes.filter((v) => !v.fin), [viajes])
@@ -122,10 +126,19 @@ export default function Mapa() {
         puntos.push(ll)
       }
     }
-    if (puntos.length === 1) m.setView(puntos[0], 13)
+    for (const a of alertaVista ? [alertaVista] : ruta ? [] : emergencias) {
+      if (a.lat == null || a.lng == null) continue
+      const ll = L.latLng(a.lat, a.lng)
+      const t = TIPOS_ALERTA[a.tipo]
+      L.marker(ll, { icon: L.divIcon({ className: 'marca-vehiculo', html: `<span style="background:${t?.emergencia ? '#c62828' : '#e08a00'}">${t?.icono ?? '!'} ${(t?.nombre ?? '').replace(/[<>&"]/g, '')}</span>` }) })
+        .bindPopup(`<b>${(t?.nombre ?? '').replace(/[<>&"]/g, '')}</b><br>${fechaHora(a.ts)}`).addTo(g)
+      if (alertaVista) puntos.splice(0, puntos.length, ll)
+      else puntos.push(ll)
+    }
+    if (puntos.length === 1) m.setView(puntos[0], alertaVista ? 15 : 13)
     else if (puntos.length > 1) m.fitBounds(L.latLngBounds(puntos), { padding: [30, 30] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ruta, ultimas])
+  }, [ruta, ultimas, emergencias, alertaVista])
 
   return (
     <div className="pila" style={{ gap: 14 }}>
@@ -134,7 +147,7 @@ export default function Mapa() {
           <h1>Mapa</h1>
           <div className="sec chico">Vehículos con viaje abierto (se actualiza cada minuto) y el recorrido de cada viaje. <Link to={`/e/${e.empresa?.id}/conductores`}>Conductores y asignación</Link></div>
         </div>
-        {ruta && <button onClick={() => { setRuta(null); setViajeVisto(null) }}>Ver todos los vehículos</button>}
+        {(ruta || alertaVista) && <button onClick={() => { setRuta(null); setViajeVisto(null); setAlertaVista(null) }}>Ver todos los vehículos</button>}
       </div>
       <Bloqueado que="El rastreo GPS con el teléfono del chofer" funcion="gps">
         <div className="tarjeta" style={{ padding: 0, overflow: 'hidden' }}>
@@ -144,6 +157,7 @@ export default function Mapa() {
         {cargando && <span className="sec chico">Buscando posiciones…</span>}
         {!ruta && abiertos.length > 0 && ultimas.length === 0 && !cargando && <div className="aviso">Hay viajes abiertos, pero todavía no llegan posiciones. Revisa que el chofer tenga Traccar encendido con su código.</div>}
         <ErrorMsg error={error} />
+        <ListaAlertas onVer={(a) => { setRuta(null); setViajeVisto(null); setAlertaVista(a); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
         <section className="tarjeta pila">
           <h2>Viajes</h2>
           {recientes.length === 0 ? (
@@ -151,7 +165,7 @@ export default function Mapa() {
           ) : (
             <div className="tabla-wrap">
               <table>
-                <thead><tr><th>Vehículo</th><th>Conductor</th><th>Inicio</th><th>Fin</th><th className="num">Por odómetro</th><th className="num">Por GPS</th><th /></tr></thead>
+                <thead><tr><th>Vehículo</th><th>Conductor</th><th>Inicio</th><th>Fin</th><th className="num">Por odómetro</th><th className="num">Por GPS</th><th className="num">Conducción</th><th /></tr></thead>
                 <tbody>
                   {recientes.map((v) => {
                     const a = activo(v.activo_id)
@@ -166,6 +180,14 @@ export default function Mapa() {
                         <td className="chico">{v.fin ? fechaHora(v.fin) : <Pill tono={alerta ? 'alerta' : 'ok'}>{alerta ?? 'En curso'}</Pill>}</td>
                         <td className="num">{recorrido != null ? `${fmt(recorrido, 1)} ${unidad}` : '—'}</td>
                         <td className="num">{v.fin || v.km_gps ? `${fmt(v.km_gps, 1)} km` : '—'}<div className="sec chico">{v.puntos} puntos</div></td>
+                        <td className="num">
+                          {v.conduccion && v.km_gps > 0 ? (
+                            <span title={`Máxima ${v.conduccion.max_kmh} km/h (límite ${v.conduccion.limite_kmh}) · ${v.conduccion.min_exceso} min en exceso · ${v.conduccion.frenadas} frenadas y ${v.conduccion.aceleraciones} aceleraciones bruscas · ${v.conduccion.min_detenido} min detenido · ${v.conduccion.km_noche} km de noche`}>
+                              <Pill tono={v.conduccion.calificacion >= 85 ? 'ok' : v.conduccion.calificacion >= 65 ? 'alerta' : 'critico'}>{v.conduccion.calificacion}/100</Pill>
+                              <div className="sec chico">máx {v.conduccion.max_kmh} km/h</div>
+                            </span>
+                          ) : '—'}
+                        </td>
                         <td><button className="chico" disabled={!v.puntos} onClick={() => void verRuta(v)}>Ver recorrido</button></td>
                       </tr>
                     )

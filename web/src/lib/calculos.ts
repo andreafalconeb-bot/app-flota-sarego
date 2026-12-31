@@ -2376,3 +2376,61 @@ export function alertaViaje(v: Pick<Viaje, 'inicio' | 'fin' | 'ultima_posicion_a
   if (horas(ultima) > VIAJE_HORAS_SIN_SENAL) return v.ultima_posicion_at ? `Sin posiciones hace ${Math.floor(horas(ultima))} h` : 'No llegan posiciones'
   return null
 }
+
+// ------------------------------------------------------------
+// Emergencias y conducción (0178, Andrea 31/dic/2026)
+// ------------------------------------------------------------
+
+export const TIPOS_ALERTA: Record<string, { nombre: string; icono: string; emergencia: boolean }> = {
+  accidente: { nombre: 'Accidente', icono: '🚑', emergencia: true },
+  medica: { nombre: 'Emergencia médica', icono: '🩺', emergencia: true },
+  robo: { nombre: 'Robo o asalto', icono: '🚨', emergencia: true },
+  sos: { nombre: 'SOS', icono: '🆘', emergencia: true },
+  choque: { nombre: 'Posible choque', icono: '💥', emergencia: true },
+  averia: { nombre: 'Avería', icono: '🔧', emergencia: false },
+  neumatico: { nombre: 'Neumático', icono: '🛞', emergencia: false },
+  velocidad: { nombre: 'Exceso de velocidad', icono: '⚡', emergencia: false },
+}
+
+/** Golpe que dispara la pregunta "¿Estás bien?" (aceleración sin gravedad, en g). */
+export const CHOQUE_G = 3.5
+/** Velocidad mínima reciente para tomar en serio un golpe (un teléfono que se cae en el patio no es un choque). */
+export const CHOQUE_VEL_MIN = 20
+export const G = 9.81
+
+/**
+ * ¿Posible choque? Golpe de al menos 3,5 g con el vehículo andando hace poco
+ * (más de 20 km/h en los últimos 15 s). Solo funciona con el portal abierto.
+ */
+export function esPosibleChoque(g: number, velRecienteKmh: number | null): boolean {
+  return g >= CHOQUE_G && velRecienteKmh != null && velRecienteKmh >= CHOQUE_VEL_MIN
+}
+
+/** Magnitud de una aceleración (m/s²) en g. */
+export function enG(x: number | null, y: number | null, z: number | null): number {
+  return Math.sqrt((x ?? 0) ** 2 + (y ?? 0) ** 2 + (z ?? 0) ** 2) / G
+}
+
+export interface ResumenConductor {
+  viajes: number
+  km: number
+  calificacion: number | null
+  minExceso: number
+  bruscas: number
+  maxKmh: number
+}
+
+/** Conducción de un conductor en un período: calificación ponderada por km. */
+export function resumenConduccion(viajes: Pick<Viaje, 'km_gps' | 'conduccion'>[]): ResumenConductor {
+  const con = viajes.filter((v) => v.conduccion)
+  const km = viajes.reduce((s, v) => s + (Number(v.km_gps) || 0), 0)
+  const peso = con.reduce((s, v) => s + Math.max(Number(v.km_gps) || 0, 1), 0)
+  return {
+    viajes: viajes.length,
+    km,
+    calificacion: con.length ? Math.round(con.reduce((s, v) => s + v.conduccion!.calificacion * Math.max(Number(v.km_gps) || 0, 1), 0) / peso) : null,
+    minExceso: con.reduce((s, v) => s + Number(v.conduccion!.min_exceso || 0), 0),
+    bruscas: con.reduce((s, v) => s + Number(v.conduccion!.frenadas || 0) + Number(v.conduccion!.aceleraciones || 0), 0),
+    maxKmh: con.reduce((m, v) => Math.max(m, Number(v.conduccion!.max_kmh || 0)), 0),
+  }
+}
