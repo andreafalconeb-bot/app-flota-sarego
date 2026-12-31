@@ -187,6 +187,10 @@
 - **Recuperar contraseña** (Andrea, 31/dic/2026): `pages/OlvideClave.tsx` y
   `pages/NuevaClave.tsx` (`/nueva-clave`), con la Edge Function
   `recuperar-clave` del repo retail (0181). Iguales en la B2B.
+  **Las tres apps son totalmente independientes** (Andrea, 31/dic/2026): la recuperación
+  solo usa la cuenta de la app donde se pide y nunca manda el enlace de otra; si ahí no
+  tiene cuenta y el correo es conocido, le avisa "No tienes cuenta de <app>" sin nombrar
+  la otra. `NuevaClave` revisa `cuenta_de_app` y rechaza un enlace de otra app.
 - **Cuentas aparte** (0184, Andrea 31/dic/2026): EnMarcha no comparte
   usuarios ni claves con la B2B ni la retail (`lib/entrar.ts`). El ingeniero
   autorizado entra con su cuenta de EnMarcha, que se crea al autorizarlo.
