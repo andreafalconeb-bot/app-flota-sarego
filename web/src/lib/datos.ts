@@ -282,6 +282,12 @@ export async function olvidarEmpresa(empresa: string) {
   for (const c of await cola(empresa)) await d.delete('cola', c.n!)
 }
 
+/** Deja en este equipo solo las copias de las empresas que todavía puede ver. */
+export async function olvidarOtras(permitidas: string[]) {
+  const guardadas = (await (await db()).getAllKeys('copia')) as string[]
+  for (const id of guardadas) if (!permitidas.includes(id)) await olvidarEmpresa(id)
+}
+
 export function nuevoId(): string {
   return crypto.randomUUID()
 }

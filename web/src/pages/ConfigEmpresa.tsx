@@ -6,7 +6,7 @@ import { SUCURSALES } from '../lib/catalogos'
 import { fechaHora } from '../lib/formato'
 import { Campo, ErrorMsg, Selector, Vacio, mensajeError, num, useCarga } from '../components/ui'
 
-/** Datos de la empresa, plan y límites. Solo personal de SAREGO; plan y límites, la gerencia B2B. */
+/** Datos de la empresa, plan y límites. Solo el administrador de la app (0177). */
 export default function ConfigEmpresa() {
   const e = useEmpresa()
   const { yo } = useSesion()
@@ -33,8 +33,8 @@ export default function ConfigEmpresa() {
     return (data ?? []) as { user_id: string; nombre: string }[]
   }, [])
 
-  if (e.rol !== 'sarego') return <Vacio>Esta sección es del personal del distribuidor.</Vacio>
   const gestion = yo?.esGestion ?? false
+  if (e.rol !== 'sarego' || !gestion) return <Vacio>Esta sección es del administrador de EnMarcha.</Vacio>
 
   const guardar = async () => {
     setEnviando(true)
@@ -91,7 +91,6 @@ export default function ConfigEmpresa() {
       <Asignados empresaId={emp.id} gestion={gestion} online={e.online} />
       <section className="tarjeta pila">
         <h2>Versión y bloqueo</h2>
-        {!gestion && <span className="sec chico">Solo la gerencia B2B (gerente u oficina) cambia la versión y los límites.</span>}
         <div className="grid grid-2">
           <Campo etiqueta="Versión">
             <select disabled={!gestion} value={f.plan} onChange={(x) => setF({ ...f, plan: x.target.value as typeof f.plan })}>
@@ -122,9 +121,8 @@ interface Asignado { id: string; user_id: string; nombre: string; rol: 'ingenier
 interface Persona { id: string; nombre: string; tipo: 'ingeniero' | 'vendedor' }
 
 /**
- * Personal de SAREGO asignado a la empresa (migración 0129): cada
- * ingeniero o vendedor ve solo las empresas que tiene asignadas; el
- * administrador (gestión) las ve todas y hace las asignaciones.
+ * Ingenieros que el distribuidor le propone a la empresa. Asignarlos no
+ * les da acceso: los autoriza el cliente en "Usuarios" (migración 0177).
  */
 function Asignados({ empresaId, gestion, online }: { empresaId: string; gestion: boolean; online: boolean }) {
   const { datos: asignados, recargar } = useCarga(async () => {
@@ -139,20 +137,19 @@ function Asignados({ empresaId, gestion, online }: { empresaId: string; gestion:
     return (data ?? []) as Persona[]
   }, [gestion])
   const [quien, setQuien] = useState('')
-  const [rol, setRol] = useState<'ingeniero' | 'vendedor'>('vendedor')
   const [error, setError] = useState<string | null>(null)
   const ya = new Set((asignados ?? []).map((a) => a.user_id))
   const libres = (personal ?? []).filter((p) => !ya.has(p.id))
 
   const asignar = async () => {
     setError(null)
-    const { error: e } = await supabase.from('flota_asignaciones').insert({ empresa_id: empresaId, user_id: quien, rol })
+    const { error: e } = await supabase.from('flota_asignaciones').insert({ empresa_id: empresaId, user_id: quien, rol: 'ingeniero' })
     if (e) return setError(e.message)
     setQuien('')
     await recargar()
   }
   const quitar = async (a: Asignado) => {
-    if (!confirm(`¿Quitarle la empresa a ${a.nombre}? Dejará de verla.`)) return
+    if (!confirm(`¿Dejar de proponerle ${a.nombre} al cliente? Si el cliente ya lo autorizó, conserva el acceso hasta que se lo quiten en “Usuarios”.`)) return
     setError(null)
     const { error: e } = await supabase.from('flota_asignaciones').delete().eq('id', a.id)
     if (e) return setError(e.message)
@@ -161,10 +158,10 @@ function Asignados({ empresaId, gestion, online }: { empresaId: string; gestion:
 
   return (
     <section className="tarjeta pila">
-      <h2>Personal del distribuidor asignado</h2>
+      <h2>Ingenieros propuestos al cliente</h2>
       <span className="sec chico">
-        Los ingenieros y vendedores del distribuidor ven solo las empresas que tienen asignadas. El administrador ve todas
-        {gestion ? ' y asigna aquí.' : '; pídele que te asigne o te quite empresas.'}
+        Asignar a un ingeniero solo se lo propone al cliente. No ve ningún dato hasta que el administrador de la empresa lo
+        autorice en “Usuarios”.
       </span>
       {(asignados ?? []).length === 0 ? (
         <span className="chico">Nadie asignado todavía.</span>
@@ -174,7 +171,7 @@ function Asignados({ empresaId, gestion, online }: { empresaId: string; gestion:
             {asignados!.map((a) => (
               <tr key={a.id}>
                 <td>{a.nombre}</td>
-                <td className="sec chico">{a.rol === 'ingeniero' ? 'Ingeniero' : 'Vendedor'}</td>
+                <td className="sec chico">{a.rol === 'ingeniero' ? 'Ingeniero' : 'Vendedor: no puede ver los datos'}</td>
                 <td className="num">{gestion && <button className="chico" disabled={!online} onClick={() => void quitar(a)}>Quitar</button>}</td>
               </tr>
             ))}
@@ -183,17 +180,9 @@ function Asignados({ empresaId, gestion, online }: { empresaId: string; gestion:
       )}
       {gestion && (
         <div className="fila">
-          <select value={quien} onChange={(x) => {
-            setQuien(x.target.value)
-            const p = libres.find((y) => y.id === x.target.value)
-            if (p) setRol(p.tipo)
-          }} style={{ maxWidth: 280 }}>
-            <option value="">Elige a quién asignar…</option>
+          <select value={quien} onChange={(x) => setQuien(x.target.value)} style={{ maxWidth: 280 }}>
+            <option value="">Elige un ingeniero…</option>
             {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-          </select>
-          <select value={rol} onChange={(x) => setRol(x.target.value as typeof rol)} style={{ maxWidth: 150 }}>
-            <option value="vendedor">Vendedor</option>
-            <option value="ingeniero">Ingeniero</option>
           </select>
           <button className="primario" disabled={!quien || !online} onClick={() => void asignar()}>Asignar</button>
         </div>

@@ -76,8 +76,71 @@ export default function Usuarios() {
           </table>
         </div>
       )}
+      <Ingenieros empresaId={empresaId} esCliente={e.rol === 'admin'} />
       {invitar && <Invitar empresaId={empresaId} onCerrar={() => setInvitar(false)} onListo={() => void recargar()} />}
     </div>
+  )
+}
+
+interface Ingeniero {
+  user_id: string
+  nombre: string
+  autorizado: boolean
+  autorizado_at: string | null
+  autorizado_por: string | null
+}
+
+/** El cliente decide qué ingeniero del distribuidor ve sus datos (migración 0177). */
+function Ingenieros({ empresaId, esCliente }: { empresaId: string; esCliente: boolean }) {
+  const [error, setError] = useState<string | null>(null)
+  const [trabajando, setTrabajando] = useState(false)
+  const { datos, error: errorCarga, recargar } = useCarga(async () => {
+    const { data, error } = await supabase.rpc('flota_ingenieros', { p_empresa: empresaId })
+    if (error) throw new Error(error.message)
+    return (data ?? []) as Ingeniero[]
+  }, [empresaId])
+
+  const cambiar = async (i: Ingeniero) => {
+    const pregunta = i.autorizado
+      ? `¿Quitarle el acceso a ${i.nombre}? Deja de ver los datos de la empresa.`
+      : `¿Autorizar a ${i.nombre}? Podrá ver todos los datos de tu empresa y cargar información técnica. Le quitas el acceso cuando quieras.`
+    if (!confirm(pregunta)) return
+    setTrabajando(true)
+    setError(null)
+    const { error } = await supabase.rpc(i.autorizado ? 'flota_revocar_ingeniero' : 'flota_autorizar_ingeniero', { p_empresa: empresaId, p_user: i.user_id })
+    if (error) setError(mensajeError(error))
+    await recargar()
+    setTrabajando(false)
+  }
+
+  return (
+    <section className="tarjeta pila">
+      <h2>Asesoría de tu distribuidor</h2>
+      <span className="sec chico">
+        Nadie de tu distribuidor ve los datos de tu empresa si tú no lo autorizas. Si quieres que un ingeniero te asesore, autorízalo aquí.
+        Los vendedores y gerentes comerciales no pueden recibir acceso.
+      </span>
+      <ErrorMsg error={errorCarga ?? error} />
+      {datos && datos.length === 0 && <span className="chico">Tu distribuidor todavía no te ha asignado un ingeniero.</span>}
+      {(datos ?? []).map((i) => (
+        <div key={i.user_id} className="fila-entre">
+          <div>
+            <b>{i.nombre}</b> {i.autorizado ? <Pill tono="ok">Autorizado</Pill> : <Pill>Sin acceso</Pill>}
+            {i.autorizado && (
+              <div className="sec chico">
+                Desde el {fecha(i.autorizado_at)}
+                {i.autorizado_por && ` · lo autorizó ${i.autorizado_por}`}
+              </div>
+            )}
+          </div>
+          {i.autorizado ? (
+            <button className="chico" disabled={trabajando} onClick={() => void cambiar(i)}>Quitar acceso</button>
+          ) : (
+            esCliente && <button className="primario chico" disabled={trabajando} onClick={() => void cambiar(i)}>Autorizar</button>
+          )}
+        </div>
+      ))}
+    </section>
   )
 }
 

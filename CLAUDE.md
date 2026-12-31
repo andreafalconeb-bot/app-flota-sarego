@@ -23,6 +23,14 @@
   supervisor de la retail) ve solo las empresas que tiene asignadas; la
   gestión (admin, gerente y oficina B2B) ve todas y asigna desde
   "Empresa" (migración 0129).
+- **Privacidad** (Andrea, 31/dic/2026; migración 0177, reemplaza el punto
+  anterior): los datos son del cliente y SAREGO cuenta como tercero. Los
+  ven los administradores de la app (`yo.esGestion`, tabla
+  `flota_administradores`) y el ingeniero que el cliente autorice en
+  "Usuarios" (`Ingenieros` en `pages/Usuarios.tsx`). Nunca vendedores ni
+  gerentes. `e.rol === 'sarego'` es uno de esos dos; el ingeniero carga
+  información técnica pero no administra usuarios ni borra. Quien pierde el
+  acceso pierde también la copia local (`olvidarEmpresa`, `olvidarOtras`).
 - Neumáticos: cada uno tiene serial propio (`numero`, lo pone la base);
   la marca a fuego es opcional y se repite. Las facturas de neumáticos
   de SAREGO las carga el personal asignado y el cliente las recibe

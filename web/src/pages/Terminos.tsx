@@ -44,12 +44,12 @@ export default function Terminos() {
               </div>
             )}
             <div className="aviso alerta">
-              <b>Importante:</b> tu distribuidor autorizado, su personal técnico y los asistentes de inteligencia artificial
-              de EnMarcha pueden ver y analizar todos los datos que cargues.
+              <b>Importante:</b> los datos son de tu empresa. Tu distribuidor no los ve, salvo el ingeniero que tu empresa autorice.
+              Los administradores de EnMarcha pueden verlos solo para administrar la aplicación.
             </div>
             <label className="check">
               <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
-              <span>Leí los términos y los acepto, incluido el acceso de tu distribuidor y de los asistentes de IA a los datos.</span>
+              <span>Leí los términos y los acepto.</span>
             </label>
             <ErrorMsg error={error} />
             <div className="fila">
