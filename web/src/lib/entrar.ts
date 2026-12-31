@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
 /**
- * Cada app tiene sus propias cuentas y claves (migración 0183 del repo
+ * Cada app tiene sus propias cuentas y claves (migración 0184 del repo
  * retail). Si el correo de la persona ya lo usa su cuenta de otra app, la de
  * esta entra con un correo interno (`<correo>.flota.invalid`): se prueban los
  * dos y se acepta solo la cuenta de esta app. Se comprueba con un cliente
