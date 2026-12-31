@@ -4,7 +4,7 @@
 name = "app-flota-sarego"
 compatibility_date = "2026-01-01"
 workers_dev = true
-# El worker decide por dominio (presentación, panel, redirecciones y mudanza)
+# El worker decide por dominio (presentación, panel y redirecciones)
 # y sirve el manifiesto del chofer; lo demás son assets
 main = "worker/index.ts"
 
@@ -23,8 +23,7 @@ allowed_sender_addresses = ["notificaciones@cuidaloia.com"]
 
 # Crea el DNS y el certificado de cada dominio (todos en la misma cuenta de
 # Cloudflare). Panel: cuidaloia.app. Presentación: cuidaloia.com. cuidalo-ia.com y
-# los www redirigen. El viejo (flota.distribuidorasarego.com) queda solo para la
-# mudanza: se quita cuando ya nadie entre por ahí (ver CLAUDE.md).
+# los www redirigen.
 [[routes]]
 pattern = "cuidaloia.app"
 custom_domain = true
@@ -47,8 +46,4 @@ custom_domain = true
 
 [[routes]]
 pattern = "www.cuidalo-ia.com"
-custom_domain = true
-
-[[routes]]
-pattern = "flota.distribuidorasarego.com"
 custom_domain = true

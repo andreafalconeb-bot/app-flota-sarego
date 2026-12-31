@@ -9,10 +9,8 @@
 - **Dominios** (Andrea, 31/dic/2026): panel en **cuidaloia.app**; presentación y
   correo en **cuidaloia.com** (`worker/landing.ts`); cuidalo-ia.com y los www
   redirigen (`worker/index.ts`, rutas en `wrangler.toml`). **Nada de la app queda en
-  distribuidorasarego.com.** El viejo `flota.distribuidorasarego.com` solo muda a la
-  gente (`lib/mudanza.ts`, `pages/Mudanza.tsx`): sube la cola local pendiente y pasa a
-  cuidaloia.app con la misma ruta (el chofer con su enlace y la marca de Traccar). Se
-  quita de `wrangler.toml` cuando ya nadie entre por ahí. Constantes en `lib/marca.ts`.
+  distribuidorasarego.com.** El viejo `flota.distribuidorasarego.com`
+  se quitó (Andrea, 31/dic/2026: era de prueba), sin mudanza. Constantes en `lib/marca.ts`.
   Correos **sin Resend** (Andrea, 31/dic/2026): salen por Cloudflare Email Service desde
   este Worker (`POST /api/correo`, `worker/correo.ts`, binding `CORREO`, clave
   `CORREO_CLAVE`), remitente `notificaciones@cuidaloia.com`; las Edge Functions lo llaman
