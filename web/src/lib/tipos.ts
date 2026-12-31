@@ -190,6 +190,26 @@ export interface Conduccion {
   km_noche: number
   intervalo_seg: number
   calificacion: number
+  /** Del tablero del chofer (0187); faltan en los viajes de antes */
+  curvas?: number
+  severas?: number
+  tablero_pct?: number
+}
+
+/** Maniobra brusca detectada por el tablero del chofer (0187). Se consulta con internet. */
+export interface EventoConduccionGuardado {
+  id: string
+  viaje_id: string
+  tipo: 'frenada' | 'aceleracion' | 'curva'
+  severa: boolean
+  ts: string
+  lat: number | null
+  lng: number | null
+  vel_ini: number
+  vel_fin: number
+  segundos: number
+  intensidad: number
+  g_acel: number | null
 }
 
 export type TipoAlerta = 'accidente' | 'medica' | 'averia' | 'neumatico' | 'robo' | 'sos' | 'choque' | 'velocidad'

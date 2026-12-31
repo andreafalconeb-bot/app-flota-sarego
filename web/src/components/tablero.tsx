@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import media from 'nosleep.js/src/media.js'
 import { supabase } from '../lib/supabase'
-import { CHOQUE_G, TIPOS_ALERTA, enG, esPosibleChoque } from '../lib/calculos'
+import { CHOQUE_G, DetectorConduccion, TIPOS_ALERTA, enG, esPosibleChoque } from '../lib/calculos'
+import { anotarEvento, anotarSegundos, enviarTablero } from '../lib/tableroCola'
 
 type Ubicacion = { lat: number; lng: number; precision_m: number; velocidad_kmh: number | null; ts: number }
 
@@ -132,7 +133,7 @@ function crearVideoDespierto(): HTMLVideoElement {
  * y la detección de posible choque. Pantalla siempre encendida. Solo
  * mientras esta página esté abierta.
  */
-export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; viajeAbierto: boolean; vehiculo?: string }) {
+export function ModoTablero({ token, viajeAbierto, viajeId, vehiculo }: { token: string; viajeAbierto: boolean; viajeId?: string; vehiculo?: string }) {
   const [activo, setActivo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [vel, setVel] = useState<number | null>(null)
@@ -150,8 +151,14 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
     return () => clearTimeout(t)
   }, [activo, error, resultado])
   const ultima = useRef<Ubicacion | null>(null)
+  // Maniobras bruscas detectadas aquí (0187): solo sale el evento
+  const detector = useRef(new DetectorConduccion())
+  const gMax = useRef<number | null>(null)
+  const [maniobra, setManiobra] = useState<string | null>(null)
   const velMax15 = useRef<{ v: number; ts: number }[]>([])
   const bloqueo = useRef<WakeLockSentinel | null>(null)
+  /** Última lectura real del acelerómetro; sin lecturas recientes, las maniobras se toman solo del GPS */
+  const ultimoMovimiento = useRef(0)
   const video = useRef<HTMLVideoElement | null>(null)
   // El iPhone no vibra: los avisos suenan. El audio se habilita con el toque de "Encender"
   const audio = useRef<AudioContext | null>(null)
@@ -217,10 +224,42 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
       }
       ultima.current = { lat: p.coords.latitude, lng: p.coords.longitude, precision_m: p.coords.accuracy, velocidad_kmh: kmh, ts: ahora }
       setVel(kmh)
+      if (kmh != null && viajeId) {
+        const rumbo = p.coords.heading != null && !Number.isNaN(p.coords.heading) && kmh > 5 ? p.coords.heading : null
+        const g = ahora - ultimoMovimiento.current < 2000 ? gMax.current : null
+        gMax.current = null
+        for (const ev of detector.current.agregar({ ts: ahora, lat: p.coords.latitude, lng: p.coords.longitude, kmh, rumbo, precision_m: p.coords.accuracy, gAcel: g })) {
+          anotarEvento(viajeId, ev)
+          setManiobra(`${ev.tipo === 'frenada' ? 'Frenada' : ev.tipo === 'aceleracion' ? 'Aceleración' : 'Curva'} ${ev.severa ? 'muy brusca' : 'brusca'}: quedó registrada`)
+          pitar(1, 150)
+        }
+      }
       if (kmh != null) velMax15.current = [...velMax15.current.filter((x) => ahora - x.ts < 15000), { v: kmh, ts: ahora }]
     }, () => setError('Sin permiso de ubicación: actívalo para ver la velocidad.'), { enableHighAccuracy: true, maximumAge: 1000 })
-    return () => navigator.geolocation.clearWatch(id)
-  }, [activo])
+    return () => {
+      navigator.geolocation.clearWatch(id)
+      if (viajeId) for (const ev of detector.current.cerrarTodo()) anotarEvento(viajeId, ev)
+    }
+  }, [activo, viajeId, pitar])
+
+  // Tiempo con el tablero encendido (y en pantalla) durante el viaje; cada minuto se manda
+  useEffect(() => {
+    if (!activo || !viajeAbierto || !viajeId) return
+    let antes = Date.now()
+    const t = setInterval(() => {
+      const ahora = Date.now()
+      const seg = (ahora - antes) / 1000
+      antes = ahora
+      if (document.visibilityState === 'visible' && seg <= 15) anotarSegundos(viajeId, seg)
+    }, 5000)
+    const envio = setInterval(() => void enviarTablero(token).catch(() => {}), 60000)
+    return () => { clearInterval(t); clearInterval(envio); void enviarTablero(token).catch(() => {}) }
+  }, [activo, viajeAbierto, viajeId, token])
+  useEffect(() => {
+    if (!maniobra) return
+    const t = setTimeout(() => setManiobra(null), 5000)
+    return () => clearTimeout(t)
+  }, [maniobra])
 
   // Sobre el límite: cuenta el tiempo (para adelantar) y vibra al acabarse
   useEffect(() => {
@@ -243,9 +282,12 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
   useEffect(() => {
     if (!activo) return
     const mov = (ev: DeviceMotionEvent) => {
-      if (choque) return
       const a = ev.acceleration
       const g = a && a.x != null ? enG(a.x, a.y, a.z) : Math.abs(enG(ev.accelerationIncludingGravity?.x ?? 0, ev.accelerationIncludingGravity?.y ?? 0, ev.accelerationIncludingGravity?.z ?? 0) - 1)
+      // Para confirmar las maniobras: lo más alto desde la última posición
+      const real = (a && a.x != null) || ev.accelerationIncludingGravity?.x != null
+      if (real && Number.isFinite(g)) { ultimoMovimiento.current = Date.now(); gMax.current = Math.max(gMax.current ?? 0, g) }
+      if (choque) return
       if (g < CHOQUE_G) return
       const velReciente = velMax15.current.length ? Math.max(...velMax15.current.map((x) => x.v)) : null
       if (esPosibleChoque(g, velReciente)) { setResultado(null); setQuedan(30); setChoque({ g, desde: Date.now() }) }
@@ -348,6 +390,7 @@ export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; 
         {vel == null && <span className="tablero-aviso chico">Esperando la velocidad del GPS…</span>}
       </div>
       {(error || resultado) && <div className="tablero-mensaje">{resultado ?? error}</div>}
+      {maniobra && !resultado && <div className="tablero-mensaje tablero-maniobra">⚠️ {maniobra}</div>}
       {pidiendo ? (
         <div className="tablero-botones">
           <b className="tablero-pregunta">¿Enviar {TIPOS_ALERTA[pidiendo].nombre}?</b>

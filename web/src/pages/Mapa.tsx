@@ -8,7 +8,7 @@ import 'leaflet/dist/leaflet.css'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/empresa'
 import { fechaHora } from '../lib/formato'
-import type { Posicion, Viaje } from '../lib/tipos'
+import type { EventoConduccionGuardado, Posicion, Viaje } from '../lib/tipos'
 import { Campo, ErrorMsg, Modal, Pill, Vacio, mensajeError, num } from '../components/ui'
 import { Bloqueado } from '../components/costoCompleto'
 import { alertaViaje, TIPOS_ALERTA, compararOdometroGps, kmDeRuta } from '../lib/calculos'
@@ -28,6 +28,7 @@ export default function Mapa() {
   const capa = useRef<L.LayerGroup | null>(null)
   const [ultimas, setUltimas] = useState<Posicion[]>([])
   const [ruta, setRuta] = useState<Posicion[] | null>(null)
+  const [maniobras, setManiobras] = useState<EventoConduccionGuardado[]>([])
   // Recorrido de un vehículo por fecha y hora
   const [dia, setDia] = useState({ activo: '', fecha: hoyISO(), desde: '00:00', hasta: '23:59' })
   const [resumenRuta, setResumenRuta] = useState<string | null>(null)
@@ -101,6 +102,8 @@ export default function Mapa() {
     setError(null)
     const todas = await bajarPosiciones([v.id])
     if (!todas) return
+    const { data: evs } = await supabase.from('flota_eventos_conduccion').select('*').eq('viaje_id', v.id).order('ts')
+    setManiobras((evs ?? []) as EventoConduccionGuardado[])
     const a = activo(v.activo_id)
     setResumenRuta(`${a?.codigo ?? ''} · ${conductor(v.conductor_id)?.nombre ?? ''} · ${fechaHora(v.inicio)} → ${v.fin ? fechaHora(v.fin) : 'en curso'} · ${todas.length} posiciones · ${kmDeRuta(todas).toLocaleString('es-VE')} km por GPS`)
     setRuta(todas)
@@ -113,6 +116,7 @@ export default function Mapa() {
     setError(null)
     setViajeVisto(null)
     setAlertaVista(null)
+    setManiobras([])
     const desde = new Date(`${dia.fecha}T${dia.desde || '00:00'}:00-04:00`).toISOString()
     const hasta = new Date(`${dia.fecha}T${dia.hasta || '23:59'}:59-04:00`).toISOString()
     const { data: vs, error: er } = await supabase.from('flota_viajes').select('*').eq('activo_id', dia.activo).lte('inicio', hasta).or(`fin.is.null,fin.gte.${desde}`)
@@ -169,6 +173,14 @@ export default function Mapa() {
         L.circleMarker(linea[linea.length - 1], { radius: 7, color: '#c62828', fillOpacity: 1 }).bindTooltip(`${hora(ps[ps.length - 1].ts)}`, { permanent: true, direction: 'top' }).addTo(g)
         puntos.push(...linea)
       })
+      // Maniobras bruscas que vio el tablero del chofer
+      for (const ev of maniobras) {
+        if (ev.lat == null || ev.lng == null) continue
+        const nombre = ev.tipo === 'frenada' ? 'Frenada' : ev.tipo === 'aceleracion' ? 'Aceleración' : 'Curva'
+        const detalle = ev.tipo === 'curva' ? `${fmt(ev.intensidad, 2)} g a ${ev.vel_ini} km/h` : `${ev.vel_ini} → ${ev.vel_fin} km/h en ${fmt(ev.segundos, 1)} s`
+        L.circleMarker([ev.lat, ev.lng], { radius: 6, color: ev.severa ? '#c62828' : '#e08a00', fillColor: ev.severa ? '#c62828' : '#e08a00', fillOpacity: 0.9, weight: 2 })
+          .bindTooltip(`${nombre} ${ev.severa ? 'muy brusca' : 'brusca'} · ${hora(ev.ts)} · ${detalle}`).addTo(g)
+      }
     } else {
       for (const p of ultimas) {
         const a = activo(p.activo_id)
@@ -197,7 +209,7 @@ export default function Mapa() {
     if (puntos.length === 1) m.setView(puntos[0], alertaVista ? 15 : 13)
     else if (puntos.length > 1) m.fitBounds(L.latLngBounds(puntos), { padding: [30, 30] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ruta, ultimas, emergencias, alertaVista])
+  }, [ruta, ultimas, emergencias, alertaVista, maniobras])
 
   return (
     <div className="pila" style={{ gap: 14 }}>
@@ -272,9 +284,10 @@ export default function Mapa() {
                         </td>
                         <td className="num">
                           {v.conduccion && v.km_gps > 0 ? (
-                            <span title={`Máxima ${v.conduccion.max_kmh} km/h (límite ${v.conduccion.limite_kmh}) · ${v.conduccion.min_exceso} min en exceso · ${v.conduccion.frenadas} frenadas y ${v.conduccion.aceleraciones} aceleraciones bruscas · ${v.conduccion.min_detenido} min detenido · ${v.conduccion.km_noche} km de noche`}>
+                            <span title={`Máxima ${v.conduccion.max_kmh} km/h (límite ${v.conduccion.limite_kmh}) · ${v.conduccion.min_exceso} min en exceso · ${v.conduccion.frenadas} frenadas, ${v.conduccion.aceleraciones} aceleraciones${v.conduccion.curvas != null ? ` y ${v.conduccion.curvas} curvas` : ''} bruscas${v.conduccion.severas ? ` (${v.conduccion.severas} muy bruscas)` : ''} · ${v.conduccion.tablero_pct != null ? `tablero encendido ${v.conduccion.tablero_pct} % del viaje · ` : ''} ${v.conduccion.min_detenido} min detenido · ${v.conduccion.km_noche} km de noche`}>
                               <Pill tono={v.conduccion.calificacion >= 85 ? 'ok' : v.conduccion.calificacion >= 65 ? 'alerta' : 'critico'}>{v.conduccion.calificacion}/100</Pill>
                               <div className="sec chico">máx {v.conduccion.max_kmh} km/h</div>
+                              {v.conduccion.tablero_pct != null && <div className={`chico ${v.conduccion.tablero_pct < 80 ? 'alerta-texto' : 'sec'}`}>tablero {v.conduccion.tablero_pct} %</div>}
                             </span>
                           ) : '—'}
                         </td>

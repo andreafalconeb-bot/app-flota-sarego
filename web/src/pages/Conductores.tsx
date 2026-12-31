@@ -184,9 +184,10 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
           const r = resumenConduccion(e.datos.viajes.filter((v) => v.conductor_id === c.id && v.fin && v.inicio >= desde))
           if (r.calificacion == null) return <span className="sec chico">{r.viajes ? `${r.viajes} viajes` : 'Sin viajes'}</span>
           return (
-            <span title={`${r.viajes} viajes · ${Math.round(r.km)} km · ${r.minExceso.toFixed(1)} min en exceso · ${r.bruscas} maniobras bruscas · máxima ${r.maxKmh} km/h`}>
+            <span title={`${r.viajes} viajes · ${Math.round(r.km)} km · ${r.minExceso.toFixed(1)} min en exceso · ${r.bruscas} maniobras bruscas ·${r.tableroPct != null ? ` tablero encendido ${r.tableroPct} % ·` : ''} máxima ${r.maxKmh} km/h`}>
               <Pill tono={r.calificacion >= 85 ? 'ok' : r.calificacion >= 65 ? 'alerta' : 'critico'}>{r.calificacion}/100</Pill>
               <div className="sec chico">{r.viajes} viajes · {Math.round(r.km)} km</div>
+              {r.tableroPct != null && <div className={`chico ${r.tableroPct < 80 ? 'alerta-texto' : 'sec'}`} title="Las frenadas, aceleraciones y curvas bruscas solo se miden con el tablero encendido">tablero {r.tableroPct} % del tiempo</div>}
             </span>
           )
         })()}
