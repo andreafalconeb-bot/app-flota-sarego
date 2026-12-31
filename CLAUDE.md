@@ -264,6 +264,11 @@
   parado** (huecos de 13–22 min, 31/dic/2026; Android no pasa de 23 s): el aviso sale
   solo si el GPS del teléfono dice que se mueve (`seMueve`, `useMovimiento`); en el
   monitor, una unidad cuya última posición fue parada sigue "Detenido · última hace N".
+  **Menos sensible** (Andrea, 31/dic/2026: "si no envía por un momentico, no debe
+  molestar"; `nivelAvisoTraccar`): solo cuenta el tiempo que el teléfono lleva
+  moviéndose sin que llegue ninguna ubicación desde que arrancó (2 min quieto reinicia
+  la cuenta; sin GPS en el teléfono no se acusa). A los 4 min, franja amarilla que no
+  tapa nada; a los 12, la pantalla roja. "Voy a terminar el viaje" la aparta 10 min.
   Tablero en iPhone: no vibra (suena, audio habilitado con el toque de Encender) y la
   pantalla se mantiene con un video mudo en bucle (técnica NoSleep, `nosleep.js/src/media.js`).
 - **Configuración de Traccar** (Andrea, 31/dic/2026): `distance=50`, `interval=300`,

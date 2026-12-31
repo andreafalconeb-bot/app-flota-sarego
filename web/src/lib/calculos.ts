@@ -2413,6 +2413,31 @@ export function seMueve(primero: FixGps, ultimo: FixGps): boolean {
   return m > Math.max(150, primero.precision_m + ultimo.precision_m)
 }
 
+/**
+ * Qué tanto avisar que Traccar no manda (Andrea, 31/dic/2026: "no debe ser tan
+ * sensible"). Solo cuenta si el teléfono lleva un rato moviéndose sin que llegue
+ * ninguna ubicación desde que arrancó: al arrancar, el iPhone tarda en despertar a
+ * Traccar y las ubicaciones llegan con 20–40 s de atraso.
+ * - 'suave' (franja amarilla, no tapa nada) a los AVISO_TRACCAR_SUAVE_MIN de marcha.
+ * - 'fuerte' (pantalla roja) a los AVISO_TRACCAR_FUERTE_MIN.
+ */
+export const AVISO_TRACCAR_SUAVE_MIN = 4
+export const AVISO_TRACCAR_FUERTE_MIN = 12
+export function nivelAvisoTraccar(
+  apagado: null | 'sin_inicio' | 'sin_senal',
+  ultimaPosicion: string | null,
+  moviendoDesde: number | null,
+  ahora: number,
+): null | 'suave' | 'fuerte' {
+  if (!apagado || moviendoDesde == null) return null
+  // Llegó algo de cuando ya se movía (con 1 min de margen): Traccar está mandando
+  if (ultimaPosicion && Date.parse(ultimaPosicion) >= moviendoDesde - 60_000) return null
+  const min = (ahora - moviendoDesde) / 60_000
+  if (min >= AVISO_TRACCAR_FUERTE_MIN) return 'fuerte'
+  if (min >= AVISO_TRACCAR_SUAVE_MIN) return 'suave'
+  return null
+}
+
 // ------------------------------------------------------------
 // Emergencias y conducción (0178, Andrea 31/dic/2026)
 // ------------------------------------------------------------
