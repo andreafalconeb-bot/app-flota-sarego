@@ -8,6 +8,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
 import { BotonesEmergencia, ModoTablero } from '../components/tablero'
+import { traccarApagado } from '../lib/calculos'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
 export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12b'
@@ -35,6 +36,8 @@ export const traccarConfigurar = (codigo: string) =>
 export const TRACCAR_ENCENDER = 'org.traccar.client://action/start'
 export const TRACCAR_APAGAR = 'org.traccar.client://action/stop'
 export const TRACCAR_ABRIR = 'org.traccar.client://action/abrir'
+/** La regla para el chofer (Andrea, 31/dic/2026). */
+export const REGLA_TRACCAR = 'Traccar nunca se cierra durante el viaje: solo se sale de ella.'
 const CLAVE_TRACCAR = 'flota-chofer-traccar'
 /** Abre Traccar solo si el chofer ya lo configuró desde aquí (sabemos que está instalado). */
 const lanzarTraccar = (enlace: string) => {
@@ -109,12 +112,16 @@ export default function PortalChofer() {
   const [enviando, setEnviando] = useState(false)
   const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number; conduccion?: { calificacion: number; max_kmh: number; min_exceso: number } | null } | null>(null)
   const [verGuia, setVerGuia] = useState(false)
+  const [consultado, setConsultado] = useState<Date | null>(null)
+  const [ahora, setAhora] = useState(() => new Date())
+  const [posponerHasta, setPosponerHasta] = useState(0)
 
   const cargar = useCallback(async () => {
     const { data, error: e } = await supabase.rpc('flota_chofer_portal', { p_token: token })
     if (e) setError(mensajeError(e))
     else {
       setP(data as Portal)
+      setConsultado(new Date())
       setError(null)
       try { localStorage.setItem(CLAVE, token) } catch { /* sin espacio */ }
     }
@@ -122,12 +129,22 @@ export default function PortalChofer() {
   }, [token])
   useEffect(() => { void cargar() }, [cargar])
   useEffect(() => { manifiestoDelChofer(`${location.origin}/chofer/${token}`) }, [token])
-  // Con un viaje abierto, refresca cada minuto para ver si llegan posiciones
+  // ¿Traccar está apagado? Solo se sabe por las posiciones que llegan a la base
+  const apagado = traccarApagado(p?.viaje ?? null, consultado, ahora)
+  const bloquear = !!apagado && ahora.getTime() > posponerHasta
+  // Con un viaje abierto, refresca cada minuto (cada 20 s si Traccar está apagado)
   useEffect(() => {
     if (!p?.viaje) return
-    const t = setInterval(() => void cargar(), 60000)
-    return () => clearInterval(t)
-  }, [p?.viaje, cargar])
+    const t = setInterval(() => void cargar(), apagado ? 20000 : 60000)
+    const reloj = setInterval(() => setAhora(new Date()), 15000)
+    // Al volver de Traccar u otra app, revisa enseguida
+    const alVolver = () => { if (document.visibilityState === 'visible') { setAhora(new Date()); void cargar() } }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { clearInterval(t); clearInterval(reloj); document.removeEventListener('visibilitychange', alVolver) }
+  }, [p?.viaje, cargar, apagado])
+  useEffect(() => {
+    if (bloquear) try { navigator.vibrate?.([400, 200, 400]) } catch { /* sin vibración */ }
+  }, [bloquear])
 
   const accion = async (fn: () => Promise<{ error: unknown; data?: unknown }>, despues?: (d: unknown) => void) => {
     setEnviando(true)
@@ -182,6 +199,7 @@ export default function PortalChofer() {
                 <div className="aviso alerta chico">Todavía no llega tu ubicación. Revisa que Traccar esté encendido y con tu código.</div>
               )}
               <a className="boton" href={TRACCAR_ENCENDER}>📡 Encender Traccar</a>
+              <div className="aviso chico"><b>Regla:</b> {REGLA_TRACCAR} Puedes bloquear el teléfono, contestar llamadas y usar otras apps.</div>
               <label className="campo">
                 <span>{p.viaje.activo.medidor === 'horas' ? 'Horómetro' : 'Odómetro'} al terminar</span>
                 <input className="entrada-grande" inputMode="decimal" value={lectura} onChange={(e) => setLectura(e.target.value)} />
@@ -203,6 +221,7 @@ export default function PortalChofer() {
           ) : (
             <section className="tarjeta pila">
               <h2>Iniciar viaje</h2>
+              <span className="chico">Al iniciar se enciende Traccar. <b>{REGLA_TRACCAR}</b></span>
               {p.vehiculos.length === 0 ? (
                 <span>No tienes vehículo asignado hoy. Pídele a tu empresa que te lo asigne.</span>
               ) : (
@@ -238,6 +257,27 @@ export default function PortalChofer() {
             </section>
           )}
           {p.pago && <BotonesEmergencia token={token} />}
+          {bloquear && p.viaje && (
+            <div className="traccar-apagado" role="alertdialog" aria-label="Traccar apagado">
+              <h2>📡 {apagado === 'sin_inicio' ? 'Traccar no está enviando tu ubicación' : 'Traccar dejó de enviar tu ubicación'}</h2>
+              <p>
+                {apagado === 'sin_inicio'
+                  ? 'Iniciaste el viaje, pero no ha llegado ninguna ubicación.'
+                  : `La última llegó ${p.viaje.ultima_posicion_at ? hace(p.viaje.ultima_posicion_at) : ''}.`}{' '}
+                Con el viaje abierto, Traccar tiene que estar encendido.
+              </p>
+              <p className="traccar-regla">{REGLA_TRACCAR}</p>
+              <a className="boton primario boton-grande" href={TRACCAR_ENCENDER}>Encender Traccar</a>
+              <button onClick={() => { setAhora(new Date()); void cargar() }}>Ya lo encendí: revisar</button>
+              <p className="chico">
+                Si Traccar está encendido y aun así sale este aviso, toca{' '}
+                <a href={traccarConfigurar(p.codigo_gps)} onClick={() => { try { localStorage.setItem(CLAVE_TRACCAR, '1') } catch { /* */ } }}>Configurar Traccar</a>{' '}
+                y acepta. Revisa también que tenga la ubicación en "Siempre". El aviso se quita solo cuando vuelva a llegar tu ubicación.
+              </p>
+              <button className="chico" onClick={() => setPosponerHasta(Date.now() + 3 * 60_000)}>Voy a terminar el viaje</button>
+              {p.pago && <BotonesEmergencia token={token} />}
+            </div>
+          )}
           {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} vehiculo={p.viaje?.activo.codigo} />}
           <section className="tarjeta pila">
             <button onClick={() => setVerGuia(!verGuia)}>{verGuia ? 'Ocultar' : 'Cómo configurar Traccar Client'}</button>
@@ -256,6 +296,7 @@ export default function PortalChofer() {
                 <li className="sec">En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
                 <li className="sec">En <b>Cambiar ajustes</b>: precisión <b>alta</b>, intervalo de <b>10 segundos</b> y distancia 0.</li>
                 <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
+                <li><b>{REGLA_TRACCAR}</b> Si la cierras (deslizándola hacia arriba), deja de enviar tu ubicación y este portal te pedirá encenderla.</li>
                 <li>
                   En iPhone: Ajustes → Traccar Client → Ubicación en <b>"Siempre"</b> con <b>"Ubicación exacta"</b>, y <b>Actualización en segundo plano</b> encendida.
                   Con el vehículo parado el teléfono manda menos para ahorrar batería (una señal cada 5 minutos); al moverse vuelve a mandar seguido.

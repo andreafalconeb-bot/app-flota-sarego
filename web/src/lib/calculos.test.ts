@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -725,6 +725,24 @@ describe('costo por km y proyección de neumáticos', () => {
   it('sin recorrido en el periodo no hay costo por km', () => {
     const d = base()
     expect(costoOperacion(d.activos[0], d, '2026-11-15', '2026-11-27')).toBeNull()
+  })
+})
+
+describe('traccarApagado (portal del chofer)', () => {
+  const ahora = new Date('2026-12-31T20:00:00Z')
+  const recien = new Date('2026-12-31T19:59:30Z')
+  it('sin viaje o sin consulta reciente no acusa', () => {
+    expect(traccarApagado(null, recien, ahora)).toBeNull()
+    expect(traccarApagado({ inicio: '2026-12-31T19:00:00Z', ultima_posicion_at: null }, new Date('2026-12-31T19:50:00Z'), ahora)).toBeNull()
+    expect(traccarApagado({ inicio: '2026-12-31T19:00:00Z', ultima_posicion_at: null }, null, ahora)).toBeNull()
+  })
+  it('espera la primera posición unos minutos', () => {
+    expect(traccarApagado({ inicio: '2026-12-31T19:58:00Z', ultima_posicion_at: null }, recien, ahora)).toBeNull()
+    expect(traccarApagado({ inicio: '2026-12-31T19:55:00Z', ultima_posicion_at: null }, recien, ahora)).toBe('sin_inicio')
+  })
+  it('avisa si dejan de llegar', () => {
+    expect(traccarApagado({ inicio: '2026-12-31T19:00:00Z', ultima_posicion_at: '2026-12-31T19:54:00Z' }, recien, ahora)).toBeNull()
+    expect(traccarApagado({ inicio: '2026-12-31T19:00:00Z', ultima_posicion_at: '2026-12-31T19:50:00Z' }, recien, ahora)).toBe('sin_senal')
   })
 })
 
