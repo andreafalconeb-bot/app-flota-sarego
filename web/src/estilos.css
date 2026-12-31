@@ -541,3 +541,5 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .tablero-sin-viaje { background: #c62828; color: #fff; font-weight: 700; font-size: 18px; text-align: center; padding: 10px; border-radius: 12px; animation: franja-emergencia 1s ease-in-out infinite; }
 .tablero-maniobra { background: #e08a00; font-weight: 700; }
 .alerta-texto { color: #b26a00; font-weight: 600; }
+.version-app { margin: 24px 0 8px; text-align: center; font-size: 12px; color: #6b7a80; }
+.version-app button { margin-left: 4px; }

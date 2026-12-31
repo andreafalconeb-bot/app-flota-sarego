@@ -1,3 +1,4 @@
+import { Version } from './version'
 import { AvisoEmergencias } from './alertas'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
@@ -108,6 +109,7 @@ export default function Layout() {
           )}
         </div>
         {e.cargando ? <Cargando /> : <Outlet />}
+        <Version />
       </main>
     </>
   )
