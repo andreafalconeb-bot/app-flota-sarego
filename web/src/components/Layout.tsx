@@ -1,3 +1,4 @@
+import { AvisoEmergencias } from './alertas'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useSesion } from '../lib/sesion'
@@ -76,6 +77,7 @@ export default function Layout() {
       </header>
       <main className="contenido">
         <div className="pila" style={{ marginBottom: 12 }}>
+          <AvisoEmergencias />
           {e.empresa.plan === 'gratis' && e.rol === 'sarego' && <span><Pill>Versión gratis</Pill></span>}
           {e.bloqueo.estado === 'aviso' && (
             <div className="aviso alerta">

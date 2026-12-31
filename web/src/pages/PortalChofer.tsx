@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
+import { BotonesEmergencia, ModoTablero } from '../components/tablero'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
 export const TERMINOS_CHOFER_VERSION = 'borrador-2026-12b'
@@ -60,7 +61,7 @@ export default function PortalChofer() {
   const [elegido, setElegido] = useState('')
   const [lectura, setLectura] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number } | null>(null)
+  const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number; conduccion?: { calificacion: number; max_kmh: number; min_exceso: number } | null } | null>(null)
   const [verGuia, setVerGuia] = useState(false)
 
   const cargar = useCallback(async () => {
@@ -119,7 +120,9 @@ export default function PortalChofer() {
         <>
           {resumen && (
             <div className="aviso" role="status">
-              Viaje terminado: <b>{fmt(resumen.recorrido, 1)}</b> por odómetro · <b>{fmt(resumen.km_gps, 1)} km</b> por GPS. Ya puedes apagar Traccar.
+              Viaje terminado: <b>{fmt(resumen.recorrido, 1)}</b> por odómetro · <b>{fmt(resumen.km_gps, 1)} km</b> por GPS.
+              {resumen.conduccion && resumen.km_gps > 0 && <> Tu conducción: <b>{resumen.conduccion.calificacion}/100</b> (máxima {fmt(resumen.conduccion.max_kmh)} km/h{resumen.conduccion.min_exceso > 0 ? `, ${fmt(resumen.conduccion.min_exceso, 1)} min sobre el límite` : ''}).</>}
+              {' '}Ya puedes apagar Traccar.
             </div>
           )}
           {p.viaje ? (
@@ -136,7 +139,7 @@ export default function PortalChofer() {
                 <input className="entrada-grande" inputMode="decimal" value={lectura} onChange={(e) => setLectura(e.target.value)} />
               </label>
               <button className="primario" disabled={enviando || num(lectura) == null}
-                onClick={() => void accion(async () => supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }), (d) => setResumen(d as { km_gps: number; recorrido: number }))}>
+                onClick={() => void accion(async () => supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }), (d) => setResumen(d as NonNullable<typeof resumen>))}>
                 Terminar viaje
               </button>
               <span className="chico sec">Al terminar, lo que mande tu teléfono ya no se guarda.</span>
@@ -172,6 +175,8 @@ export default function PortalChofer() {
               )}
             </section>
           )}
+          {p.pago && <BotonesEmergencia token={token} />}
+          {p.pago && <ModoTablero token={token} viajeAbierto={!!p.viaje} />}
           <section className="tarjeta pila">
             <button onClick={() => setVerGuia(!verGuia)}>{verGuia ? 'Ocultar' : 'Cómo configurar Traccar Client'}</button>
             {verGuia && (
@@ -185,6 +190,8 @@ export default function PortalChofer() {
                 <li>En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
                 <li>En <b>Cambiar ajustes</b>: precisión <b>alta</b> e intervalo de <b>30 segundos</b>. Dale permiso de ubicación <b>"Permitir siempre"</b> y quítale el ahorro de batería.</li>
                 <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
+                <li>En Traccar, el botón rojo <b>Enviar SOS</b> avisa a tu empresa aunque esta página esté cerrada.</li>
+                <li>Activa también la <b>detección de accidentes</b> de tu teléfono, que funciona siempre y llama sola a emergencias: en iPhone (14 o más nuevo), Ajustes → Emergencia SOS → "Llamar tras un accidente grave"; en Android, en la app Seguridad personal o Emergencias, si tu teléfono la tiene.</li>
               </ol>
             )}
           </section>

@@ -753,3 +753,24 @@ describe('sinMarcaDistribuidor', () => {
       .toBe('Esta empresa todavía no está ligada a tu distribuidor para los análisis de aceite. Pídeselo a tu distribuidor.')
   })
 })
+
+describe('emergencias y conducción', () => {
+  it('posible choque: golpe fuerte con el vehículo andando', async () => {
+    const { esPosibleChoque, enG } = await import('./calculos')
+    expect(esPosibleChoque(4, 60)).toBe(true)
+    expect(esPosibleChoque(4, 5)).toBe(false) // el teléfono se cayó en el patio
+    expect(esPosibleChoque(4, null)).toBe(false)
+    expect(esPosibleChoque(2, 80)).toBe(false) // un bache
+    expect(enG(0, 0, 9.81)).toBeCloseTo(1)
+  })
+  it('calificación de la semana ponderada por km', async () => {
+    const { resumenConduccion } = await import('./calculos')
+    const c = (calificacion: number, min_exceso = 0) => ({ limite_kmh: 80, max_kmh: 90, min_exceso, frenadas: 1, aceleraciones: 0, min_detenido: 0, km_noche: 0, intervalo_seg: 30, calificacion })
+    const r = resumenConduccion([{ km_gps: 300, conduccion: c(90, 3) }, { km_gps: 100, conduccion: c(50, 10) }, { km_gps: 20, conduccion: null }])
+    expect(r.calificacion).toBe(80)
+    expect(r.km).toBe(420)
+    expect(r.minExceso).toBe(13)
+    expect(r.bruscas).toBe(2)
+    expect(resumenConduccion([]).calificacion).toBeNull()
+  })
+})

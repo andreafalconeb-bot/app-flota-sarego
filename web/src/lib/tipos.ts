@@ -15,6 +15,8 @@ export interface Empresa {
   dias_aviso: number
   ultima_sincronizacion_at: string | null
   ingeniero_id: string | null
+  /** Límites de velocidad por tipo de operación, km/h (0178) */
+  velocidad_max?: Record<string, number>
   b2b_proyecto_id: string | null
   cliente_erp_id: string | null
   activa: boolean
@@ -166,6 +168,41 @@ export interface Viaje extends Base {
   puntos: number
   ultima_posicion_at: string | null
   notas: string | null
+  /** Resumen de conducción (0178, flota_conduccion_viaje) */
+  conduccion?: Conduccion | null
+}
+
+export interface Conduccion {
+  limite_kmh: number
+  max_kmh: number
+  min_exceso: number
+  frenadas: number
+  aceleraciones: number
+  min_detenido: number
+  km_noche: number
+  intervalo_seg: number
+  calificacion: number
+}
+
+export type TipoAlerta = 'accidente' | 'medica' | 'averia' | 'neumatico' | 'robo' | 'sos' | 'choque' | 'velocidad'
+
+/** Alerta de emergencia o de conducción (0178). Se consulta con internet. */
+export interface Alerta {
+  id: string
+  empresa_id: string
+  activo_id: string | null
+  conductor_id: string | null
+  viaje_id: string | null
+  tipo: TipoAlerta
+  origen: 'chofer' | 'traccar' | 'acelerometro' | 'gps'
+  estado: 'abierta' | 'atendida' | 'descartada'
+  ts: string
+  lat: number | null
+  lng: number | null
+  detalle: Record<string, unknown>
+  correo_enviado_at: string | null
+  atendida_at: string | null
+  nota: string | null
 }
 
 /** Posición GPS (no va en la copia local: se consulta con internet). */
