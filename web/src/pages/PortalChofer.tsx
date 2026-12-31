@@ -19,7 +19,11 @@ const TERMINOS_CHOFER = [
 ]
 
 const CLAVE = 'flota-chofer-token'
-const SERVIDOR = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/flota-gps`
+export const SERVIDOR_GPS = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/flota-gps`
+const SERVIDOR = SERVIDOR_GPS
+/** Traccar Client en las tiendas oficiales. */
+export const TRACCAR_ANDROID = 'https://play.google.com/store/apps/details?id=org.traccar.client'
+export const TRACCAR_IOS = 'https://apps.apple.com/app/id843156974'
 
 /** Al abrir la app instalada (que arranca en /), vuelve al enlace del chofer. */
 export function tokenChoferGuardado(): string | null {
@@ -172,11 +176,15 @@ export default function PortalChofer() {
             <button onClick={() => setVerGuia(!verGuia)}>{verGuia ? 'Ocultar' : 'Cómo configurar Traccar Client'}</button>
             {verGuia && (
               <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 8 }}>
-                <li>Instala <b>Traccar Client</b> desde Google Play o App Store (es gratis).</li>
+                <li>
+                  Instala <b>Traccar Client</b> (es gratis):{' '}
+                  <a className="boton chico" href={TRACCAR_ANDROID} target="_blank" rel="noreferrer">Android (Google Play)</a>{' '}
+                  <a className="boton chico" href={TRACCAR_IOS} target="_blank" rel="noreferrer">iPhone (App Store)</a>
+                </li>
                 <li>En <b>Identificador del dispositivo</b> pon tu código: <b className="mono">{p.codigo_gps}</b> <button className="chico" onClick={() => copiar(p.codigo_gps)}>Copiar</button></li>
                 <li>En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
-                <li>Precisión <b>alta</b>, frecuencia <b>30 segundos</b>. Dale permiso de ubicación <b>"Permitir siempre"</b> y quítale el ahorro de batería.</li>
-                <li>Enciende el <b>servicio</b>. Durante el viaje, deja el teléfono cargando.</li>
+                <li>En <b>Cambiar ajustes</b>: precisión <b>alta</b> e intervalo de <b>30 segundos</b>. Dale permiso de ubicación <b>"Permitir siempre"</b> y quítale el ahorro de batería.</li>
+                <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
               </ol>
             )}
           </section>
