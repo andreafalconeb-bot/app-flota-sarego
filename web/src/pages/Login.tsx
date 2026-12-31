@@ -15,8 +15,11 @@ export default function Login() {
   const [enlace, setEnlace] = useState('')
   const ir = useNavigate()
   const entrarChofer = () => {
+    // El enlace de una pantalla de monitoreo no es de conductor: se abre la pantalla
+    const mon = enlace.match(/\/monitor\/([a-f0-9]{32,})/i)
+    if (mon) return ir(`/monitor/${mon[1]}`)
     const t = tokenDeEnlace(enlace)
-    if (!t) return setError('Ese no parece tu enlace. Cópialo completo del mensaje de WhatsApp.')
+    if (!t) return setError('Ese no parece tu enlace de conductor (termina en /chofer/ y unas letras y números). Cópialo completo del mensaje de WhatsApp.')
     try { localStorage.setItem('flota-chofer-token', t) } catch { /* sin espacio */ }
     ir(`/chofer/${t}`)
   }
@@ -60,7 +63,7 @@ export default function Login() {
         ) : (
           <div className="pila" style={{ gap: 8 }}>
             <label className="campo">
-              <span>Pega el enlace que te llegó por WhatsApp</span>
+              <span>Pega tu enlace de conductor (o el de una pantalla de monitoreo)</span>
               <input value={enlace} onChange={(x) => setEnlace(x.target.value)} placeholder="https://…/chofer/…" autoCapitalize="off" autoCorrect="off" />
             </label>
             <button type="button" className="primario" onClick={entrarChofer}>Entrar como conductor</button>
