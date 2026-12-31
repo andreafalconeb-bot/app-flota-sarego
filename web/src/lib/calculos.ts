@@ -2399,6 +2399,20 @@ export function traccarApagado(
   return min(v.ultima_posicion_at) > TRACCAR_MIN_SIN_POSICION ? 'sin_senal' : null
 }
 
+export interface FixGps { lat: number; lng: number; precision_m: number; velocidad_kmh: number | null }
+
+/**
+ * ¿El teléfono se está moviendo? (Andrea, 31/dic/2026: en iPhone Traccar se pausa
+ * con el vehículo parado y deja huecos de 10–20 min; eso no es "Traccar apagado").
+ * Se mueve si el GPS da más de 8 km/h con buena precisión o si se alejó del primer
+ * punto más que la suma de las precisiones (y al menos 150 m).
+ */
+export function seMueve(primero: FixGps, ultimo: FixGps): boolean {
+  if (ultimo.velocidad_kmh != null && ultimo.velocidad_kmh > 8 && ultimo.precision_m <= 50) return true
+  const m = distanciaKm(primero.lat, primero.lng, ultimo.lat, ultimo.lng) * 1000
+  return m > Math.max(150, primero.precision_m + ultimo.precision_m)
+}
+
 // ------------------------------------------------------------
 // Emergencias y conducción (0178, Andrea 31/dic/2026)
 // ------------------------------------------------------------

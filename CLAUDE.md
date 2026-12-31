@@ -247,7 +247,12 @@
   de hablar con la base, para no acusar al chofer sin internet. Entonces tapa la
   pantalla en rojo (vibra) con Encender Traccar, revisar, Configurar y los botones
   de emergencia, hasta que vuelva la ubicación; "Voy a terminar el viaje" lo aparta
-  3 min. Solo se ve con el portal abierto.
+  3 min. Solo se ve con el portal abierto. **En iPhone Traccar se pausa con el vehículo
+  parado** (huecos de 13–22 min, 31/dic/2026; Android no pasa de 23 s): el aviso sale
+  solo si el GPS del teléfono dice que se mueve (`seMueve`, `useMovimiento`); en el
+  monitor, una unidad cuya última posición fue parada sigue "Detenido · última hace N".
+  Tablero en iPhone: no vibra (suena, audio habilitado con el toque de Encender) y la
+  pantalla se mantiene con un video mudo en bucle (técnica NoSleep, `nosleep.js/src/media.js`).
 - **Límite de velocidad con tolerancia** (Andrea, 31/dic/2026; migración
   0180): los límites legales no dejan adelantar con seguridad. En
   Conductores, el administrador pone el límite (110 km/h) y el tiempo máximo
