@@ -4,8 +4,8 @@
   presentación: "Observabilidad, detección y alarmas autónomas con inteligencia
   artificial que preservan la vida útil de tus equipos, aseguran la continuidad del
   servicio y reducen los costos operativos" (lema "Observa · Detecta · Alerta"). Todo
-  se orienta a eso. Ojo: hoy las detecciones son reglas, no IA; lo de IA hay que
-  construirlo antes de prometerlo más (resumen semanal al gerente, prioridades).
+  se orienta a eso. Ojo: las detecciones son reglas; la IA es el resumen semanal (0189), que ordena
+  y redacta pero no calcula: las cifras salen de la app.
 - **Dominios** (Andrea, 31/dic/2026): panel en **cuidaloia.app**; presentación y
   correo en **cuidaloia.com** (`worker/landing.ts`); cuidalo-ia.com y los www
   redirigen (`worker/index.ts`, rutas en `wrangler.toml`). **Nada de la app queda en
@@ -341,6 +341,18 @@
   hoja del día viene puesta (`hojaDelDia`). Va en el servicio de fluidos y al montar,
   desmontar o rotar un caucho. En Lubricantes, "Ver todos los movimientos" lista
   entradas, salidas del inventario y compras puntuales con las dos órdenes, con búsqueda.
+- **Resumen semanal con IA** (Andrea, 31/dic/2026; migración 0189, versión paga,
+  `resumen_ia`): la primera IA de verdad de Cuídalo IA. Cada lunes a las 6 a. m. (cron del
+  Worker, `worker/resumen.ts`) y con "Generar ahora" en `/semanal` (`pages/Semanal.tsx`,
+  menú "Resumen IA"): los hechos los arma `hechosSemana` (`lib/resumenSemanal.ts`, con
+  pruebas) con los cálculos de la app (agenda de cambios vencidos, a 7, 15 y 30 días,
+  neumáticos a 1,5 mm, compras contra el inventario, lecturas atrasadas, conducción,
+  odómetro contra GPS); la Edge Function `flota-resumen-ia` del repo retail le pide a
+  Claude que los ordene y **descarta cualquier número que no esté en los hechos**
+  (`numerosInventados`, igual allá en `validar.ts`). A la IA no le llegan los nombres de los
+  conductores. Va por correo a los administradores y hasta 3 correos más (el gerente de
+  mantenimiento, aunque no use la app). Si se agrega un hecho con un número de una regla
+  (como `remanente_mm`), va dentro de los hechos para que la IA lo pueda escribir.
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
   televisor de la oficina: todas las unidades móviles con su última posición
