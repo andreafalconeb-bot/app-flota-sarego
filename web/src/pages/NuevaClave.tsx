@@ -30,6 +30,15 @@ export default function NuevaClave() {
           else setError('No se pudo comprobar el enlace. Revisa tu internet e inténtalo otra vez.')
           return
         }
+        // Las tres apps son independientes (Andrea, 31/dic/2026): un enlace de una
+        // cuenta de otra app no cambia nada aquí
+        const { data: esDeAqui } = await supabase.rpc('cuenta_de_app', { p_app: 'flota' })
+        if (esDeAqui !== true) {
+          await supabase.auth.signOut({ scope: 'local' })
+          window.history.replaceState(null, '', '/nueva-clave')
+          setError('Este enlace no es de una cuenta de esta app. Cada app tiene sus propias cuentas: pide la recuperación desde la app que usas.')
+          return
+        }
         setVerificado(true)
         // El código ya se usó: que no quede en la barra ni en el historial
         window.history.replaceState(null, '', '/nueva-clave')
