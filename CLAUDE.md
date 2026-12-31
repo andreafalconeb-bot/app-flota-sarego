@@ -10,6 +10,12 @@
   código y en estas notas el nombre interno sigue igual (`esSarego`,
   `flota_es_sarego`, "personal de SAREGO").
 
+- **TODO ES DE PRUEBA** (Andrea, 31/dic/2026): los vehículos, conductores, viajes,
+  posiciones y alertas que hay hoy en la base **no son reales**. DISTRIBUIDORA SAREGO:
+  sa001, SA002, SA003, sa004 y sus 4 conductores;
+  TRANSGALLO CA: TG010. Sirven para probar: no sacar conclusiones de negocio ni de
+  conducción de esos datos, y se pueden corregir o borrar sin cuidar historia. Los
+  reales se crean después; cuando Andrea lo diga, se quita esta nota.
 - Flota SAREGO: app para que los clientes de SAREGO lleven el
   mantenimiento de su flota (`flota.distribuidorasarego.com`). La base es
   la **misma Supabase de la app retail**
