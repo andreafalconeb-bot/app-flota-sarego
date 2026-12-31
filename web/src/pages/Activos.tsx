@@ -5,6 +5,7 @@ import { COMPONENTES, GRUPOS_TIPO, TIPOS, etiqueta } from '../lib/catalogos'
 import { fecha, numero, textoRestante } from '../lib/formato'
 import { costoKmActivo, estadoLectura, proximoCambio, type EstadoServicio } from '../lib/calculos'
 import { dineroUnidad } from '../components/costoOperacion'
+import { kmPorHoraFlota, TEXTO_FUENTE } from '../lib/kmPorHora'
 import { FormActivo } from '../components/formularios'
 import { Pill, Vacio } from '../components/ui'
 import { SEMAFORO, peorAnalisis } from '../components/analisis'
@@ -55,6 +56,14 @@ export default function Activos() {
           <div className="sec chico">
             {activos} activos{e.empresa!.plan === 'gratis' ? ` de ${e.empresa!.max_activos} de la versión gratis` : ''}
           </div>
+          {(() => {
+            const f = kmPorHoraFlota(e.datos.activos, e.datos)
+            return f.length ? (
+              <div className="sec chico" title="Últimos 90 días: suma de km ÷ suma de horas. Las horas de motor (horómetro) y las de viaje (duración, con paradas) van aparte.">
+                Flota: {f.map((x) => `${x.kmh.toFixed(1).replace('.', ',')} km ${TEXTO_FUENTE[x.fuente]} (${x.equipos} ${x.equipos === 1 ? 'equipo' : 'equipos'})`).join(' · ')}
+              </div>
+            ) : null
+          })()}
         </div>
         {e.puedeEscribir && <button className="primario" onClick={() => setNuevo(true)}>+ Nuevo activo</button>}
       </div>

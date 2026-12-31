@@ -7,6 +7,7 @@ import { PLANTILLAS } from '../lib/ejes'
 import { dinero, fecha, fechaHora, hoyISO, numero, textoRestante } from '../lib/formato'
 import { esFortuito, AHORRO_PROMETIDO, DIAS_LECTURA, compararAditivo, estadoLectura, costoPorUso, proximoCambio, totalServicio, tramosConsumo, unidadPrincipal } from '../lib/calculos'
 import type { Activo, Compartimiento } from '../lib/tipos'
+import { kmPorHora, DIAS_KMH, TEXTO_FUENTE } from '../lib/kmPorHora'
 import { FormActivo, FormCarga, FormCompartimiento, FormCosto, FormEstadoInicial, FormLectura, FormServicio } from '../components/formularios'
 import { NeumaticosActivo } from '../components/neumaticos'
 import { AnalisisActivo, UltimoAnalisis } from '../components/analisis'
@@ -59,6 +60,10 @@ export default function ActivoFicha() {
               {activo.km_actual == null && activo.horas_actual == null && '—'}
             </div>
             <div className="e">{activo.lectura_at ? 'Lectura del ' + fecha(activo.lectura_at) : 'Sin lectura'}</div>
+            {(() => {
+              const k = kmPorHora(activo, e.datos)
+              return k ? <div className="e" title={`Últimos ${DIAS_KMH} días: ${numero(k.km)} km en ${numero(k.horas)} h (${k.detalle})`}>≈ {k.kmh.toFixed(1).replace('.', ',')} km {TEXTO_FUENTE[k.fuente]}</div> : null
+            })()}
             {(() => {
               const l = estadoLectura(activo)
               return l.estado === 'al_dia' ? (
@@ -431,7 +436,17 @@ function Lecturas({ activo }: { activo: Activo }) {
   const e = useEmpresa()
   const lecturas = e.datos.lecturas.filter((l) => l.activo_id === activo.id).sort((a, b) => b.fecha.localeCompare(a.fecha))
   if (!lecturas.length) return <Vacio>Sin lecturas registradas.</Vacio>
+  const k = kmPorHora(activo, e.datos)
   return (
+    <div className="pila">
+    <div className="tarjeta chico">
+      {k ? (
+        <><b>{k.kmh.toFixed(1).replace('.', ',')} km {TEXTO_FUENTE[k.fuente]}</b> en los últimos {DIAS_KMH} días: {numero(k.km)} km en {numero(k.horas)} h ({k.detalle}).
+          {k.fuente === 'viaje' && ' Las horas de viaje incluyen paradas, carga y espera: no son horas de motor. Si el vehículo tiene horómetro, ponle "Ambos" en el medidor y se anotarán los dos.'}</>
+      ) : (
+        <>Km por hora de operación: todavía no hay datos. Sale con {activo.medidor === 'km_horas' ? 'dos lecturas con odómetro y horómetro' : activo.medidor === 'horas' ? 'jornadas con GPS desde el portal del operador' : 'viajes desde el portal del conductor'} que sumen al menos 2 horas en {DIAS_KMH} días.</>
+      )}
+    </div>
     <div className="tarjeta tabla-wrap" style={{ padding: 0 }}>
       <table>
         <thead>
@@ -448,6 +463,7 @@ function Lecturas({ activo }: { activo: Activo }) {
           ))}
         </tbody>
       </table>
+    </div>
     </div>
   )
 }

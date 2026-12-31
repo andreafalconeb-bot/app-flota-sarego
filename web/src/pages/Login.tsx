@@ -59,7 +59,7 @@ export default function Login() {
           ¿No tienes usuario? Te lo da tu distribuidor o el administrador de tu empresa.
         </p>
         {!chofer ? (
-          <button type="button" className="chico" onClick={() => { setError(null); setChofer(true) }}>Soy conductor</button>
+          <button type="button" className="chico" onClick={() => { setError(null); setChofer(true) }}>Soy conductor u operador</button>
         ) : (
           <div className="pila" style={{ gap: 8 }}>
             <label className="campo">

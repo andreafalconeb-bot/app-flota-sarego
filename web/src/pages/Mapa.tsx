@@ -416,6 +416,10 @@ function PantallasMonitoreo() {
 function CorregirViaje({ viaje, medidor, codigo, onCerrar, onListo }: { viaje: Viaje; medidor: string; codigo: string; onCerrar: () => void; onListo: () => void }) {
   const [inicio, setInicio] = useState(viaje.lectura_inicio?.toString() ?? '')
   const [fin, setFin] = useState(viaje.lectura_fin?.toString() ?? '')
+  // Equipo con los dos medidores: también el horómetro (0190)
+  const ambos = medidor === 'km_horas' && viaje.horas_inicio != null
+  const [hIni, setHIni] = useState(viaje.horas_inicio?.toString() ?? '')
+  const [hFin, setHFin] = useState(viaje.horas_fin?.toString() ?? '')
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -424,11 +428,15 @@ function CorregirViaje({ viaje, medidor, codigo, onCerrar, onListo }: { viaje: V
   const ni = num(inicio)
   const nf = viaje.fin ? num(fin) : null
   const recorrido = ni != null && nf != null ? nf - ni : null
+  const hi = ambos ? num(hIni) : null
+  const hf = ambos && viaje.fin ? num(hFin) : null
+  const horasDif = hi != null && hf != null ? hf - hi : null
   const listo = ni != null && (!viaje.fin || nf != null) && motivo.trim().length >= 5 && (recorrido == null || recorrido >= 0)
+    && (!ambos || (hi != null && (!viaje.fin || hf != null) && (horasDif == null || horasDif >= 0)))
   const guardar = async () => {
     setEnviando(true)
     setError(null)
-    const { error: x } = await supabase.rpc('flota_corregir_viaje', { p_viaje: viaje.id, p_inicio: ni, p_fin: nf, p_motivo: motivo.trim() })
+    const { error: x } = await supabase.rpc('flota_corregir_viaje', { p_viaje: viaje.id, p_inicio: ni, p_fin: nf, p_motivo: motivo.trim(), p_horas_inicio: hi, p_horas_fin: hf })
     setEnviando(false)
     if (x) setError(mensajeError(x))
     else onListo()
@@ -443,6 +451,9 @@ function CorregirViaje({ viaje, medidor, codigo, onCerrar, onListo }: { viaje: V
           ? <Campo etiqueta={`${nombre} al terminar`}><input inputMode="decimal" value={fin} onChange={(x) => setFin(x.target.value)} /></Campo>
           : <span className="chico sec">El viaje sigue abierto: la lectura final la pone el chofer al terminarlo.</span>}
         {recorrido != null && <span className={recorrido < 0 ? 'aviso alerta chico' : 'chico'}>{recorrido < 0 ? 'La final no puede ser menor que la del inicio.' : `Recorrido: ${fmt(recorrido, 1)} ${unidad} (GPS: ${fmt(viaje.km_gps, 1)} km)`}</span>}
+        {ambos && <Campo etiqueta="Horómetro al iniciar"><input inputMode="decimal" value={hIni} onChange={(x) => setHIni(x.target.value)} /></Campo>}
+        {ambos && viaje.fin && <Campo etiqueta="Horómetro al terminar"><input inputMode="decimal" value={hFin} onChange={(x) => setHFin(x.target.value)} /></Campo>}
+        {horasDif != null && <span className={horasDif < 0 ? 'aviso alerta chico' : 'chico'}>{horasDif < 0 ? 'El horómetro final no puede ser menor que el del inicio.' : `Horas: ${fmt(horasDif, 1)} h${recorrido != null && horasDif > 0 ? ` · ${fmt(recorrido / horasDif, 1)} km por hora` : ''}`}</span>}
         <Campo etiqueta="Motivo"><input value={motivo} onChange={(x) => setMotivo(x.target.value)} placeholder="Ej.: el chofer anotó un número de más" /></Campo>
         {(viaje.correcciones?.length ?? 0) > 0 && (
           <div className="chico sec">
