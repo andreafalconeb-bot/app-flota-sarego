@@ -109,6 +109,11 @@ function Ingenieros({ empresaId, esCliente }: { empresaId: string; esCliente: bo
     setError(null)
     const { error } = await supabase.rpc(i.autorizado ? 'flota_revocar_ingeniero' : 'flota_autorizar_ingeniero', { p_empresa: empresaId, p_user: i.user_id })
     if (error) setError(mensajeError(error))
+    else if (!i.autorizado) {
+      // Su cuenta de EnMarcha es aparte: se crea ahora y le llega un correo
+      const r = await supabase.functions.invoke('flota-invitar', { body: { empresaId, ingenieroId: i.user_id } })
+      if (r.error) setError('Quedó autorizado, pero no se pudo crear su cuenta. Quítale el acceso y autorízalo otra vez.')
+    }
     await recargar()
     setTrabajando(false)
   }

@@ -160,6 +160,9 @@
 - **Recuperar contraseña** (Andrea, 31/dic/2026): `pages/OlvideClave.tsx` y
   `pages/NuevaClave.tsx` (`/nueva-clave`), con la Edge Function
   `recuperar-clave` del repo retail (0181). Iguales en la B2B.
+- **Cuentas aparte** (0183, Andrea 31/dic/2026): EnMarcha no comparte
+  usuarios ni claves con la B2B ni la retail (`lib/entrar.ts`). El ingeniero
+  autorizado entra con su cuenta de EnMarcha, que se crea al autorizarlo.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a

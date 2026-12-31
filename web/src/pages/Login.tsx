@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { supabase } from '../lib/supabase'
+import { entrar } from '../lib/entrar'
 import { ErrorMsg } from '../components/ui'
 import OlvideClave from './OlvideClave'
 import { useNavigate } from 'react-router-dom'
@@ -21,12 +21,11 @@ export default function Login() {
     ir(`/chofer/${t}`)
   }
 
-  const entrar = async (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
     setEnviando(true)
     setError(null)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: clave })
-    if (error) setError(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message)
+    setError(await entrar(email, clave))
     setEnviando(false)
   }
 
@@ -34,7 +33,7 @@ export default function Login() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
-      <form className="tarjeta pila" style={{ width: 'min(380px, 100%)', gap: 14 }} onSubmit={entrar}>
+      <form className="tarjeta pila" style={{ width: 'min(380px, 100%)', gap: 14 }} onSubmit={(e) => void enviar(e)}>
         <div className="fila">
           <img src="/favicon.svg" alt="" width={40} height={40} />
           <div>
