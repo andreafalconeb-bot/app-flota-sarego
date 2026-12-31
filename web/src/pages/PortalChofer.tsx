@@ -9,7 +9,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { mensajeError, num } from '../components/ui'
 import { BotonesEmergencia, ModoTablero } from '../components/tablero'
-import { seMueve, traccarApagado, type FixGps } from '../lib/calculos'
+import { nivelAvisoTraccar, seMueve, traccarApagado, type FixGps } from '../lib/calculos'
 import { enviarTablero } from '../lib/tableroCola'
 
 /** Términos del chofer: borrador pendiente de revisión legal (Andrea, 31/dic/2026). */
@@ -98,27 +98,34 @@ interface Portal {
 }
 
 /**
- * Solo mientras se sospecha que Traccar está apagado, mira el GPS del teléfono:
- * 'moviendo', 'quieto', 'sin_gps' (sin permiso o sin GPS) o null (esperando).
- * En iPhone Traccar se pausa con el vehículo parado: parado no se acusa al chofer.
+ * Solo mientras se sospecha que Traccar está apagado, mira el GPS del teléfono y
+ * devuelve desde cuándo se mueve sin parar (null si está quieto o no hay GPS). En
+ * iPhone Traccar se pausa con el vehículo parado: parado no se acusa al chofer, y
+ * sin GPS en el teléfono tampoco (no hay cómo saber).
  */
-function useMovimiento(activo: boolean): null | 'moviendo' | 'quieto' | 'sin_gps' {
-  const [estado, setEstado] = useState<null | 'moviendo' | 'quieto' | 'sin_gps'>(null)
+function useMovimiento(activo: boolean): number | null {
+  const [desde, setDesde] = useState<number | null>(null)
   useEffect(() => {
-    setEstado(null)
-    if (!activo) return
-    if (!navigator.geolocation) { setEstado('sin_gps'); return }
-    let primero: FixGps | null = null
+    setDesde(null)
+    if (!activo || !navigator.geolocation) return
+    let ref: FixGps | null = null
+    let ultimoMov = 0
     const id = navigator.geolocation.watchPosition((p) => {
+      const ahora = Date.now()
       const fix: FixGps = { lat: p.coords.latitude, lng: p.coords.longitude, precision_m: p.coords.accuracy, velocidad_kmh: p.coords.speed != null && p.coords.speed >= 0 ? p.coords.speed * 3.6 : null }
-      if (!primero) primero = fix
-      setEstado((e) => (e === 'moviendo' || seMueve(primero!, fix) ? 'moviendo' : 'quieto'))
-    }, () => setEstado('sin_gps'), { enableHighAccuracy: true, maximumAge: 5000 })
-    // Si en 60 s el GPS no da nada, se avisa igual
-    const t = setTimeout(() => setEstado((e) => e ?? 'sin_gps'), 60000)
-    return () => { navigator.geolocation.clearWatch(id); clearTimeout(t) }
+      if (!ref) { ref = fix; return }
+      if (seMueve(ref, fix)) {
+        ultimoMov = ahora
+        ref = fix
+        setDesde((d) => d ?? ahora)
+      } else if (ahora - ultimoMov > 2 * 60_000) {
+        // Dos minutos quieto (semáforo largo, cola): se vuelve a contar desde cero
+        setDesde(null)
+      }
+    }, () => setDesde(null), { enableHighAccuracy: true, maximumAge: 5000 })
+    return () => navigator.geolocation.clearWatch(id)
   }, [activo])
-  return estado
+  return desde
 }
 
 const hace = (iso: string) => {
@@ -160,8 +167,9 @@ export default function PortalChofer() {
   // ¿Traccar está apagado? Solo se sabe por las posiciones que llegan a la base
   const apagado = traccarApagado(p?.viaje ?? null, consultado, ahora)
   // Parado, Traccar del iPhone se pausa solo: el aviso sale cuando el teléfono se mueve
-  const movimiento = useMovimiento(!!apagado)
-  const bloquear = !!apagado && (movimiento === 'moviendo' || movimiento === 'sin_gps') && ahora.getTime() > posponerHasta
+  const moviendoDesde = useMovimiento(!!apagado)
+  const nivel = nivelAvisoTraccar(apagado, p?.viaje?.ultima_posicion_at ?? null, moviendoDesde, ahora.getTime())
+  const bloquear = nivel === 'fuerte' && ahora.getTime() > posponerHasta
   // Con un viaje abierto, refresca cada minuto (cada 20 s si Traccar está apagado)
   useEffect(() => {
     if (!p?.viaje) return
@@ -202,6 +210,11 @@ export default function PortalChofer() {
       </div>
       {!p.pago && <div className="aviso alerta">Tu empresa no tiene activo el rastreo (versión completa).</div>}
       <Version />
+      {nivel && !bloquear && p.viaje && (
+        <div className="aviso alerta traccar-suave">
+          📡 <b>No llega tu ubicación desde que arrancaste.</b> Si cerraste Traccar, ábrelo: <a href={TRACCAR_ENCENDER}>Encender Traccar</a>
+        </div>
+      )}
 
       {!p.terminos_aceptados_at ? (
         <section className="tarjeta pila">
@@ -305,7 +318,7 @@ export default function PortalChofer() {
                 <a href={traccarConfigurar(p.codigo_gps)} onClick={() => { try { localStorage.setItem(CLAVE_TRACCAR, '1') } catch { /* */ } }}>Configurar Traccar</a>{' '}
                 y acepta. Revisa también que tenga la ubicación en "Siempre". El aviso se quita solo cuando vuelva a llegar tu ubicación.
               </p>
-              <button className="chico" onClick={() => setPosponerHasta(Date.now() + 3 * 60_000)}>Voy a terminar el viaje</button>
+              <button className="chico" onClick={() => setPosponerHasta(Date.now() + 10 * 60_000)}>Voy a terminar el viaje</button>
               {p.pago && <BotonesEmergencia token={token} />}
             </div>
           )}

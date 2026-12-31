@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido, seMueve, DetectorConduccion } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido, seMueve, DetectorConduccion, nivelAvisoTraccar } from './calculos'
 import { aplicar } from './datos'
 import { datosVacios, type FluidoMovimiento, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
@@ -900,5 +900,23 @@ describe('DetectorConduccion (tablero)', () => {
     expect(ev[0].intensidad).toBeGreaterThan(0.55)
     expect(serie([60, 60, 60, 60, 60], { rumbos: [0, 5, 10, 15, 20] })).toEqual([])
     expect(serie([60, 60, 60, 60, 60])).toEqual([])
+  })
+})
+
+describe('nivelAvisoTraccar', () => {
+  const t0 = Date.parse('2026-12-31T18:00:00Z')
+  const min = (m: number) => t0 + m * 60_000
+  const hace20 = new Date(min(-20)).toISOString()
+  it('sin moverse o sin sospecha, no avisa', () => {
+    expect(nivelAvisoTraccar('sin_senal', hace20, null, min(30))).toBeNull()
+    expect(nivelAvisoTraccar(null, hace20, min(0), min(30))).toBeNull()
+  })
+  it('al arrancar da tiempo: suave a los 4 min, fuerte a los 12', () => {
+    expect(nivelAvisoTraccar('sin_senal', hace20, min(0), min(2))).toBeNull()
+    expect(nivelAvisoTraccar('sin_senal', hace20, min(0), min(5))).toBe('suave')
+    expect(nivelAvisoTraccar('sin_senal', hace20, min(0), min(12))).toBe('fuerte')
+  })
+  it('si llegó una ubicación de cuando ya se movía, no avisa', () => {
+    expect(nivelAvisoTraccar('sin_senal', new Date(min(0.5)).toISOString(), min(0), min(20))).toBeNull()
   })
 })
