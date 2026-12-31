@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { esCuentaAjena } from './entrar'
 import type { Membresia } from './tipos'
 
 export interface Yo {
@@ -52,6 +53,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       setCargando(false)
       return
     }
+    // La sesión quedó abierta con la cuenta de otra app: cada una tiene la suya
+    if (await esCuentaAjena()) {
+      await supabase.auth.signOut({ scope: 'local' })
+      return
+    }
     try {
       const [perfil, sarego, gestion, membresias, terminos] = await Promise.all([
         supabase.from('profiles').select('nombre_completo, role, debe_cambiar_password').eq('id', s.user.id).maybeSingle(),
@@ -63,7 +69,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       for (const r of [perfil, sarego, gestion, membresias, terminos]) if (r.error) throw new Error(r.error.message)
       const nuevo: Yo = {
         id: s.user.id,
-        email: s.user.email ?? '',
+        email: (s.user.email ?? '').replace(/\.flota\.invalid$/, ''),
         nombre: (perfil.data?.nombre_completo as string | undefined) ?? s.user.email ?? '',
         role: (perfil.data?.role as string | undefined) ?? '',
         debeCambiarClave: Boolean(perfil.data?.debe_cambiar_password),
