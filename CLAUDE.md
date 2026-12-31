@@ -253,6 +253,14 @@
   monitor, una unidad cuya última posición fue parada sigue "Detenido · última hace N".
   Tablero en iPhone: no vibra (suena, audio habilitado con el toque de Encender) y la
   pantalla se mantiene con un video mudo en bucle (técnica NoSleep, `nosleep.js/src/media.js`).
+- **Configuración de Traccar** (Andrea, 31/dic/2026): `distance=50`, `interval=300`,
+  `angle=30`, `heartbeat=300`, precisión alta (`traccarConfigurar`). Traccar manda una
+  posición si se cumple cualquiera (tiempo, distancia o giro; `LocationFilter` de
+  traccar-client-sdk): en marcha una cada 50 m (a 100 km/h ≈ 2 s, a 20 km/h ≈ 9 s), que
+  basta para el exceso con tolerancia, las frenadas (puntos a ≤ 10 s) y los km. Antes
+  era 1 m: una por segundo, 4 veces más datos y batería. Distancia en 0 está mal: con
+  solo 300 s no se ve la velocidad ni la ruta. Parado está bien que no mande: si el
+  vehículo está parado, es por algo (Andrea).
 - **Límite de velocidad con tolerancia** (Andrea, 31/dic/2026; migración
   0180): los límites legales no dejan adelantar con seguridad. En
   Conductores, el administrador pone el límite (110 km/h) y el tiempo máximo

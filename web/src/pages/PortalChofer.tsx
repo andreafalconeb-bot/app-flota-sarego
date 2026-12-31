@@ -32,7 +32,7 @@ export const TRACCAR_IOS = 'https://apps.apple.com/app/id843156974'
 // "setup?url=…&id=…" lo configura (pide confirmar) y "action/start|stop" lo
 // enciende o apaga. Cualquier otra acción solo abre la app.
 export const traccarConfigurar = (codigo: string) =>
-  `org.traccar.client://setup?${new URLSearchParams({ url: SERVIDOR_GPS, id: codigo, accuracy: 'high', interval: '10', distance: '1', heartbeat: '300', buffer: 'true' })}`
+  `org.traccar.client://setup?${new URLSearchParams({ url: SERVIDOR_GPS, id: codigo, accuracy: 'high', interval: '300', distance: '50', angle: '30', heartbeat: '300', buffer: 'true' })}`
 export const TRACCAR_ENCENDER = 'org.traccar.client://action/start'
 export const TRACCAR_APAGAR = 'org.traccar.client://action/stop'
 export const TRACCAR_ABRIR = 'org.traccar.client://action/abrir'
@@ -320,7 +320,7 @@ export default function PortalChofer() {
                 </li>
                 <li className="sec">Si el botón no funciona, hazlo a mano: en <b>Identificador del dispositivo</b> pon tu código: <b className="mono">{p.codigo_gps}</b> <button className="chico" onClick={() => copiar(p.codigo_gps)}>Copiar</button></li>
                 <li className="sec">En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
-                <li className="sec">En <b>Cambiar ajustes</b>: precisión <b>alta</b>, intervalo de <b>10 segundos</b> y distancia <b>1 metro</b> (en iPhone, con 0 queda inhabilitado).</li>
+                <li className="sec">En <b>Cambiar ajustes</b>: precisión <b>alta</b>, distancia <b>50 metros</b>, intervalo <b>300 segundos</b> y latido (heartbeat) <b>300 segundos</b>. Traccar manda una ubicación cada 50 m recorridos o cada 5 min, lo que llegue primero; parado, es normal que espacie más.</li>
                 <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
                 <li><b>{REGLA_TRACCAR}</b> Si la cierras (deslizándola hacia arriba), deja de enviar tu ubicación y este portal te pedirá encenderla.</li>
                 <li>
