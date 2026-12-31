@@ -31,7 +31,7 @@ export const TRACCAR_IOS = 'https://apps.apple.com/app/id843156974'
 // "setup?url=…&id=…" lo configura (pide confirmar) y "action/start|stop" lo
 // enciende o apaga. Cualquier otra acción solo abre la app.
 export const traccarConfigurar = (codigo: string) =>
-  `org.traccar.client://setup?${new URLSearchParams({ url: SERVIDOR_GPS, id: codigo, accuracy: 'high', interval: '10', distance: '0', buffer: 'true' })}`
+  `org.traccar.client://setup?${new URLSearchParams({ url: SERVIDOR_GPS, id: codigo, accuracy: 'high', interval: '10', distance: '0', heartbeat: '300', buffer: 'true' })}`
 export const TRACCAR_ENCENDER = 'org.traccar.client://action/start'
 export const TRACCAR_APAGAR = 'org.traccar.client://action/stop'
 export const TRACCAR_ABRIR = 'org.traccar.client://action/abrir'
@@ -256,6 +256,11 @@ export default function PortalChofer() {
                 <li className="sec">En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
                 <li className="sec">En <b>Cambiar ajustes</b>: precisión <b>alta</b>, intervalo de <b>10 segundos</b> y distancia 0.</li>
                 <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
+                <li>
+                  En iPhone: Ajustes → Traccar Client → Ubicación en <b>"Siempre"</b> con <b>"Ubicación exacta"</b>, y <b>Actualización en segundo plano</b> encendida.
+                  Con el vehículo parado el teléfono manda menos para ahorrar batería (una señal cada 5 minutos); al moverse vuelve a mandar seguido.
+                  Lo que no pudo enviar (sin señal o en una llamada) lo manda después.
+                </li>
                 <li>En Traccar, el botón <b>Enviar SOS</b> también avisa a tu empresa, aunque esta página esté cerrada.</li>
                 <li>Activa también la <b>detección de accidentes</b> de tu teléfono, que funciona siempre y llama sola a emergencias: en iPhone (14 o más nuevo), Ajustes → Emergencia SOS → "Llamar tras un accidente grave"; en Android, en la app Seguridad personal o Emergencias, si tu teléfono la tiene.</li>
               </ol>
