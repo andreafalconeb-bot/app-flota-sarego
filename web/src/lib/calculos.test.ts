@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado } from './calculos'
+import { compararAditivo, costoPorUso, disponible, estadoBloqueo, estadoPresion, estadoProfundidad, gastoPorCuenta, marcasParaLote, condicionNeumatico, resumenInventario, claseNeumatico, profundidadMaxima, errorProfundidad, fugaLenta, presionActual, presionIdeal, presionSugerida, kgPorIndice, datosCaucho, proximoCambio, tramosConsumo, estadoLectura, DIAS_LECTURA, costoOperacion, proyeccionNeumatico, perdidaPorPresion, vidaPorPresion, evaluarMedida, parejaDual, profundidadIlogica, costoKmActivo, reconocerNaturaleza, aDolares, fijosDelActivo, completitud, calcularFlete, tasaConocida, DIAS_MES, informeMensual, limitesMes, coherenciaLectura, evaluarExpresion, esOperacion, viscosidadDe, usosDeFluidos, agruparFluidos, vidaFluido, previsionFluidos, previsionNeumaticos, usoPorDia, lecturasActivo, filtrosDePrevision, filtrosDeCompartimiento, otrosFiltrosDelActivo, alertaViaje, traccarApagado, existenciasFluidos, claveFluido } from './calculos'
 import { aplicar } from './datos'
-import { datosVacios, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
+import { datosVacios, type FluidoMovimiento, type Activo, type Carga, type Compartimiento, type Costo, type InspeccionNeumatico, type Movimiento, type Neumatico, type Servicio } from './tipos'
 
 const DIA = 86_400_000
 const activo = (x: Partial<Activo> = {}): Activo => ({
@@ -810,5 +810,37 @@ describe('odómetro contra GPS', () => {
     expect(compararOdometroGps([v(100, 88)]).estado).toBe('revisar')
     expect(compararOdometroGps([v(100, 60)])).toMatchObject({ estado: 'mal', diferenciaPct: -40 })
     expect(compararOdometroGps([{ fin: null, lectura_inicio: 1, lectura_fin: null, km_gps: 0 }]).estado).toBe('sin_datos')
+  })
+})
+
+describe('existenciasFluidos (inventario)', () => {
+  const m = (x: Partial<FluidoMovimiento>) => ({ sitio_id: 's1', producto: 'MOBIL DELVAC MX 15W40', producto_codigo: 'GMOB011R', unidad: 'l' as const, cantidad: 0, costo_unitario: null, estado: 'recibido' as const, fecha: '2026-12-01', tipo: 'compra' as const, ...x })
+  it('promedio ponderado: las compras lo mueven, las salidas no', () => {
+    const [e] = existenciasFluidos([
+      m({ cantidad: 208, costo_unitario: 8, fecha: '2026-12-01' }),
+      m({ tipo: 'consumo', cantidad: -108, costo_unitario: 8, fecha: '2026-12-05' }),
+      m({ cantidad: 100, costo_unitario: 10, fecha: '2026-12-10' }),
+    ])
+    expect(e.cantidad).toBe(200)
+    expect(e.costo_promedio).toBeCloseTo(9, 5)
+    expect(e.valor).toBeCloseTo(1800, 5)
+  })
+  it('lo por recibir no cuenta y cada sitio va aparte', () => {
+    const r = existenciasFluidos([
+      m({ cantidad: 50, costo_unitario: 8 }),
+      m({ cantidad: 400, costo_unitario: 8, estado: 'por_recibir' }),
+      m({ sitio_id: 's2', cantidad: 10, costo_unitario: 9 }),
+    ])
+    expect(r.map((e) => [e.sitio_id, e.cantidad])).toEqual([['s1', 50], ['s2', 10]])
+  })
+  it('otro proveedor se junta por nombre y el negativo se marca', () => {
+    const r = existenciasFluidos([
+      m({ producto: 'Aceite X 15W40', producto_codigo: null, cantidad: 10, costo_unitario: 5 }),
+      m({ producto: 'aceite x  15w40', producto_codigo: null, tipo: 'consumo', cantidad: -12, fecha: '2026-12-02' }),
+    ])
+    expect(r).toHaveLength(1)
+    expect(r[0].cantidad).toBe(-2)
+    expect(r[0].valor).toBe(0)
+    expect(claveFluido({ producto: 'Aceite X 15W40' })).toBe('aceite x 15w40')
   })
 })

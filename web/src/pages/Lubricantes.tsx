@@ -13,6 +13,7 @@ import { Bloqueado } from '../components/costoCompleto'
 import { desdePeriodo } from '../components/costoOperacion'
 import { Metrica, Pill, Vacio } from '../components/ui'
 import { PrevisionFluidos } from '../components/prevision'
+import { InventarioFluidos } from '../components/inventarioFluidos'
 
 const PERIODOS: Record<string, string> = { '2': 'Últimos 3 meses', '5': 'Últimos 6 meses', '11': 'Últimos 12 meses', todo: 'Todo el historial' }
 const POR: Record<AgruparFluidos, string> = { tipo: 'Tipo', marca: 'Marca', producto: 'Producto', viscosidad: 'Viscosidad' }
@@ -38,13 +39,14 @@ export default function Lubricantes() {
     <div className="pila" style={{ gap: 14 }}>
       <div className="titulo-pagina">
         <div>
-          <h1>Lubricantes y grasa</h1>
-          <div className="sec chico">Lo usado y lo que costó (solo el producto: sin filtros ni mano de obra). Toca una fila para ver dónde se usó.</div>
+          <h1>Lubricantes, fluidos y grasas</h1>
+          <div className="sec chico">Lo que hay en inventario, lo que se va a necesitar y lo usado con su costo (solo el producto: sin filtros ni mano de obra).</div>
         </div>
         <select value={periodo} onChange={(x) => setPeriodo(x.target.value)} style={{ maxWidth: 200 }}>
           {Object.entries(PERIODOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
+      <InventarioFluidos />
       <PrevisionFluidos />
       <Bloqueado que="El acumulado de lubricantes y grasa" funcion="consumo_fluidos">
         <div className="grid grid-4">

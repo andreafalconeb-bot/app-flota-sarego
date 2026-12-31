@@ -1,7 +1,7 @@
 // Cálculos de Flota SAREGO. Funciones puras, con pruebas en
 // calculos.test.ts.
 import { FILTROS_CON_MOTOR, filtroPermitido } from './catalogos'
-import type { Activo, Carga, Compartimiento, Costo, CostoFijo, Datos, Medidor, Neumatico, Plan, Servicio, Viaje } from './tipos'
+import type { Activo, Carga, Compartimiento, Costo, CostoFijo, Datos, FluidoMovimiento, Medidor, Neumatico, Plan, Servicio, Viaje } from './tipos'
 
 const DIA = 86_400_000
 
@@ -2509,4 +2509,72 @@ export function compararOdometroGps(viajes: { fin: string | null; lectura_inicio
   const pct = ((gps - odometro) / odometro) * 100
   const abs = Math.abs(pct)
   return { odometro, gps, diferenciaPct: Math.round(pct * 10) / 10, viajes: v.length, estado: abs <= 5 ? 'ok' : abs <= 15 ? 'revisar' : 'mal' }
+}
+
+// ------------------------------------------------------------
+// Inventario de lubricantes, fluidos y grasas (0186, Andrea 31/dic/2026)
+// ------------------------------------------------------------
+
+/** Llave de un producto en el inventario: el código del catálogo o, si es de otro proveedor, el nombre. */
+export function claveFluido(m: { producto: string; producto_codigo?: string | null }): string {
+  return m.producto_codigo || m.producto.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+export interface ExistenciaFluido {
+  clave: string
+  sitio_id: string | null
+  producto: string
+  producto_codigo: string | null
+  unidad: 'l' | 'kg'
+  cantidad: number
+  /** Costo promedio ponderado por Lt o Kg (US$); null si nunca entró con costo */
+  costo_promedio: number | null
+  valor: number
+  ultimo: string | null
+}
+
+/**
+ * Existencia y costo promedio ponderado por sitio y producto. Lo que entra con
+ * costo (compra, traslado) mueve el promedio; lo que sale (consumo, ajuste
+ * negativo, traslado) sale al promedio y no lo cambia. Lo por recibir no cuenta.
+ */
+export function existenciasFluidos(movs: (Pick<FluidoMovimiento, 'sitio_id' | 'producto' | 'producto_codigo' | 'unidad' | 'cantidad' | 'costo_unitario' | 'estado' | 'fecha' | 'tipo'> & { created_at?: string })[]): ExistenciaFluido[] {
+  const orden = [...movs].filter((m) => m.estado !== 'por_recibir')
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.created_at ?? '').localeCompare(b.created_at ?? '') || b.cantidad - a.cantidad)
+  const mapa = new Map<string, ExistenciaFluido>()
+  for (const m of orden) {
+    const clave = claveFluido(m)
+    const k = `${m.sitio_id ?? ''}|${clave}`
+    let e = mapa.get(k)
+    if (!e) {
+      e = { clave, sitio_id: m.sitio_id, producto: m.producto, producto_codigo: m.producto_codigo, unidad: m.unidad, cantidad: 0, costo_promedio: null, valor: 0, ultimo: null }
+      mapa.set(k, e)
+    }
+    if (m.cantidad > 0 && m.costo_unitario != null) {
+      const antes = Math.max(0, e.cantidad)
+      e.costo_promedio = antes <= 0 || e.costo_promedio == null ? m.costo_unitario : (antes * e.costo_promedio + m.cantidad * m.costo_unitario) / (antes + m.cantidad)
+    }
+    if (m.tipo === 'compra') e.producto = m.producto
+    e.cantidad = Math.round((e.cantidad + m.cantidad) * 1000) / 1000
+    e.ultimo = m.fecha
+  }
+  for (const e of mapa.values()) e.valor = Math.max(0, e.cantidad) * (e.costo_promedio ?? 0)
+  return [...mapa.values()].sort((a, b) => a.producto.localeCompare(b.producto, 'es'))
+}
+
+/** Presentaciones habituales para cargar una compra rápido (Lt o Kg por unidad). */
+export const PRESENTACIONES_FLUIDO: Record<'l' | 'kg', { nombre: string; cantidad: number }[]> = {
+  l: [
+    { nombre: 'Tambor 208 L', cantidad: 208.2 },
+    { nombre: 'Paila 18,9 L', cantidad: 18.9 },
+    { nombre: 'Galón 3,785 L', cantidad: 3.785 },
+    { nombre: 'Cuarto 0,946 L', cantidad: 0.946 },
+    { nombre: 'Litro', cantidad: 1 },
+  ],
+  kg: [
+    { nombre: 'Tambor 180 Kg', cantidad: 180 },
+    { nombre: 'Cuñete 15,9 Kg', cantidad: 15.9 },
+    { nombre: 'Cartucho 0,4 Kg', cantidad: 0.397 },
+    { nombre: 'Kilo', cantidad: 1 },
+  ],
 }

@@ -248,7 +248,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                       {!e.reportesBloqueados && <td className="num">{dinero(totalServicio(s))}</td>}
                       <td>
                         {e.esAdminEmpresa && (
-                          <button className="chico" onClick={() => confirm('¿Borrar este servicio?') && void e.borrar('servicios', s.id)}>Borrar</button>
+                          <button className="chico" onClick={() => { if (!confirm('¿Borrar este servicio? Si sacó del inventario, vuelve al inventario.')) return; void (async () => { for (const m of e.datos.fluidoMovimientos.filter((x) => x.servicio_id === s.id)) await e.borrar('fluidoMovimientos', m.id); await e.borrar('servicios', s.id) })() }}>Borrar</button>
                         )}
                       </td>
                     </tr>
