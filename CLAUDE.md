@@ -157,6 +157,9 @@
   asignado a la empresa (y la gestión); el cliente solo las recibe. Lo
   exige la base (`flota_factura_erp`, políticas de `flota_facturas` y
   `flota_proteger_neumatico`), no solo la pantalla.
+- **Recuperar contraseña** (Andrea, 31/dic/2026): `pages/OlvideClave.tsx` y
+  `pages/NuevaClave.tsx` (`/nueva-clave`), con la Edge Function
+  `recuperar-clave` del repo retail (0178). Iguales en la B2B.
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a
