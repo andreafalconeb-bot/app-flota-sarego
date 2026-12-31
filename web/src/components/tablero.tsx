@@ -98,25 +98,35 @@ export function BotonesEmergencia({ token }: { token: string }) {
 }
 
 /**
- * Modo tablero: pantalla siempre encendida, velocímetro con el límite y
- * detección de posible choque. Solo mientras esta página esté abierta.
+ * Modo tablero: ocupa toda la pantalla con el velocímetro gigante contra el
+ * límite (y el tiempo que queda para adelantar), los botones de emergencia
+ * y la detección de posible choque. Pantalla siempre encendida. Solo
+ * mientras esta página esté abierta.
  */
-export function ModoTablero({ token, viajeAbierto }: { token: string; viajeAbierto: boolean }) {
+export function ModoTablero({ token, viajeAbierto, vehiculo }: { token: string; viajeAbierto: boolean; vehiculo?: string }) {
   const [activo, setActivo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [vel, setVel] = useState<number | null>(null)
-  const [limite, setLimite] = useState<number | null>(null)
+  const [lim, setLim] = useState<{ limite: number; tolerancia: number } | null>(null)
+  const [sobreDesde, setSobreDesde] = useState<number | null>(null)
+  const [, setTic] = useState(0)
   const [choque, setChoque] = useState<{ g: number; desde: number } | null>(null)
   const [quedan, setQuedan] = useState(30)
   const [resultado, setResultado] = useState<string | null>(null)
+  const [pidiendo, setPidiendo] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  useEffect(() => {
+    if (!activo || (!error && !resultado)) return
+    const t = setTimeout(() => { setError(null); setResultado(null) }, 8000)
+    return () => clearTimeout(t)
+  }, [activo, error, resultado])
   const ultima = useRef<Ubicacion | null>(null)
   const velMax15 = useRef<{ v: number; ts: number }[]>([])
   const bloqueo = useRef<WakeLockSentinel | null>(null)
-  const avisadoExceso = useRef(false)
 
   useEffect(() => {
     if (!activo || !viajeAbierto) return
-    void supabase.rpc('flota_chofer_limite', { p_token: token }).then(({ data }) => setLimite((data as number | null) ?? null))
+    void supabase.rpc('flota_chofer_limites', { p_token: token }).then(({ data }) => setLim((data as { limite: number; tolerancia: number } | null) ?? null))
   }, [activo, viajeAbierto, token])
 
   // Pantalla encendida (se vuelve a pedir al regresar a la página)
@@ -128,30 +138,56 @@ export function ModoTablero({ token, viajeAbierto }: { token: string; viajeAbier
     void pedir()
     const vis = () => { if (document.visibilityState === 'visible') void pedir() }
     document.addEventListener('visibilitychange', vis)
-    return () => { document.removeEventListener('visibilitychange', vis); void bloqueo.current?.release().catch(() => {}); bloqueo.current = null }
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('visibilitychange', vis)
+      void bloqueo.current?.release().catch(() => {})
+      bloqueo.current = null
+      document.body.style.overflow = ''
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    }
   }, [activo])
 
-  // Velocímetro
+  // Velocímetro: la del GPS o, si el teléfono no la da (pasa en iPhone), la de la distancia entre lecturas
   useEffect(() => {
     if (!activo || !navigator.geolocation) return
     const id = navigator.geolocation.watchPosition((p) => {
-      const kmh = p.coords.speed != null && p.coords.speed >= 0 ? p.coords.speed * 3.6 : null
-      ultima.current = { lat: p.coords.latitude, lng: p.coords.longitude, precision_m: p.coords.accuracy, velocidad_kmh: kmh, ts: Date.now() }
-      setVel(kmh)
-      if (kmh != null) {
-        const ahora = Date.now()
-        velMax15.current = [...velMax15.current.filter((x) => ahora - x.ts < 15000), { v: kmh, ts: ahora }]
+      const ahora = Date.now()
+      let kmh = p.coords.speed != null && p.coords.speed >= 0 ? p.coords.speed * 3.6 : null
+      const prev = ultima.current
+      if (kmh == null && prev && p.coords.accuracy <= 50) {
+        const seg = (ahora - prev.ts) / 1000
+        if (seg >= 1) {
+          const r = (g: number) => (g * Math.PI) / 180
+          const a = Math.sin(r(p.coords.latitude - prev.lat) / 2) ** 2 + Math.cos(r(prev.lat)) * Math.cos(r(p.coords.latitude)) * Math.sin(r(p.coords.longitude - prev.lng) / 2) ** 2
+          const km = 2 * 6371 * Math.asin(Math.sqrt(a))
+          kmh = km * 1000 < p.coords.accuracy ? 0 : (km / seg) * 3600
+          if (kmh > 200) kmh = null
+        }
       }
-    }, () => setError('Sin permiso de ubicación: actívalo para ver la velocidad.'), { enableHighAccuracy: true, maximumAge: 2000 })
+      ultima.current = { lat: p.coords.latitude, lng: p.coords.longitude, precision_m: p.coords.accuracy, velocidad_kmh: kmh, ts: ahora }
+      setVel(kmh)
+      if (kmh != null) velMax15.current = [...velMax15.current.filter((x) => ahora - x.ts < 15000), { v: kmh, ts: ahora }]
+    }, () => setError('Sin permiso de ubicación: actívalo para ver la velocidad.'), { enableHighAccuracy: true, maximumAge: 1000 })
     return () => navigator.geolocation.clearWatch(id)
   }, [activo])
 
-  // Aviso al chofer si se pasa del límite (vibra una vez por exceso)
+  // Sobre el límite: cuenta el tiempo (para adelantar) y vibra al acabarse
   useEffect(() => {
-    if (vel == null || limite == null) return
-    if (vel > limite + 5 && !avisadoExceso.current) { avisadoExceso.current = true; navigator.vibrate?.([300, 150, 300]) }
-    if (vel <= limite) avisadoExceso.current = false
-  }, [vel, limite])
+    if (vel == null || !lim) return
+    if (vel > lim.limite) {
+      if (sobreDesde == null) setSobreDesde(Date.now())
+    } else if (sobreDesde != null) setSobreDesde(null)
+  }, [vel, lim, sobreDesde])
+  useEffect(() => {
+    if (sobreDesde == null || !lim) return
+    let avisado = false
+    const t = setInterval(() => {
+      setTic((x) => x + 1)
+      if (!avisado && Date.now() - sobreDesde > lim.tolerancia * 1000) { avisado = true; navigator.vibrate?.([400, 150, 400, 150, 400]) }
+    }, 500)
+    return () => clearInterval(t)
+  }, [sobreDesde, lim])
 
   // Acelerómetro
   useEffect(() => {
@@ -212,26 +248,67 @@ export function ModoTablero({ token, viajeAbierto }: { token: string; viajeAbier
         if ((await DM.requestPermission()) !== 'granted') setError('Sin permiso de movimiento: la detección de choque no funcionará.')
       } catch { setError('Sin permiso de movimiento: la detección de choque no funcionará.') }
     }
+    try { await document.documentElement.requestFullscreen?.() } catch { /* el iPhone no lo deja: igual ocupa la pantalla */ }
     setActivo(true)
   }
 
-  const exceso = vel != null && limite != null && vel > limite + 5
+  const enviar = async (tipo: string) => {
+    setEnviando(true)
+    try {
+      await enviarAlerta(token, tipo, { ubicacion: ultima.current })
+      setResultado(`Aviso de ${TIPOS_ALERTA[tipo].nombre.toLowerCase()} enviado a tu empresa con tu ubicación.`)
+    } catch (x) {
+      setResultado(x instanceof Error ? x.message : String(x))
+    }
+    setEnviando(false)
+    setPidiendo(null)
+  }
+
+  if (!activo) {
+    return (
+      <section className="tarjeta pila">
+        <div className="fila-entre">
+          <h2>Modo tablero</h2>
+          <button className="primario" onClick={() => void activar()}>Encender</button>
+        </div>
+        <span className="sec chico">Para manejar, con el teléfono en el soporte y cargando: la pantalla completa muestra tu velocidad en grande contra el límite y los botones de emergencia a mano, y si detecta un golpe fuerte te pregunta si estás bien. Solo funciona con esta página abierta.</span>
+        {error && <div className="aviso alerta chico">{error}</div>}
+      </section>
+    )
+  }
+
+  const segSobre = sobreDesde != null ? (Date.now() - sobreDesde) / 1000 : 0
+  const quedaAdelantar = lim ? Math.max(0, Math.ceil(lim.tolerancia - segSobre)) : 0
+  const estado = vel == null || !lim || vel <= lim.limite ? 'normal' : quedaAdelantar > 0 ? 'adelantando' : 'exceso'
   return (
-    <section className="tarjeta pila">
-      <div className="fila-entre">
-        <h2>Modo tablero</h2>
-        {activo ? <button className="chico" onClick={() => setActivo(false)}>Apagar</button> : <button className="primario" onClick={() => void activar()}>Encender</button>}
+    <div className={`tablero tablero-${estado}`}>
+      <div className="tablero-arriba">
+        <span>{vehiculo ?? ''}</span>
+        <button onClick={() => setActivo(false)}>Salir</button>
       </div>
-      {!activo ? (
-        <span className="sec chico">Con el teléfono en el soporte y cargando: deja la pantalla encendida, muestra tu velocidad contra el límite y, si detecta un golpe fuerte, te pregunta si estás bien. Solo funciona con esta página abierta.</span>
+      <div className="tablero-velocidad">
+        <b>{vel != null ? Math.round(vel) : '—'}</b>
+        <span>km/h{lim ? ` · límite ${lim.limite}` : ''}</span>
+        {estado === 'adelantando' && <span className="tablero-aviso">Adelantando · {quedaAdelantar} s</span>}
+        {estado === 'exceso' && <span className="tablero-aviso">Baja la velocidad</span>}
+        {vel == null && <span className="tablero-aviso chico">Esperando la velocidad del GPS…</span>}
+      </div>
+      {(error || resultado) && <div className="tablero-mensaje">{resultado ?? error}</div>}
+      {pidiendo ? (
+        <div className="tablero-botones">
+          <b className="tablero-pregunta">¿Enviar {TIPOS_ALERTA[pidiendo].nombre}?</b>
+          <button className="tablero-si" disabled={enviando} onClick={() => void enviar(pidiendo)}>{enviando ? 'Enviando…' : 'Sí, enviar'}</button>
+          <button disabled={enviando} onClick={() => setPidiendo(null)}>No</button>
+        </div>
       ) : (
-        <div className={`velocimetro ${exceso ? 'exceso' : ''}`}>
-          <b>{vel != null ? Math.round(vel) : '—'}</b>
-          <span>km/h{limite != null ? ` · límite ${limite}` : ''}</span>
+        <div className="tablero-botones">
+          <button className="tablero-sos" onClick={() => { setResultado(null); setPidiendo('sos') }}>🆘 SOS</button>
+          {(['accidente', 'medica', 'averia', 'neumatico'] as const).map((t) => (
+            <button key={t} onClick={() => { setResultado(null); setPidiendo(t) }}><span style={{ fontSize: 24 }}>{TIPOS_ALERTA[t].icono}</span>{t === 'medica' ? 'Médica' : TIPOS_ALERTA[t].nombre}</button>
+          ))}
+          <a className="tablero-911" href="tel:911"><span style={{ fontSize: 24 }}>📞</span>911</a>
         </div>
       )}
-      {error && <div className="aviso alerta chico">{error}</div>}
-      {resultado && <div className="aviso" role="status">{resultado}</div>}
       {choque && (
         <div className="choque" role="alertdialog" aria-label="¿Estás bien?">
           <div className="pila" style={{ gap: 18, maxWidth: 420, width: '100%' }}>
@@ -243,6 +320,6 @@ export function ModoTablero({ token, viajeAbierto }: { token: string; viajeAbier
           </div>
         </div>
       )}
-    </section>
+    </div>
   )
 }

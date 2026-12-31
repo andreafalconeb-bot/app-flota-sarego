@@ -230,6 +230,16 @@
   de 130 km/h de promedio. Mapa: recorrido de un vehículo por fecha y hora
   (`kmDeRuta`, misma regla que `flota_km_gps`) y odómetro contra GPS por viaje
   y por vehículo en 30 días (`compararOdometroGps`: hasta 5 % coinciden).
+- **Límite de velocidad con tolerancia** (Andrea, 31/dic/2026; migración
+  0180): los límites legales no dejan adelantar con seguridad. En
+  Conductores, el administrador pone el límite (110 km/h) y el tiempo máximo
+  por encima (30 s, para un adelantamiento seguro); queda como la última
+  configuración y cada asignación del día lo copia y lo puede cambiar en su
+  fila. La alarma sale solo si se pasa de ese tiempo, en el punto donde
+  empezó el exceso, y llega por correo. El **modo tablero** ocupa toda la
+  pantalla: velocímetro gigante (naranja con los segundos que quedan para
+  adelantar, rojo al pasarse), SOS y los botones de emergencia a mano; si el
+  teléfono no da la velocidad (iPhone), la calcula entre lecturas.
 - **Pantallas de monitoreo** (Andrea, 31/dic/2026; migración 0179, versión
   paga): `/monitor/:token` (`pages/Monitor.tsx`, sin cuenta) para un
   televisor de la oficina: todas las unidades móviles con su última posición
