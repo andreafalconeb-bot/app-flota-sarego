@@ -180,3 +180,6 @@
   copia local). `alertaViaje`: abierto más de 16 h o 3 h sin posiciones.
   Las posiciones se borran a los 90 días; el resumen del viaje se queda.
   El activo tiene "¿Se mueve?" (`es_movil`, `tipo_operacion`).
+  Lo que ve el chofer (términos, avisos, mensaje de WhatsApp) **no nombra a
+  SAREGO** (Andrea, 31/dic/2026): su teléfono reporta la posición a la
+  aplicación de mantenimiento de la flota, y quién la ve después no va ahí.

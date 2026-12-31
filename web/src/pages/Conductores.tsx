@@ -122,7 +122,7 @@ function FilaConductor({ c, onEditar }: { c: Conductor; onEditar: () => void }) 
   const listo = !!c.token_portal
   const wa = telefonoWhatsapp(c.telefono)
   const texto = listo
-    ? `Hola ${c.nombre.split(' ')[0]}. Este es tu enlace de Flota SAREGO para iniciar y terminar tus viajes: ${enlaceChofer(c)} . Ábrelo, acepta los términos y sigue los pasos para configurar Traccar Client con tu código ${c.codigo_gps}.`
+    ? `Hola ${c.nombre.split(' ')[0]}. Este es tu enlace de la app de mantenimiento de la flota para iniciar y terminar tus viajes: ${enlaceChofer(c)} . Ábrelo, acepta los términos y sigue los pasos para configurar Traccar Client con tu código ${c.codigo_gps}.`
     : ''
   return (
     <tr>
