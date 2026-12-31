@@ -44,7 +44,7 @@ export function mensajeChofer(c: Pick<Conductor, 'nombre' | 'token_portal' | 'co
   ].join('\n')
 }
 
-export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/chofer/${c.token_portal}`
+export const enlaceChofer = (c: Pick<Conductor, 'token_portal'>) => `${location.origin}/operador/${c.token_portal}`
 
 export default function Conductores() {
   const e = useEmpresa()
@@ -89,12 +89,12 @@ export default function Conductores() {
     <div className="pila" style={{ gap: 14 }}>
       <div className="titulo-pagina">
         <div>
-          <h1>Conductores</h1>
-          <div className="sec chico">Cada conductor recibe su enlace a la web app del chofer: ahí acepta los términos, configura Traccar Client e inicia y termina sus viajes. <Link to="../mapa" relative="path">Ver el mapa</Link></div>
+          <h1>Conductores y operadores</h1>
+          <div className="sec chico">Cada conductor u operador recibe su enlace personal: ahí acepta los términos, configura Traccar Client e inicia y termina sus viajes (o jornadas, en los equipos por horas, donde se le habla al operador). <Link to="../mapa" relative="path">Ver el mapa</Link></div>
         </div>
         {e.puedeEscribir && e.tiene('gps') && <button className="primario" onClick={() => setEditar('nuevo')}>+ Conductor</button>}
       </div>
-      <Bloqueado que="El rastreo GPS con el teléfono del chofer" funcion="gps">
+      <Bloqueado que="El rastreo GPS con el teléfono del operador" funcion="gps">
         <ConfigVelocidad />
         <section className="tarjeta pila">
           <div className="fila-entre">
@@ -104,7 +104,7 @@ export default function Conductores() {
               {e.puedeEscribir && <button className="chico" onClick={() => void copiarDeAyer()}>Copiar las de ayer</button>}
             </div>
           </div>
-          <span className="sec chico">El chofer solo puede iniciar un viaje con un vehículo que tenga asignado ese día.</span>
+          <span className="sec chico">El operador solo puede iniciar un viaje con un vehículo que tenga asignado ese día.</span>
           {moviles.length === 0 ? (
             <Vacio>No hay activos móviles.</Vacio>
           ) : (
@@ -145,7 +145,7 @@ export default function Conductores() {
           <ErrorMsg error={error} />
         </section>
         <section className="tarjeta pila">
-          <h2>Conductores</h2>
+          <h2>Conductores y operadores</h2>
           <span className="sec chico">
             La calificación parte de 100 y baja 2 por minuto sobre el límite (solo los tramos más largos que el tiempo permitido para adelantar),
             5 por frenada o aceleración brusca y 1 por cada 10 km/h de la máxima sobre el límite.

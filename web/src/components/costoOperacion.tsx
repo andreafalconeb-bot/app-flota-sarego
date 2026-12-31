@@ -289,7 +289,7 @@ const RUBROS_KM: Record<RubroKm, string> = {
   rellenos: 'Rellenos y engrase',
   combustible: 'Combustible',
   mantenimiento: 'Mantenimiento',
-  fijos: 'Costos fijos (chofer, seguro…)',
+  fijos: 'Costos fijos (operador, seguro…)',
   depreciacion: 'Depreciación',
   indirectos: 'Indirectos de la empresa',
 }
@@ -313,7 +313,7 @@ export function TarjetaCostoKm({ activo }: { activo: Activo }) {
       <section className="tarjeta pila">
         <h2>Cuánto cuesta cada km de {activo.codigo}</h2>
         <span className="sec chico">
-          Neumáticos, lubricantes y grasa proyectados, combustible y mantenimiento reales, costos fijos del chofer y el seguro, depreciación, indirectos de la
+          Neumáticos, lubricantes y grasa proyectados, combustible y mantenimiento reales, costos fijos del operador y el seguro, depreciación, indirectos de la
           empresa y el costo por km cargado con el retorno vacío. Todo en dólares.
         </span>
         <SoloPago que="El costo por km completo" />

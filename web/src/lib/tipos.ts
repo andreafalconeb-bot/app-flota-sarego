@@ -173,6 +173,12 @@ export interface Viaje extends Base {
   fin: string | null
   lectura_inicio: number | null
   lectura_fin: number | null
+  /** Horómetro de un equipo con los dos medidores (0190); la lectura principal es el odómetro */
+  horas_inicio?: number | null
+  horas_fin?: number | null
+  /** Lectura del inicio menos la última del equipo: si no coincide, alguien lo usó sin registrar (0190) */
+  diferencia_inicio?: number | null
+  diferencia_horas_inicio?: number | null
   km_gps: number
   puntos: number
   ultima_posicion_at: string | null

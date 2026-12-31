@@ -365,3 +365,22 @@
   administrador de la empresa en Mapa → "Pantallas de monitoreo". Una
   emergencia sin atender hace **parpadear** la unidad (`.marca-vehiculo.emergencia`)
   en el Mapa y en el monitor, y el monitor la centra.
+- **Operador y equipos por horas** (Andrea, 31/dic/2026; migración 0190): la maquinaria
+  pesada se lleva por horas. En el portal, un equipo con medidor `horas` le habla al
+  **operador** de su **jornada** (`vocabulario` en `lib/kmPorHora.ts`; operador solo si todo
+  lo asignado hoy es por horas). Medidor `km_horas` ("Ambos") pide **odómetro y horómetro**
+  al iniciar y al terminar (`flota_viajes.horas_inicio` / `horas_fin`, los dos en
+  `flota_lecturas`; `CorregirViaje` corrige también el horómetro). Con un solo medidor no
+  se pide el otro: los km de una máquina por horas salen del GPS y las horas de un camión
+  por km, de la duración del viaje.
+  **Km por hora de operación** (`kmPorHora`, `kmPorHoraFlota`, con pruebas; 90 días): en la
+  ficha del activo, en Lecturas y en la lista de la flota. Las horas de motor (horómetro) y
+  las de viaje (duración, con paradas) **no se mezclan**: la flota da un número para cada una.
+  **Operador, no chofer** (Andrea, 31/dic/2026): en todo texto que se ve se dice "operador"
+  (conductores de camiones incluidos). El enlace es `/operador/<token>` y la app de inicio
+  `/operador-manifest/<token>`; `/chofer/` y `/chofer-manifest/` siguen funcionando para los
+  enlaces ya enviados y las apps ya instaladas. En el código y en la base quedan los nombres
+  internos (`PortalChofer`, `flota_chofer_*`, concepto `chofer` de los costos fijos).
+  **El horómetro debe coincidir** con el último registrado del equipo (y el odómetro): si no,
+  el portal pide confirmar (`descuadre`) y la base guarda la diferencia
+  (`diferencia_inicio`, `diferencia_horas_inicio`); el Mapa la muestra "⚠ no coincidió".

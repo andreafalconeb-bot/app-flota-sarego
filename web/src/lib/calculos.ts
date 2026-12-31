@@ -1532,7 +1532,7 @@ export function costoKmActivo(activo: Activo, d: Datos, hoy = new Date().toISOSt
     if (fijos.depreciacion) porMes('depreciacion', 'Depreciación', fijos.depreciacion.mensual, fijos.depreciacion.base)
     else faltan.push({ rubro: 'depreciacion', detalle: 'Depreciación', motivo: 'falta el valor de reposición y la vida útil del activo' })
     if (fijos.indirecto) porMes('indirectos', 'Costos indirectos de la empresa', fijos.indirecto.mensual, fijos.indirecto.base)
-    if (!fijos.fijos.some((f) => f.concepto === 'chofer')) faltan.push({ rubro: 'fijos', detalle: 'Chofer', motivo: 'falta el sueldo del chofer con prestaciones' })
+    if (!fijos.fijos.some((f) => f.concepto === 'chofer')) faltan.push({ rubro: 'fijos', detalle: 'Operador', motivo: 'falta el sueldo del operador con prestaciones' })
     if (!fijos.fijos.some((f) => f.concepto === 'seguro')) faltan.push({ rubro: 'fijos', detalle: 'Seguro', motivo: 'falta la póliza (si no tiene, ignóralo)' })
   }
 
@@ -1643,7 +1643,7 @@ export function vigente(c: { desde: string; hasta: string | null }, fecha: strin
 }
 
 export const CONCEPTOS_FIJOS: Record<CostoFijo['concepto'], string> = {
-  chofer: 'Chofer (sueldo, prestaciones, viáticos)',
+  chofer: 'Operador (sueldo, prestaciones, viáticos)',
   seguro: 'Seguro',
   permisos: 'Permisos, impuestos y trámites',
   gps: 'GPS y monitoreo',
@@ -1718,7 +1718,7 @@ export function completitud(a: Activo, d: Datos): { pct: number; items: ItemComp
     { clave: 'combustible', texto: 'Cargas de combustible con su costo', listo: suyos(d.combustible).some((c) => c.costo_total != null) },
     { clave: 'aceites', texto: 'Cambios de aceite con su costo', listo: comps.length > 0 && comps.every((c) => d.servicios.some((s) => s.compartimiento_id === c.id && s.tipo === 'cambio' && totalServicio(s) > 0)) },
     { clave: 'neumaticos', texto: 'Neumáticos montados con su costo', listo: montados.length > 0 && montados.every((n) => n.costo != null && n.costo > 0) },
-    { clave: 'chofer', texto: 'Sueldo del chofer con prestaciones', listo: fijos.some((c) => c.concepto === 'chofer') },
+    { clave: 'chofer', texto: 'Sueldo del operador con prestaciones', listo: fijos.some((c) => c.concepto === 'chofer') },
     { clave: 'seguro', texto: 'Seguro, permisos y demás fijos', listo: fijos.some((c) => c.concepto !== 'chofer') },
     { clave: 'depreciacion', texto: 'Valor de reposición y vida útil (depreciación)', listo: (a.valor_reposicion_usd ?? 0) > 0 && (a.vida_util_anios ?? 0) > 0 },
     { clave: 'indirectos', texto: 'Costos indirectos de la empresa (oficina, administración)', listo: d.costosFijos.some((c) => c.activo_id == null) },

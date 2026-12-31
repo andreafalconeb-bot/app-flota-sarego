@@ -3,6 +3,7 @@
 // termina el viaje del vehículo que tiene asignado hoy. Solo se guardan
 // posiciones con el viaje abierto: al terminarlo, lo que mande el teléfono
 // (por ejemplo, de camino a su casa) se descarta. Ver la migración 0174.
+import { lecturasQuePide, vocabulario, vocabularioDe } from '../lib/kmPorHora'
 import { Version } from '../components/version'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -62,7 +63,7 @@ export function manifiestoDelChofer(href: string) {
   }
   // Manifiesto servido por el Worker (worker/index.ts): data: no lo aceptan todos los navegadores
   const token = new URL(href).pathname.split('/').pop() ?? ''
-  link.href = `${origen}/chofer-manifest/${token}`
+  link.href = `${origen}/operador-manifest/${token}`
   // Safari usa estas etiquetas para la app de inicio
   for (const [n, v] of [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'Cuídalo IA'], ['mobile-web-app-capable', 'yes']]) {
     let meta = document.querySelector<HTMLMetaElement>(`meta[name="${n}"]`)
@@ -71,9 +72,16 @@ export function manifiestoDelChofer(href: string) {
   }
 }
 
+/** Si la lectura no coincide con la última del equipo, el texto para confirmar (null si coincide). */
+export function descuadre(ultima: number, diferencia: number, medidor: string, unidad: string, codigo: string): string | null {
+  if (!(ultima > 0) || Math.abs(diferencia) < (unidad === 'h' ? 0.1 : 1)) return null
+  const mucho = diferencia > (unidad === 'h' ? 24 : 300)
+  return `El ${medidor} debe coincidir con el último registrado de ${codigo}: ${fmt(ultima, 1)} ${unidad}. Pusiste ${fmt(ultima + diferencia, 1)} (${diferencia > 0 ? '+' : ''}${fmt(diferencia, 1)} ${unidad}).\n\n${mucho ? 'Es mucha diferencia: revisa que esté bien escrito.' : 'Si alguien lo usó sin registrar, queda anotado y tu empresa lo verá.'} ¿Está bien escrito?`
+}
+
 /** Token del chofer dentro de un enlace pegado (o el token solo). */
 export function tokenDeEnlace(texto: string): string | null {
-  const m = texto.match(/\/chofer\/([a-f0-9]{32,})/i) ?? texto.trim().match(/^([a-f0-9]{32,})$/i)
+  const m = texto.match(/\/(?:operador|chofer)\/([a-f0-9]{32,})/i) ?? texto.trim().match(/^([a-f0-9]{32,})$/i)
   return m ? m[1] : null
 }
 
@@ -94,7 +102,7 @@ interface Portal {
   terminos_version: string | null
   terminos_aceptados_at: string | null
   vehiculos: { id: string; codigo: string; placa: string | null; medidor: string; km_actual: number | null; horas_actual: number | null; turno: string | null }[]
-  viaje: null | { id: string; inicio: string; lectura_inicio: number | null; puntos: number; km_gps: number; ultima_posicion_at: string | null; activo: { id: string; codigo: string; medidor: string } }
+  viaje: null | { id: string; inicio: string; lectura_inicio: number | null; horas_inicio?: number | null; puntos: number; km_gps: number; ultima_posicion_at: string | null; activo: { id: string; codigo: string; medidor: string } }
 }
 
 /**
@@ -142,8 +150,10 @@ export default function PortalChofer() {
   const [acepto, setAcepto] = useState(false)
   const [elegido, setElegido] = useState('')
   const [lectura, setLectura] = useState('')
+  // Horómetro de un equipo con los dos medidores (0190)
+  const [horometro, setHorometro] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number; conduccion?: { calificacion: number; max_kmh: number; min_exceso: number } | null } | null>(null)
+  const [resumen, setResumen] = useState<{ km_gps: number; recorrido: number; horas?: number | null; medidor?: string; conduccion?: { calificacion: number; max_kmh: number; min_exceso: number } | null } | null>(null)
   const [verGuia, setVerGuia] = useState(false)
   const [consultado, setConsultado] = useState<Date | null>(null)
   const [ahora, setAhora] = useState(() => new Date())
@@ -163,7 +173,7 @@ export default function PortalChofer() {
   useEffect(() => { void cargar() }, [cargar])
   // Lo que el tablero guardó sin señal (también de viajes anteriores) sale al abrir
   useEffect(() => { void enviarTablero(token).catch(() => {}) }, [token])
-  useEffect(() => { manifiestoDelChofer(`${location.origin}/chofer/${token}`) }, [token])
+  useEffect(() => { manifiestoDelChofer(`${location.origin}/operador/${token}`) }, [token])
   // ¿Traccar está apagado? Solo se sabe por las posiciones que llegan a la base
   const apagado = traccarApagado(p?.viaje ?? null, consultado, ahora)
   // Parado, Traccar del iPhone se pausa solo: el aviso sale cuando el teléfono se mueve
@@ -192,6 +202,7 @@ export default function PortalChofer() {
     if (e) return setError(mensajeError(e))
     despues?.(data)
     setLectura('')
+    setHorometro('')
     await cargar()
   }
 
@@ -201,6 +212,11 @@ export default function PortalChofer() {
   const copiar = (t: string) => void navigator.clipboard?.writeText(t)
   const vehiculo = p.vehiculos.find((v) => v.id === elegido)
   const unidadIni = vehiculo?.medidor === 'horas' ? 'Horómetro (horas)' : 'Odómetro (km)'
+  // Maquinaria por horas: le habla al operador de su jornada (Andrea, 31/dic/2026)
+  const voc = p.viaje ? vocabulario(p.viaje.activo.medidor) : vehiculo ? vocabulario(vehiculo.medidor) : vocabularioDe(p.vehiculos.map((v) => v.medidor))
+  const regla = voc.viaje === 'jornada' ? REGLA_TRACCAR.replace('durante el viaje', 'durante la jornada') : REGLA_TRACCAR
+  const pideHorasIni = lecturasQuePide(vehiculo?.medidor).horometro
+  const pideHorasFin = !!p.viaje && lecturasQuePide(p.viaje.activo.medidor).horometro && p.viaje.horas_inicio != null
 
   return (
     <Marco>
@@ -228,46 +244,55 @@ export default function PortalChofer() {
         <>
           {resumen && (
             <div className="aviso" role="status">
-              Viaje terminado: <b>{fmt(resumen.recorrido, 1)}</b> por odómetro · <b>{fmt(resumen.km_gps, 1)} km</b> por GPS.
+              {vocabulario(resumen.medidor).Viaje} terminad{resumen.medidor === 'horas' ? 'a' : 'o'}: <b>{fmt(resumen.recorrido, 1)} {resumen.medidor === 'horas' ? 'h' : 'km'}</b> por {resumen.medidor === 'horas' ? 'horómetro' : 'odómetro'}{resumen.horas != null ? <> · <b>{fmt(resumen.horas, 1)} h</b> por horómetro</> : null} · <b>{fmt(resumen.km_gps, 1)} km</b> por GPS.
               {resumen.conduccion && resumen.km_gps > 0 && <> Tu conducción: <b>{resumen.conduccion.calificacion}/100</b> (máxima {fmt(resumen.conduccion.max_kmh)} km/h{resumen.conduccion.min_exceso > 0 ? `, ${fmt(resumen.conduccion.min_exceso, 1)} min sobre el límite` : ''}).</>}
               {' '}Si Traccar sigue encendido, puedes apagarlo.
             </div>
           )}
           {p.viaje ? (
             <section className="tarjeta pila">
-              <h2>Viaje en curso · {p.viaje.activo.codigo}</h2>
-              <span>Desde {new Date(p.viaje.inicio).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' })} · inicio a los {fmt(p.viaje.lectura_inicio)} {p.viaje.activo.medidor === 'horas' ? 'h' : 'km'}</span>
+              <h2>{voc.Viaje} en curso · {p.viaje.activo.codigo}</h2>
+              <span>Desde {new Date(p.viaje.inicio).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' })} · inicio a los {fmt(p.viaje.lectura_inicio)} {p.viaje.activo.medidor === 'horas' ? 'h' : 'km'}{p.viaje.horas_inicio != null ? ` y ${fmt(p.viaje.horas_inicio)} h` : ''}</span>
               {p.viaje.ultima_posicion_at ? (
                 <span className="chico">GPS: {p.viaje.puntos} posiciones · la última {hace(p.viaje.ultima_posicion_at)}.</span>
               ) : (
                 <div className="aviso alerta chico">Todavía no llega tu ubicación. Revisa que Traccar esté encendido y con tu código.</div>
               )}
               <a className="boton" href={TRACCAR_ENCENDER}>📡 Encender Traccar</a>
-              <div className="aviso chico"><b>Regla:</b> {REGLA_TRACCAR} Puedes bloquear el teléfono, contestar llamadas y usar otras apps.</div>
+              <div className="aviso chico"><b>Regla:</b> {regla} Puedes bloquear el teléfono, contestar llamadas y usar otras apps.</div>
               <label className="campo">
                 <span>{p.viaje.activo.medidor === 'horas' ? 'Horómetro' : 'Odómetro'} al terminar</span>
                 <input className="entrada-grande" inputMode="decimal" value={lectura} onChange={(e) => setLectura(e.target.value)} />
               </label>
-              <button className="primario" disabled={enviando || num(lectura) == null}
+              {pideHorasFin && (
+                <label className="campo">
+                  <span>Horómetro al terminar</span>
+                  <input className="entrada-grande" inputMode="decimal" value={horometro} onChange={(e) => setHorometro(e.target.value)} placeholder={`Al iniciar: ${fmt(p.viaje.horas_inicio)}`} />
+                </label>
+              )}
+              <button className="primario" disabled={enviando || num(lectura) == null || (pideHorasFin && num(horometro) == null)}
                 onClick={() => {
                   const v = p.viaje!
                   const recorrido = (num(lectura) ?? 0) - Number(v.lectura_inicio)
                   const horas = Math.max((Date.now() - Date.parse(v.inicio)) / 3_600_000, 0.05)
-                  const porHora = v.activo.medidor === 'horas' ? recorrido / horas : recorrido / horas
+                  const porHora = recorrido / horas
                   const tope = v.activo.medidor === 'horas' ? 1.2 : 130
                   if (recorrido > 0 && porHora > tope && !confirm(`Eso da ${fmt(recorrido)} ${v.activo.medidor === 'horas' ? 'horas' : 'km'} en ${horas < 1 ? `${Math.round(horas * 60)} minutos` : `${fmt(horas, 1)} horas`}. ¿Está bien escrito el ${v.activo.medidor === 'horas' ? 'horómetro' : 'odómetro'}?`)) return
-                  void accion(async () => { await enviarTablero(token).catch(() => {}); return supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura) }) }, (d) => { setResumen(d as NonNullable<typeof resumen>); lanzarTraccar(TRACCAR_APAGAR) })
+                  const dh = pideHorasFin ? (num(horometro) ?? 0) - Number(v.horas_inicio) : 0
+                  if (dh > horas * 1.2 + 0.5 && !confirm(`El horómetro da ${fmt(dh, 1)} horas en ${fmt(horas, 1)} horas de reloj. ¿Está bien escrito?`)) return
+                  const medidor = v.activo.medidor
+                  void accion(async () => { await enviarTablero(token).catch(() => {}); return supabase.rpc('flota_chofer_terminar', { p_token: token, p_lectura: num(lectura), p_horas: pideHorasFin ? num(horometro) : null }) }, (d) => { setResumen({ ...(d as NonNullable<typeof resumen>), medidor }); lanzarTraccar(TRACCAR_APAGAR) })
                 }}>
-                Terminar viaje
+                Terminar {voc.viaje}
               </button>
               <span className="chico sec">Al terminar, lo que mande tu teléfono ya no se guarda.</span>
             </section>
           ) : (
             <section className="tarjeta pila">
-              <h2>Iniciar viaje</h2>
-              <span className="chico">Al iniciar se enciende Traccar. <b>{REGLA_TRACCAR}</b></span>
+              <h2>Iniciar {voc.viaje}</h2>
+              <span className="chico">Al iniciar se enciende Traccar. <b>{regla}</b></span>
               {p.vehiculos.length === 0 ? (
-                <span>No tienes vehículo asignado hoy. Pídele a tu empresa que te lo asigne.</span>
+                <span>No tienes {voc.equipo} asignado hoy. Pídele a tu empresa que te lo asigne.</span>
               ) : (
                 <>
                   <div className="pila" style={{ gap: 6 }}>
@@ -285,15 +310,27 @@ export default function PortalChofer() {
                         placeholder={`Última: ${fmt(vehiculo.medidor === 'horas' ? vehiculo.horas_actual : vehiculo.km_actual)}`} />
                     </label>
                   )}
-                  <button className="primario" disabled={enviando || !vehiculo || num(lectura) == null || !p.pago}
+                  {vehiculo && pideHorasIni && (
+                    <label className="campo">
+                      <span>Horómetro (horas) de ahora</span>
+                      <input className="entrada-grande" inputMode="decimal" value={horometro} onChange={(e) => setHorometro(e.target.value)}
+                        placeholder={`Última: ${fmt(vehiculo.horas_actual)}`} />
+                    </label>
+                  )}
+                  <button className="primario" disabled={enviando || !vehiculo || num(lectura) == null || (pideHorasIni && num(horometro) == null) || !p.pago}
                     onClick={() => {
-                      const ultima = Number(vehiculo?.medidor === 'horas' ? vehiculo?.horas_actual : vehiculo?.km_actual) || 0
+                      // La lectura debe coincidir con la última registrada del equipo (Andrea, 31/dic/2026)
+                      const esHoras = vehiculo?.medidor === 'horas'
+                      const ultima = Number(esHoras ? vehiculo?.horas_actual : vehiculo?.km_actual) || 0
                       const salto = (num(lectura) ?? 0) - ultima
-                      const tope = vehiculo?.medidor === 'horas' ? 24 : 300
-                      if (ultima > 0 && salto > tope && !confirm(`La última lectura de ${vehiculo?.codigo} es ${fmt(ultima)} y pusiste ${fmt(num(lectura))}: ${fmt(salto)} más. ¿Está bien escrita?`)) return
-                      void accion(async () => supabase.rpc('flota_chofer_iniciar', { p_token: token, p_activo: elegido, p_lectura: num(lectura) }), () => { setResumen(null); lanzarTraccar(TRACCAR_ENCENDER) })
+                      const aviso = descuadre(ultima, salto, esHoras ? 'horómetro' : 'odómetro', esHoras ? 'h' : 'km', vehiculo?.codigo ?? '')
+                      if (aviso && !confirm(aviso)) return
+                      const ultimaH = Number(vehiculo?.horas_actual) || 0
+                      const avisoH = pideHorasIni ? descuadre(ultimaH, (num(horometro) ?? 0) - ultimaH, 'horómetro', 'h', vehiculo?.codigo ?? '') : null
+                      if (avisoH && !confirm(avisoH)) return
+                      void accion(async () => supabase.rpc('flota_chofer_iniciar', { p_token: token, p_activo: elegido, p_lectura: num(lectura), p_horas: pideHorasIni ? num(horometro) : null }), () => { setResumen(null); lanzarTraccar(TRACCAR_ENCENDER) })
                     }}>
-                    Iniciar viaje
+                    Iniciar {voc.viaje}
                   </button>
                   <span className="chico sec">Al iniciar se enciende Traccar Client (si lo configuraste con el botón de abajo).</span>
                 </>
@@ -306,11 +343,11 @@ export default function PortalChofer() {
               <h2>📡 {apagado === 'sin_inicio' ? 'Traccar no está enviando tu ubicación' : 'Traccar dejó de enviar tu ubicación'}</h2>
               <p>
                 {apagado === 'sin_inicio'
-                  ? 'Iniciaste el viaje, pero no ha llegado ninguna ubicación.'
+                  ? `Iniciaste ${voc.viaje === 'jornada' ? 'la jornada' : 'el viaje'}, pero no ha llegado ninguna ubicación.`
                   : `La última llegó ${p.viaje.ultima_posicion_at ? hace(p.viaje.ultima_posicion_at) : ''}.`}{' '}
-                Con el viaje abierto, Traccar tiene que estar encendido.
+                Mientras {voc.viaje === 'jornada' ? 'la jornada esté abierta' : 'el viaje esté abierto'}, Traccar tiene que estar encendido.
               </p>
-              <p className="traccar-regla">{REGLA_TRACCAR}</p>
+              <p className="traccar-regla">{regla}</p>
               <a className="boton primario boton-grande" href={TRACCAR_ENCENDER}>Encender Traccar</a>
               <button onClick={() => { setAhora(new Date()); void cargar() }}>Ya lo encendí: revisar</button>
               <p className="chico">
@@ -318,7 +355,7 @@ export default function PortalChofer() {
                 <a href={traccarConfigurar(p.codigo_gps)} onClick={() => { try { localStorage.setItem(CLAVE_TRACCAR, '1') } catch { /* */ } }}>Configurar Traccar</a>{' '}
                 y acepta. Revisa también que tenga la ubicación en "Siempre". El aviso se quita solo cuando vuelva a llegar tu ubicación.
               </p>
-              <button className="chico" onClick={() => setPosponerHasta(Date.now() + 10 * 60_000)}>Voy a terminar el viaje</button>
+              <button className="chico" onClick={() => setPosponerHasta(Date.now() + 10 * 60_000)}>Voy a terminar {voc.viaje === 'jornada' ? 'la jornada' : 'el viaje'}</button>
               {p.pago && <BotonesEmergencia token={token} />}
             </div>
           )}
@@ -340,7 +377,7 @@ export default function PortalChofer() {
                 <li className="sec">En <b>URL del servidor</b> pon: <span className="mono chico" style={{ wordBreak: 'break-all' }}>{SERVIDOR}</span> <button className="chico" onClick={() => copiar(SERVIDOR)}>Copiar</button></li>
                 <li className="sec">En <b>Cambiar ajustes</b>: precisión <b>alta</b>, distancia <b>50 metros</b>, intervalo <b>300 segundos</b> y latido (heartbeat) <b>300 segundos</b>. Traccar manda una ubicación cada 50 m recorridos o cada 5 min, lo que llegue primero; parado, es normal que espacie más.</li>
                 <li>Enciende <b>Seguimiento continuo</b> y toca <b>Enviar ubicación</b> para probar: aquí arriba debe salir "la última hace menos de 1 minuto" mientras tengas un viaje abierto. Durante el viaje, deja el teléfono cargando.</li>
-                <li><b>{REGLA_TRACCAR}</b> Si la cierras (deslizándola hacia arriba), deja de enviar tu ubicación y este portal te pedirá encenderla.</li>
+                <li><b>{regla}</b> Si la cierras (deslizándola hacia arriba), deja de enviar tu ubicación y este portal te pedirá encenderla.</li>
                 <li>
                   En iPhone: Ajustes → Traccar Client → Ubicación en <b>"Siempre"</b> con <b>"Ubicación exacta"</b>, y <b>Actualización en segundo plano</b> encendida.
                   Con el vehículo parado el teléfono manda menos para ahorrar batería (una señal cada 5 minutos); al moverse vuelve a mandar seguido.
