@@ -55,6 +55,6 @@ jobs:
           fi
           for f in $lista; do
             echo "== $f"
-            supabase functions deploy "$f" --project-ref "$PROYECTO" --use-api
+            supabase functions deploy "$f" --project-ref "$PROYECTO" --use-api --yes
           done
           supabase functions list --project-ref "$PROYECTO"
