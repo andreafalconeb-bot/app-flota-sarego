@@ -9,6 +9,18 @@ export function landing(): string {
 <title>Cuídalo IA · Observa, detecta y alerta</title>
 <meta name="description" content="Observabilidad, detección y alarmas autónomas con inteligencia artificial que preservan la vida útil de tus equipos, aseguran la continuidad del servicio y reducen los costos operativos.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://cuidaloia.com/">
+<meta name="theme-color" content="#123a4a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cuídalo IA">
+<meta property="og:locale" content="es_VE">
+<meta property="og:url" content="https://cuidaloia.com/">
+<meta property="og:title" content="Cuídalo IA · Observa, detecta y alerta">
+<meta property="og:description" content="Observabilidad, detección y alarmas autónomas con inteligencia artificial para tu flota y tus equipos.">
+<meta property="og:image" content="https://cuidaloia.com/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root { --azul: #123a4a; --ambar: #e8a23a; --celeste: #5fb4d8; --fondo: #f3f5f6; --texto: #1d2a30; }
   * { box-sizing: border-box; }
