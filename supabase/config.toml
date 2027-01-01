@@ -1,0 +1,20 @@
+# Cuídalo IA · base propia (cuidalo-ia). Solo lo que usa `supabase functions deploy`.
+project_id = "odtyyqspedrukvbkmisb"
+
+[functions.flota-gps]
+verify_jwt = false
+
+[functions.flota-alerta]
+verify_jwt = false
+
+[functions.flota-resumen-ia]
+verify_jwt = false
+
+[functions.recuperar-clave]
+verify_jwt = false
+
+[functions.flota-invitar]
+verify_jwt = true
+
+[functions.flota-equivalencias]
+verify_jwt = true
