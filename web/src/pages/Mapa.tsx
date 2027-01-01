@@ -216,7 +216,7 @@ export default function Mapa() {
       <div className="titulo-pagina">
         <div>
           <h1>Mapa</h1>
-          <div className="sec chico">Vehículos con viaje abierto (se actualiza cada minuto) y el recorrido de cada viaje. <Link to={`/e/${e.empresa?.id}/conductores`}>Conductores y asignación</Link></div>
+          <div className="sec chico">Vehículos con viaje abierto (se actualiza cada minuto) y el recorrido de cada viaje. <Link to={`/e/${e.empresa?.id}/conductores`}>Operadores y asignación del día</Link></div>
         </div>
         {(ruta || alertaVista) && <button onClick={() => { setRuta(null); setViajeVisto(null); setAlertaVista(null); setResumenRuta(null) }}>Ver todos los vehículos</button>}
       </div>
