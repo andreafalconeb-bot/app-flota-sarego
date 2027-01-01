@@ -4,6 +4,7 @@
 // "facturado, por recibir" y el cliente acepta la recepción, que los pasa
 // a su inventario (Andrea, 23/nov/2026).
 import { useEffect, useState } from 'react'
+import { canalB2b } from '../lib/canal'
 import { useEmpresa } from '../lib/empresa'
 import { supabase } from '../lib/supabase'
 import { datosCaucho, marcasParaLote } from '../lib/calculos'
@@ -158,8 +159,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
     if (!q) return setError('Escribe el número de factura del ERP.')
     setBuscando(true)
     try {
-      const { data, error: e } = await supabase.rpc('flota_factura_erp', { p_empresa: empresa!.id, p_numero: q })
-      if (e) throw new Error(e.message)
+      const data = await canalB2b<LineaErp[]>('factura_erp', { p_empresa: empresa!.id, p_numero: q })
       const filas = (data ?? []) as LineaErp[]
       if (!filas.length) {
         return setError(`No encontré la factura ${q} en el ERP. Las facturas llegan con la sincronización del ERP; si es de hoy, puede que todavía no esté.`)

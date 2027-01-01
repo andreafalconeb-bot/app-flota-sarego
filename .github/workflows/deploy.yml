@@ -29,9 +29,11 @@ jobs:
       - name: Build
         working-directory: web
         run: npm run build
+        # Base propia de Cuídalo IA (Andrea, 1/ene/2027). La llave anónima es pública: va
+        # dentro de la app de todos modos; lo que protege los datos son las políticas.
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://odtyyqspedrukvbkmisb.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdHl5cXNwZWRydWt2YmttaXNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3NjY3MjksImV4cCI6MjExNDM0MjcyOX0.lD32_O9QM4h1iQ85QOfUJ7r9sOBBRbum4bAMYOBEYg0
 
       # En un pull request solo se prueba; se publica al unir a main
       - name: Deploy a Cloudflare Workers
