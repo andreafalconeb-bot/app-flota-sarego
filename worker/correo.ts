@@ -8,6 +8,8 @@
 export interface EnvCorreo {
   CORREO?: { send: (m: Record<string, unknown>) => Promise<{ messageId: string }> }
   CORREO_CLAVE?: string
+  // La de la base propia de Cuídalo IA (Andrea, 1/ene/2027); las dos sirven mientras se muda
+  CORREO_CLAVE_2?: string
 }
 
 const REMITENTE = { email: 'notificaciones@cuidaloia.com', name: 'Cuídalo IA' }
@@ -24,9 +26,9 @@ function iguales(a: string, b: string) {
 
 export async function enviarCorreo(req: Request, env: EnvCorreo): Promise<Response> {
   if (req.method !== 'POST') return json(405, { ok: false, error: 'Solo POST' })
-  const clave = env.CORREO_CLAVE ?? ''
   const dada = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (clave.length < 32 || !iguales(dada, clave)) return json(401, { ok: false, error: 'No autorizado' })
+  const valida = [env.CORREO_CLAVE ?? '', env.CORREO_CLAVE_2 ?? ''].some((c) => c.length >= 32 && iguales(dada, c))
+  if (!valida) return json(401, { ok: false, error: 'No autorizado' })
   if (!env.CORREO) return json(503, { ok: false, error: 'Sin binding CORREO' })
   let p: { to?: unknown; subject?: unknown; html?: unknown }
   try { p = await req.json() } catch { return json(400, { ok: false, error: 'JSON inválido' }) }
