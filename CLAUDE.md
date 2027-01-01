@@ -31,6 +31,13 @@
   TRANSGALLO CA: TG010. Sirven para probar: no sacar conclusiones de negocio ni de
   conducción de esos datos, y se pueden corregir o borrar sin cuidar historia. Los
   reales se crean después; cuando Andrea lo diga, se quita esta nota.
+- **Base propia** (Andrea, 1/ene/2027): Cuídalo IA usa `odtyyqspedrukvbkmisb` (cuidalo-ia),
+  ya no la del CRM. Lo de la B2B y el ERP (botellas, muestras pendientes, quitar botella,
+  facturas, análisis, cuenta ganada, team) pasa por la Edge Function `canal-b2b`
+  (`lib/canal.ts`), que revisa permisos y habla con `canal-cuidalo` de la base interna. Las
+  funciones de esta base viven en `supabase/functions` y se publican solas; las tablas y
+  funciones nuevas, por ahora, en `separacion/cuidalo/` del repo retail. Lo que dicen abajo
+  sobre "la misma Supabase de la app retail" y las migraciones en ese repo quedó viejo.
 - Flota SAREGO: app para que los clientes de SAREGO lleven el
   mantenimiento de su flota (`cuidaloia.app`). La base es
   la **misma Supabase de la app retail**

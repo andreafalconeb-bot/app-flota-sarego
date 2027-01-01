@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { canalB2b } from '../lib/canal'
 import { useEmpresa } from '../lib/empresa'
 import { COMPONENTES, etiqueta } from '../lib/catalogos'
 import { fecha, hoyISO } from '../lib/formato'
@@ -45,8 +45,8 @@ export function MuestrasLaboratorio({ activo }: { activo: Activo }) {
 
   const cargar = async () => {
     if (!e.empresa || !e.online) return
-    const { data } = await supabase.rpc('flota_muestras_pendientes', { p_empresa: e.empresa.id })
-    setPendientes(((data as Pendiente[]) ?? []).filter((p) => p.activo_id === activo.id))
+    const data = await canalB2b<Pendiente[]>('muestras_pendientes', { p_empresa: e.empresa.id }).catch(() => [])
+    setPendientes((data ?? []).filter((p) => p.activo_id === activo.id))
   }
   useEffect(() => {
     void cargar()
@@ -141,7 +141,9 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
     if (!bot?.valor || !bot.listo || !bot.via) return setError(bot?.problema ?? 'Escribe el número de la botella.')
     setError(null)
     setEnviando(true)
-    const { data, error: err } = await supabase.rpc('flota_registrar_muestra', {
+    let data: unknown = null
+    let err: Error | null = null
+    try { data = await canalB2b('registrar_muestra', {
       p_compartimiento: f.comp,
       p_botella: bot.valor,
       p_verificacion: bot.via,
@@ -151,7 +153,7 @@ function RegistrarBotella({ activo, onCerrar, onListo }: { activo: Activo; onCer
       p_horas_aceite: aceiteEnHoras ? num(f.usoAceite) : null,
       p_km_aceite: aceiteEnHoras ? null : num(f.usoAceite),
       p_notas: f.notas.trim() || null,
-    })
+    }) } catch (x) { err = x instanceof Error ? x : new Error(String(x)) }
     setEnviando(false)
     if (err) return setError(mensajeError(new Error(err.message)))
     const r = data as { numero: number; nueva: boolean }
@@ -201,9 +203,13 @@ function QuitarBotella({ p, onCerrar, onListo }: { p: Pendiente; onCerrar: () =>
   const quitar = async () => {
     if (!motivo.trim()) return setError('Escribe el motivo.')
     setEnviando(true)
-    const { error: err } = await supabase.rpc('flota_quitar_botella', { p_muestra: p.muestra_id, p_motivo: motivo.trim() })
+    try {
+      await canalB2b('quitar_botella', { p_muestra: p.muestra_id, p_motivo: motivo.trim() })
+    } catch (x) {
+      setEnviando(false)
+      return setError(mensajeError(x))
+    }
     setEnviando(false)
-    if (err) return setError(err.message)
     onListo()
   }
   return (

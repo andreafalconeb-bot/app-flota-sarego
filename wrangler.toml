@@ -26,7 +26,8 @@ allowed_sender_addresses = ["notificaciones@cuidaloia.com"]
 crons = ["0 10 * * 1"]
 
 [vars]
-SUPABASE_URL = "https://atpciarcbtqbevtgmyaz.supabase.co"
+# Base propia de Cuídalo IA (Andrea, 1/ene/2027)
+SUPABASE_URL = "https://odtyyqspedrukvbkmisb.supabase.co"
 
 # Crea el DNS y el certificado de cada dominio (todos en la misma cuenta de
 # Cloudflare). Panel: cuidaloia.app. Presentación: cuidaloia.com. cuidalo-ia.com y

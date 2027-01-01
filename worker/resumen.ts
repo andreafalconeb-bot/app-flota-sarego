@@ -9,14 +9,17 @@
 import { hayDeQueHablar, hechosSemana } from '../web/src/lib/resumenSemanal'
 import { datosVacios, ORDEN_COLECCIONES, TABLAS, type Coleccion, type Datos } from '../web/src/lib/tipos'
 
-export interface EnvResumen { CORREO_CLAVE?: string; SUPABASE_URL?: string }
+export interface EnvResumen { CORREO_CLAVE?: string; CORREO_CLAVE_2?: string; SUPABASE_URL?: string }
+
+// La base de Cuídalo IA guarda la clave nueva (CORREO_CLAVE_2 aquí, `correo_clave` en su Vault)
+const claveBase = (env: EnvResumen) => ((env.CORREO_CLAVE_2 ?? '').length >= 32 ? env.CORREO_CLAVE_2! : env.CORREO_CLAVE ?? '')
 
 const hoyVzla = () => new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10)
 
 async function llamar(env: EnvResumen, cuerpo: unknown): Promise<any> {
   const r = await fetch(`${env.SUPABASE_URL}/functions/v1/flota-resumen-ia`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.CORREO_CLAVE}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${claveBase(env)}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(cuerpo),
   })
   const j = await r.json().catch(() => ({}))
@@ -27,7 +30,7 @@ async function llamar(env: EnvResumen, cuerpo: unknown): Promise<any> {
 export interface Resultado { empresa: string; ok: boolean; ia_error?: string | null; enviados?: number; omitida?: string; error?: string }
 
 export async function correrResumen(env: EnvResumen, p: { empresa?: string | null; soloA?: string | null } = {}): Promise<Resultado[]> {
-  if (!env.SUPABASE_URL || (env.CORREO_CLAVE ?? '').length < 32) throw new Error('Falta SUPABASE_URL o CORREO_CLAVE')
+  if (!env.SUPABASE_URL || claveBase(env).length < 32) throw new Error('Falta SUPABASE_URL o CORREO_CLAVE')
   const { empresas } = await llamar(env, { accion: 'empresas', todas: !!p.soloA }) as { empresas: { id: string; nombre: string }[] }
   const lista = p.empresa ? empresas.filter((e) => e.id === p.empresa) : empresas
   const hoy = hoyVzla()
@@ -65,9 +68,9 @@ function igual(a: string, b: string) {
 export async function resumenAPedido(req: Request, env: EnvResumen): Promise<Response> {
   const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } })
   if (req.method !== 'POST') return json({ error: 'Solo POST' }, 405)
-  const clave = env.CORREO_CLAVE ?? ''
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (clave.length < 32 || !igual(token, clave)) return json({ error: 'No autorizado' }, 401)
+  const valida = [env.CORREO_CLAVE ?? '', env.CORREO_CLAVE_2 ?? ''].some((c) => c.length >= 32 && igual(token, c))
+  if (!valida) return json({ error: 'No autorizado' }, 401)
   const b = (await req.json().catch(() => ({}))) as { empresa?: string | null; solo_a?: string | null }
   if (!b.solo_a || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(b.solo_a)) return json({ error: 'Falta solo_a: a pedido, el correo va a una sola dirección' }, 400)
   try {

@@ -7,6 +7,7 @@
 //   · Consumo: sale solo al registrar el servicio (formularios.tsx).
 //   · Ajuste por conteo (con motivo) y traslado entre sitios.
 import { Fragment, useMemo, useState } from 'react'
+import { canalB2b } from '../lib/canal'
 import { useEmpresa } from '../lib/empresa'
 import { supabase } from '../lib/supabase'
 import { claveFluido, existenciasFluidos, PRESENTACIONES_FLUIDO, type ExistenciaFluido } from '../lib/calculos'
@@ -546,8 +547,7 @@ function FormFacturaFluidos({ onCerrar }: { onCerrar: () => void }) {
     if (!buscar.trim()) return setErrorBusca('Escribe el número de factura del ERP.')
     setBuscando(true)
     try {
-      const { data, error: err } = await supabase.rpc('flota_factura_fluidos_erp', { p_empresa: empresa!.id, p_numero: buscar.trim() })
-      if (err) throw err
+      const data = await canalB2b<LineaErp[]>('factura_fluidos_erp', { p_empresa: empresa!.id, p_numero: buscar.trim() })
       const filas = (data ?? []) as LineaErp[]
       if (!filas.length) return setErrorBusca('Esa factura no tiene lubricantes, fluidos ni grasas del catálogo (o todavía no está sincronizada).')
       setLineas(filas.map((f) => ({ ...f, porUnidadTxt: f.por_unidad != null ? String(Math.round(f.por_unidad * 1000) / 1000) : '' })))
