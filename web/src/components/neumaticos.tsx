@@ -13,7 +13,7 @@ import { LeyendaEstados, PlantaVehiculo, type Celda } from './planta'
 import { ResumenPresiones } from './presiones'
 import { PerdidaPresionActivo, ProyeccionNeumaticos } from './costoOperacion'
 import { FichasTecnicas } from './fichas'
-import { RAZONES_DESECHO, VALVULAS, etiqueta } from '../lib/catalogos'
+import { textoValvula, RAZONES_DESECHO } from '../lib/catalogos'
 import { Campo, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, num } from './ui'
 
 
@@ -211,7 +211,7 @@ function HistorialInspecciones({ activo }: { activo: Activo }) {
                             {x.profundidades_mm?.length ? x.profundidades_mm.join(' · ') : '—'}
                             {x.profundidad_min_mm != null && <div><Pill tono={tono[ed]}>mín {x.profundidad_min_mm}</Pill></div>}
                           </td>
-                          <td className="chico">{x.valvula ? etiqueta(VALVULAS, x.valvula) : '—'}</td>
+                          <td className="chico">{textoValvula(x.valvula)}</td>
                           <td className="chico">{x.observacion ?? ''}</td>
                         </tr>
                       )
@@ -539,7 +539,7 @@ export function Inspeccion({ activo, montados: montadosReales, onCerrar }: { act
           presion_ideal_psi: n.presion_ideal_psi,
           profundidades_mm: profundidades.length ? profundidades : null,
           profundidad_min_mm: minimo(profundidades),
-          valvula: f.valvula as InspeccionNeumatico['valvula'],
+          valvula: f.valvula || 'ok',
           observacion:
             [f.desgaste ? `Revisado: ${f.desgaste.split(',').map((k) => PATRONES[k]?.t ?? k).join(', ')}` : null, f.observacion.trim() || null].filter(Boolean).join('. ') || null,
         })

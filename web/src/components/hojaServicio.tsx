@@ -186,7 +186,7 @@ export function HojaServicio({ h, empresa, numero: nHoja, impresa, vista }: { h:
               </tbody>
             </table>
           </div>
-          <p className="hs-leyenda"><b>Válvula (encierra una):</b> OK bien · T le faltaba la tapa · D dañada, se cambió · E extensión floja. <b>Obs.:</b> CO corte · IM impacto · DI desgaste irregular · BU bulto · CL clavo · RE reparado · RI rin golpeado. Profundidad con medidor, en la ranura principal.</p>
+          <p className="hs-leyenda"><b>Válvula (encierra las que apliquen):</b> OK bien · T le faltaba la tapa · D dañada, se cambió · E extensión floja. <b>Obs.:</b> CO corte · IM impacto · DI desgaste irregular · BU bulto · CL clavo · RE reparado · RI rin golpeado. Profundidad con medidor, en la ranura principal.</p>
 
           <h2><span>2</span>Movimientos: rotación, montaje y desmontaje</h2>
           <table className="hs-tabla hs-movs">

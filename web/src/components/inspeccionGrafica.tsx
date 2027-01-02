@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nombrePosicion } from '../lib/ejes'
 import { PlantaVehiculo } from './planta'
-import { VALVULAS } from '../lib/catalogos'
+import { VALVULAS, alternarValvula, problemasValvula } from '../lib/catalogos'
 import { REMANENTE_MM, desviacionPresion, errorProfundidad, estadoPresion, estadoProfundidad, minimo, type EstadoMedida, type EvaluacionMedida } from '../lib/calculos'
 import { fecha, nombreNeumatico, numero } from '../lib/formato'
 import type { Activo, Neumatico } from '../lib/tipos'
@@ -327,11 +327,15 @@ export function InspeccionGrafica({ activo, montados, posiciones, filas, set, ma
           {evaluar && <DatosBanda ev={evaluar(elegida)} nuevo={maxima(n)} unidad={activo.medidor === 'horas' ? 'h' : 'km'} desgaste={f.desgaste} onDesgaste={(v) => set(elegida, 'desgaste', v)} />}
           <div className="fila" role="group" aria-label="Válvula">
             <span className="chico sec">Válvula:</span>
-            {Object.entries(VALVULAS).map(([k, v]) => (
-              <button key={k} type="button" className={'chico' + (f.valvula === k ? ' primario' : '')} aria-pressed={f.valvula === k} onClick={() => set(elegida, 'valvula', k)}>
-                {v}
-              </button>
-            ))}
+            {Object.entries(VALVULAS).map(([k, v]) => {
+              const marcada = k === 'ok' ? f.valvula === 'ok' || !f.valvula : problemasValvula(f.valvula).includes(k)
+              return (
+                <button key={k} type="button" className={'chico' + (marcada ? ' primario' : '')} aria-pressed={marcada} onClick={() => set(elegida, 'valvula', alternarValvula(f.valvula, k))}>
+                  {k !== 'ok' && marcada ? '✓ ' : ''}{v}
+                </button>
+              )
+            })}
+            <span className="chico sec">Puedes marcar varios problemas.</span>
           </div>
           <input placeholder="Observación de este neumático (opcional)" value={f.observacion} onChange={(e) => set(elegida, 'observacion', e.target.value)} />
           <div className="fila-entre">

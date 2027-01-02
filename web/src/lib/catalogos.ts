@@ -122,6 +122,23 @@ export const TIPOS_COSTO: Mapa = { repuesto: 'Repuesto', mano_obra: 'Mano de obr
 export const ESTADOS_NEUMATICO: Mapa = { por_recibir: 'Facturado, por recibir', inventario: 'En inventario', montado: 'Montado', reparacion: 'En reparación', renovacion: 'En renovación', desecho: 'Desechado' }
 
 export const VALVULAS: Mapa = { ok: 'Bien', sin_tapa: 'Sin tapa', danada: 'Dañada', extension_floja: 'Extensión floja' }
+/**
+ * La válvula puede tener varios problemas a la vez (Andrea, 2/ene/2027: sin tapa y extensión floja,
+ * o dañada y sin tapa). Se guarda 'ok' o los problemas separados por coma, en este orden.
+ */
+const PROBLEMAS_VALVULA = ['sin_tapa', 'danada', 'extension_floja']
+export const problemasValvula = (v: string | null | undefined): string[] =>
+  !v || v === 'ok' ? [] : PROBLEMAS_VALVULA.filter((k) => v.split(',').includes(k))
+export const textoValvula = (v: string | null | undefined): string =>
+  !v ? '—' : v === 'ok' ? VALVULAS.ok : problemasValvula(v).map((k) => VALVULAS[k]).join(' + ') || '—'
+/** Tocar "Bien" deja solo Bien; tocar un problema lo agrega o lo quita (sin ninguno, vuelve a Bien). */
+export function alternarValvula(actual: string | null | undefined, k: string): string {
+  if (k === 'ok') return 'ok'
+  const p = problemasValvula(actual)
+  const nuevos = p.includes(k) ? p.filter((x) => x !== k) : [...p, k]
+  const orden = PROBLEMAS_VALVULA.filter((x) => nuevos.includes(x))
+  return orden.length ? orden.join(',') : 'ok'
+}
 
 /** 'operador' se muestra Analista (Andrea, 2/ene/2027): "operador" es el conductor del portal */
 export const ROLES: Mapa = { admin: 'Administrador', operador: 'Analista', campo: 'Técnico de campo', consulta: 'Solo consulta' }
