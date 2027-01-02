@@ -13,7 +13,7 @@ import { Bloqueado } from '../components/costoCompleto'
 import { desdePeriodo } from '../components/costoOperacion'
 import { Metrica, Pill, Vacio } from '../components/ui'
 import { PrevisionFluidos } from '../components/prevision'
-import { InventarioFluidos } from '../components/inventarioFluidos'
+import { FiltrosPorReferencia, InventarioFluidos } from '../components/inventarioFluidos'
 
 const PERIODOS: Record<string, string> = { '2': 'Últimos 3 meses', '5': 'Últimos 6 meses', '11': 'Últimos 12 meses', todo: 'Todo el historial' }
 const POR: Record<AgruparFluidos, string> = { tipo: 'Tipo', marca: 'Marca', producto: 'Producto', viscosidad: 'Viscosidad' }
@@ -48,6 +48,8 @@ export default function Lubricantes() {
       </div>
       <InventarioFluidos />
       <PrevisionFluidos />
+      <InventarioFluidos clase="filtro" />
+      <FiltrosPorReferencia />
       <Bloqueado que="El acumulado de lubricantes y grasa" funcion="consumo_fluidos">
         <div className="grid grid-4">
           <Metrica valor={dinero(total.costo)} etiqueta="Costo de lubricantes y grasa" />

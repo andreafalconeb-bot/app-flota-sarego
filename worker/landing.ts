@@ -12,63 +12,136 @@ const PANEL = 'https://cuidaloia.app'
 const BROCHURE = '/cuidaloia-brochure.pdf'
 
 const DESCRIPCION =
-  'Observabilidad autónoma de activos y mantenimiento predictivo con IA para flotas y maquinaria pesada: detecta el desgaste antes de que la máquina se pare. Sin servidores, con operación en campo sin señal.'
+  'Mantenimiento predictivo con IA para flotas y maquinaria pesada: vida útil de lubricantes, filtros y neumáticos, inventario, tablet de campo sin señal y alertas antes de que el equipo se pare.'
 
 const CSS = `
-:root{--fondo:#0B1120;--fondo2:#111a2e;--acento:#0066FF;--senal:#00D4B2;--claro:#F8FAFC;--gris:#94a3b8;--linea:rgba(148,163,184,.18);--texto:#0f172a}
+:root{--tinta:#0B1120;--azul:#0066FF;--azul2:#0047B3;--verde:#00D4B2;--verde2:#009E86;--sol:#FFB020;--coral:#FF5A4E;--claro:#F8FAFC;--gris:#5B6B82;--linea:#E2E8F0;--papel:#fff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--claro);background:var(--fondo);line-height:1.55;-webkit-font-smoothing:antialiased}
-a{color:inherit}img{max-width:100%}
-.envolver{max-width:1160px;margin:0 auto;padding:0 24px}
-header.barra{position:sticky;top:0;z-index:10;background:rgba(11,17,32,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--linea)}
-header.barra .envolver{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:1.25rem;letter-spacing:-.01em}
-.logo b{color:var(--acento);font-weight:800}.logo span{font-weight:500}
-nav.menu{display:flex;gap:22px;font-size:.92rem;color:var(--gris)}nav.menu a{text-decoration:none}nav.menu a:hover{color:var(--claro)}
-.boton{display:inline-flex;align-items:center;gap:8px;background:var(--acento);color:#fff;font-weight:700;padding:12px 20px;border-radius:10px;text-decoration:none;border:0;font-size:1rem;cursor:pointer}
-.boton:hover{filter:brightness(1.1)}.boton.sec{background:transparent;border:1px solid var(--linea);color:var(--claro)}.boton.chico{padding:8px 14px;font-size:.9rem}
-.etiqueta{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--senal);margin-bottom:14px}
-section{padding:88px 0;border-bottom:1px solid var(--linea)}
-h1{font-size:clamp(2.2rem,5.2vw,3.7rem);line-height:1.06;letter-spacing:-.025em;margin:0 0 20px;max-width:920px}
-h2{font-size:clamp(1.7rem,3.4vw,2.5rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px}
-h3{font-size:1.12rem;margin:0 0 8px}
-p.intro{font-size:1.12rem;color:#cbd5e1;max-width:760px;margin:0 0 32px}
-.heroe{padding:96px 0 88px;background:radial-gradient(1000px 500px at 80% -10%,rgba(0,102,255,.25),transparent 60%),radial-gradient(700px 400px at 0% 110%,rgba(0,212,178,.12),transparent 60%)}
-.heroe .acciones{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px}
-.senales{display:flex;gap:26px;flex-wrap:wrap;color:var(--gris);font-size:.92rem}.senales span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--senal);margin-right:8px;box-shadow:0 0 0 4px rgba(0,212,178,.15)}
-.rejilla{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.tarjeta{background:var(--fondo2);border:1px solid var(--linea);border-radius:14px;padding:24px}
-.tarjeta p{margin:0;color:#cbd5e1}.tarjeta .num{font-size:.8rem;font-weight:800;color:var(--acento);letter-spacing:.08em;margin-bottom:10px;display:block}
-.claro{background:var(--claro);color:var(--texto)}.claro p.intro{color:#334155}.claro .etiqueta{color:#0f766e}
-.claro .tarjeta{background:#fff;border-color:#e2e8f0}.claro .tarjeta p{color:#475569}
-table.comparar{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;font-size:.97rem}
-table.comparar th,table.comparar td{padding:14px 18px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top}
-table.comparar thead th{background:#0B1120;color:#fff;font-size:.9rem}table.comparar thead th:last-child{background:var(--acento)}
-table.comparar td:first-child{font-weight:700;color:#0f172a;width:24%}table.comparar td:nth-child(2){color:#64748b}table.comparar td:last-child{color:#0f172a}
-.aviso{border-left:3px solid var(--senal);background:rgba(0,212,178,.07);padding:14px 18px;border-radius:8px;color:#cbd5e1;font-size:.95rem}
-.claro .aviso{color:#334155;background:#ecfeff}
-.dos{display:grid;gap:32px;grid-template-columns:1.1fr .9fr;align-items:start}@media(max-width:860px){.dos{grid-template-columns:1fr}nav.menu{display:none}}
-ul.lista{list-style:none;padding:0;margin:0;display:grid;gap:10px}ul.lista li{padding-left:26px;position:relative;color:#cbd5e1}ul.lista li::before{content:"";position:absolute;left:0;top:.55em;width:12px;height:2px;background:var(--senal)}
-.claro ul.lista li{color:#334155}
-.plan h3{font-size:1.3rem}.plan .para{color:var(--gris);font-size:.92rem;margin-bottom:14px}.plan.destacado{border-color:var(--acento);box-shadow:0 0 0 1px var(--acento)}
-.precio{font-weight:700;color:var(--senal);margin:14px 0 0}
-details{background:var(--fondo2);border:1px solid var(--linea);border-radius:12px;padding:16px 20px}details+details{margin-top:10px}
-summary{cursor:pointer;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";float:right;color:var(--acento)}details[open] summary::after{content:"–"}
-details p{color:#cbd5e1;margin:12px 0 0}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tinta);background:var(--claro);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--azul)}img{max-width:100%;height:auto;display:block}
+.envolver{max-width:1180px;margin:0 auto;padding:0 24px}
+header.barra{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--linea)}
+header.barra .envolver{display:flex;align-items:center;justify-content:space-between;gap:16px;height:66px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:1.25rem;letter-spacing:-.01em;color:var(--tinta)}
+.logo b{color:var(--azul);font-weight:800}.logo span{font-weight:600}
+nav.menu{display:flex;gap:24px;font-size:.93rem}nav.menu a{text-decoration:none;color:var(--gris);font-weight:500}nav.menu a:hover{color:var(--azul)}
+.boton{display:inline-flex;align-items:center;gap:8px;background:var(--azul);color:#fff;font-weight:700;padding:13px 22px;border-radius:999px;text-decoration:none;border:0;font-size:1rem;cursor:pointer;box-shadow:0 6px 18px rgba(0,102,255,.28);transition:transform .15s,box-shadow .15s}
+.boton:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,102,255,.34)}
+.boton.sec{background:#fff;color:var(--tinta);box-shadow:none;border:1.5px solid var(--linea)}.boton.sec:hover{border-color:var(--azul);color:var(--azul)}
+.boton.chico{padding:8px 16px;font-size:.9rem;box-shadow:none;white-space:nowrap}
+.etiqueta{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--azul);background:rgba(0,102,255,.08);padding:6px 12px;border-radius:999px;margin-bottom:16px}
+section{padding:92px 0}
+h1{font-size:clamp(2.3rem,5.4vw,4rem);line-height:1.04;letter-spacing:-.03em;margin:0 0 22px;font-weight:800}
+h1 em,h2 em{font-style:normal;background:linear-gradient(90deg,var(--azul),var(--verde2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.8rem,3.6vw,2.7rem);line-height:1.1;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
+h3{font-size:1.14rem;margin:0 0 8px}
+p.intro{font-size:1.15rem;color:var(--gris);max-width:720px;margin:0 0 34px}
+.heroe{padding:84px 0 40px;background:radial-gradient(900px 480px at 85% -5%,rgba(0,212,178,.22),transparent 60%),radial-gradient(900px 520px at 10% 0%,rgba(0,102,255,.16),transparent 60%),var(--claro)}
+.heroe .cols{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}@media(max-width:940px){.heroe .cols{grid-template-columns:1fr}}
+.heroe .acciones{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:30px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}.chip{font-size:.88rem;font-weight:600;padding:7px 13px;border-radius:999px;background:#fff;border:1px solid var(--linea)}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+.marco{background:#fff;border-radius:18px;border:1px solid var(--linea);box-shadow:0 30px 60px -20px rgba(11,17,32,.28);overflow:hidden}
+.marco .ventana{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--linea);background:#f1f5f9}.marco .ventana span{width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.marco .ventana span:nth-child(1){background:var(--coral)}.marco .ventana span:nth-child(2){background:var(--sol)}.marco .ventana span:nth-child(3){background:var(--verde)}
+.heroe .pila-img{position:relative}.heroe .telefono{position:absolute;right:-14px;bottom:-60px;width:30%;height:auto;aspect-ratio:520/760;object-fit:cover;object-position:top;border-radius:22px;border:6px solid var(--tinta);box-shadow:0 20px 40px rgba(11,17,32,.35);background:#fff}
+@media(max-width:940px){.heroe .telefono{display:none}}
+.cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:70px}@media(max-width:760px){.cifras{grid-template-columns:1fr 1fr}}
+.cifra{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:18px 20px}.cifra b{display:block;font-size:1.6rem;letter-spacing:-.02em}.cifra span{color:var(--gris);font-size:.92rem}
+.cifra:nth-child(1) b{color:var(--azul)}.cifra:nth-child(2) b{color:var(--verde2)}.cifra:nth-child(3) b{color:#D98A00}.cifra:nth-child(4) b{color:var(--coral)}
+.rejilla{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.tarjeta{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:26px}
+.tarjeta p{margin:0;color:var(--gris)}
+.icono{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px;font-size:1.3rem;color:#fff}
+.oscuro{background:var(--tinta);color:var(--claro)}.oscuro p.intro{color:#A9B6CB}.oscuro .etiqueta{color:var(--verde);background:rgba(0,212,178,.12)}
+.oscuro .tarjeta{background:#121B31;border-color:#22304d}.oscuro .tarjeta p{color:#A9B6CB}
+.galeria{display:grid;gap:26px}
+.pantalla{display:grid;grid-template-columns:.8fr 1.2fr;gap:36px;align-items:center}.pantalla:nth-child(even){grid-template-columns:1.2fr .8fr}.pantalla:nth-child(even) .texto{order:2}
+@media(max-width:860px){.pantalla,.pantalla:nth-child(even){grid-template-columns:1fr}.pantalla:nth-child(even) .texto{order:0}}
+.pantalla .texto h3{font-size:1.45rem;letter-spacing:-.01em}.pantalla .texto p{color:var(--gris)}
+.diagrama{background:#fff;border:1px solid var(--linea);border-radius:20px;padding:20px}
+.diagrama svg{width:100%;height:auto}
+table.comparar{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--linea);font-size:.97rem}
+table.comparar th,table.comparar td{padding:15px 18px;text-align:left;border-bottom:1px solid var(--linea);vertical-align:top}
+table.comparar thead th{background:#f1f5f9;font-size:.88rem;color:var(--gris)}table.comparar thead th:last-child{background:var(--azul);color:#fff}
+table.comparar td:first-child{font-weight:700;width:22%}table.comparar td:nth-child(2){color:var(--gris)}table.comparar td:last-child{background:rgba(0,102,255,.035)}
+.aviso{border-left:4px solid var(--verde);background:#fff;padding:16px 20px;border-radius:10px;color:var(--gris);font-size:.96rem;border-top:1px solid var(--linea);border-right:1px solid var(--linea);border-bottom:1px solid var(--linea)}
+.oscuro .aviso{background:#121B31;border-color:#22304d;border-left-color:var(--verde);color:#A9B6CB}
+.dos{display:grid;gap:36px;grid-template-columns:1.1fr .9fr;align-items:start}@media(max-width:860px){.dos{grid-template-columns:1fr}nav.menu{display:none}}
+ul.lista{list-style:none;padding:0;margin:0;display:grid;gap:10px}ul.lista li{padding-left:28px;position:relative;color:var(--gris)}ul.lista li::before{content:"✓";position:absolute;left:0;top:0;color:var(--verde2);font-weight:800}
+.oscuro ul.lista li{color:#A9B6CB}
+.plan h3{font-size:1.35rem}.plan .para{color:var(--gris);font-size:.93rem;margin-bottom:16px}.plan.destacado{border:2px solid var(--azul);box-shadow:0 20px 40px -18px rgba(0,102,255,.4)}
+.precio{font-weight:800;color:var(--azul);margin:16px 0 0;font-size:1.1rem}
+details{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:16px 20px}details+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";float:right;color:var(--azul);font-size:1.2rem;line-height:1}details[open] summary::after{content:"–"}
+details p{color:var(--gris);margin:12px 0 0}
 form.demo{display:grid;gap:14px;grid-template-columns:1fr 1fr}form.demo .ancho{grid-column:1/-1}@media(max-width:640px){form.demo{grid-template-columns:1fr}}
-label.campo{display:grid;gap:6px;font-size:.88rem;color:#cbd5e1}
-input,select,textarea{font:inherit;color:var(--claro);background:#0b1326;border:1px solid var(--linea);border-radius:10px;padding:11px 13px}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--acento);border-color:transparent}textarea{min-height:110px;resize:vertical}
+label.campo{display:grid;gap:6px;font-size:.88rem;color:var(--gris);font-weight:600}
+input,select,textarea{font:inherit;color:var(--tinta);background:#fff;border:1.5px solid var(--linea);border-radius:10px;padding:11px 13px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(0,102,255,.25);border-color:var(--azul)}textarea{min-height:110px;resize:vertical}
 .trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.estado{font-size:.95rem}.estado.ok{color:var(--senal)}.estado.error{color:#fca5a5}
-.aliado{display:flex;gap:20px;align-items:flex-start}.aliado .sello{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;color:#0B1120;display:grid;place-items:center;font-weight:800}
-footer{padding:48px 0 36px;color:var(--gris);font-size:.9rem}footer .cols{display:grid;gap:24px;grid-template-columns:2fr 1fr 1fr 1fr}@media(max-width:760px){footer .cols{grid-template-columns:1fr 1fr}}
-footer h4{color:var(--claro);font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;margin:0 0 12px}footer a{display:block;text-decoration:none;margin:6px 0}footer a:hover{color:var(--claro)}
-.legal{margin-top:32px;padding-top:20px;border-top:1px solid var(--linea);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.pagina{padding:72px 0}.pagina h1{font-size:clamp(2rem,4.2vw,3rem)}.pagina h2{font-size:1.5rem;margin-top:40px}.pagina p,.pagina li{color:#cbd5e1}
+.estado{font-size:.95rem}.estado.ok{color:var(--verde2);font-weight:700}.estado.error{color:#c2410c}
+.aliado{display:flex;gap:20px;align-items:flex-start}.aliado .sello{flex:none;width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,var(--sol),var(--coral));color:#fff;display:grid;place-items:center;font-weight:800}
+footer{padding:52px 0 36px;color:#A9B6CB;font-size:.9rem;background:var(--tinta)}footer .logo{color:#fff}footer .cols{display:grid;gap:24px;grid-template-columns:2fr 1fr 1fr 1fr}@media(max-width:760px){footer .cols{grid-template-columns:1fr 1fr}}
+footer h4{color:#fff;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;margin:0 0 12px}footer a{display:block;text-decoration:none;margin:6px 0;color:#A9B6CB}footer a:hover{color:#fff}
+.legal{margin-top:32px;padding-top:20px;border-top:1px solid #22304d;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pagina{padding:72px 0}.pagina h1{font-size:clamp(2rem,4.2vw,3rem)}.pagina h2{font-size:1.5rem;margin-top:40px}.pagina p,.pagina li{color:var(--gris)}
+.banda{background:linear-gradient(120deg,var(--azul),#1E7BFF 45%,var(--verde2));color:#fff;border-radius:24px;padding:48px;display:flex;justify-content:space-between;gap:24px;align-items:center;flex-wrap:wrap}
+.banda h2{color:#fff}.banda p{color:rgba(255,255,255,.88);margin:0;max-width:620px}.banda .boton{background:#fff;color:var(--azul);box-shadow:none}
 `
 
 const LOGO = `<svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="#0066FF" stroke-width="5"/><circle cx="32" cy="32" r="12" fill="none" stroke="#0066FF" stroke-opacity=".45" stroke-width="2.5"/><polyline points="9,32 22,32 27,22 32,42 37,27 40,32 55,32" fill="none" stroke="#00D4B2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+
+// Cómo se conecta (Andrea, 2/ene/2027): la nube al centro, la tablet de campo (rol Técnico de
+// campo, con su contraseña), la laptop de compras (Analista) y la de gerencia (Administrador).
+const laptop = (x: number, y: number, color: string) => `<g transform="translate(${x},${y})">
+  <rect x="-92" y="-62" width="184" height="118" rx="10" fill="#fff" stroke="${color}" stroke-width="4"/>
+  <rect x="-80" y="-50" width="160" height="94" rx="4" fill="${color}" fill-opacity=".08"/>
+  <rect x="-66" y="-38" width="60" height="10" rx="3" fill="${color}" fill-opacity=".55"/>
+  <rect x="-66" y="-20" width="132" height="7" rx="3" fill="#CBD5E1"/><rect x="-66" y="-6" width="110" height="7" rx="3" fill="#CBD5E1"/>
+  <rect x="-66" y="10" width="36" height="24" rx="3" fill="${color}" fill-opacity=".35"/><rect x="-24" y="2" width="36" height="32" rx="3" fill="${color}" fill-opacity=".55"/><rect x="18" y="16" width="36" height="18" rx="3" fill="${color}" fill-opacity=".8"/>
+  <path d="M-116 60 h232 l-14 16 h-204 z" fill="${color}"/></g>`
+const DIAGRAMA = `<svg viewBox="0 0 1000 600" role="img" aria-labelledby="dg-t dg-d">
+<title id="dg-t">Cómo se conecta CuidaloIA</title>
+<desc id="dg-d">La nube de CuidaloIA al centro. La tablet del técnico de campo envía lecturas, presiones, desgastes y la hoja de servicio, también sin señal. La laptop de compras recibe la previsión de lubricantes, filtros y neumáticos contra el inventario. La laptop de gerencia ve costos por km, informes, alertas y el resumen semanal.</desc>
+<defs>
+  <linearGradient id="dg-nube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0066FF"/><stop offset="1" stop-color="#00B89C"/></linearGradient>
+  <marker id="dg-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94A3B8"/></marker>
+</defs>
+<g fill="none" stroke="#94A3B8" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#dg-f)" marker-start="url(#dg-f)">
+  <path d="M430 210 C 330 260, 240 300, 200 360"/>
+  <path d="M570 210 C 670 260, 760 300, 800 360"/>
+  <path d="M500 232 L 500 330"/>
+</g>
+<g transform="translate(500,140)">
+  <path d="M-150 60 a62 62 0 0 1 20 -118 a84 84 0 0 1 158 -24 a66 66 0 0 1 112 52 a52 52 0 0 1 -12 90 z" fill="url(#dg-nube)"/>
+  <text x="0" y="8" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">CuidaloIA</text>
+  <text x="0" y="40" text-anchor="middle" font-size="16" fill="#E6FFFA">nube · cálculos · alertas · respaldo</text>
+</g>
+<g transform="translate(500,440)">
+  <rect x="-86" y="-110" width="172" height="232" rx="22" fill="#0B1120"/>
+  <rect x="-72" y="-94" width="144" height="198" rx="10" fill="#fff"/>
+  <circle cx="-34" cy="-46" r="26" fill="none" stroke="#FFB020" stroke-width="8"/><circle cx="34" cy="-46" r="26" fill="none" stroke="#00D4B2" stroke-width="8"/>
+  <text x="-34" y="-40" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1120">8,6</text><text x="34" y="-40" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1120">105</text>
+  <text x="-34" y="-6" text-anchor="middle" font-size="11" fill="#5B6B82">mm</text><text x="34" y="-6" text-anchor="middle" font-size="11" fill="#5B6B82">psi</text>
+  <rect x="-58" y="12" width="116" height="12" rx="4" fill="#CBD5E1"/><rect x="-58" y="32" width="90" height="12" rx="4" fill="#CBD5E1"/>
+  <rect x="-58" y="58" width="116" height="30" rx="8" fill="#0066FF"/><text x="0" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Guardar hoja</text>
+  <rect x="-100" y="-150" width="200" height="30" rx="15" fill="#FFB020"/><text x="0" y="-130" text-anchor="middle" font-size="14" font-weight="800" fill="#0B1120">🔒 Técnico de campo</text>
+</g>
+${laptop(170, 450, '#0066FF')}
+${laptop(830, 450, '#00A38A')}
+<g font-size="17" font-weight="800" fill="#0B1120" text-anchor="middle">
+  <text x="170" y="560">Oficina de compras</text><text x="500" y="590">Tablet en el campo</text><text x="830" y="560">Gerencia</text>
+</g>
+<g font-size="13.5" fill="#5B6B82" text-anchor="middle">
+  <text x="170" y="582">Analista · previsión e inventario</text><text x="830" y="582">Administrador · costos y resumen IA</text>
+</g>
+<g font-size="13" font-weight="700" text-anchor="middle">
+  <rect x="170" y="262" width="190" height="26" rx="13" fill="#E8F0FF"/><text x="265" y="280" fill="#0047B3">qué comprar y cuándo</text>
+  <rect x="640" y="262" width="190" height="26" rx="13" fill="#E0FBF5"/><text x="735" y="280" fill="#00745F">costo por km · alertas</text>
+  <rect x="400" y="262" width="200" height="26" rx="13" fill="#FFF4DB"/><text x="500" y="280" fill="#8A5A00">lecturas · hoja de servicio</text>
+</g>
+</svg>`
 
 function esqueleto(p: { titulo: string; descripcion: string; ruta: string; cuerpo: string; jsonld?: string; indexar?: boolean }) {
   const url = `https://cuidaloia.com${p.ruta}`
@@ -82,7 +155,7 @@ function esqueleto(p: { titulo: string; descripcion: string; ruta: string; cuerp
 ${p.indexar === false ? '<meta name="robots" content="noindex">' : ''}
 <link rel="icon" href="/isotipo.svg" type="image/svg+xml">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#0B1120">
+<meta name="theme-color" content="#0066FF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CuidaloIA">
 <meta property="og:locale" content="es_VE">
@@ -100,7 +173,7 @@ ${p.jsonld ?? ''}
 <header class="barra"><div class="envolver">
   <a class="logo" href="/" aria-label="CuidaloIA, inicio">${LOGO}<span>Cuidalo<b>IA</b></span></a>
   <nav class="menu" aria-label="Secciones">
-    <a href="/#razones">Por qué</a><a href="/#comparativa">Comparativa</a><a href="/#implementacion">Implementación</a><a href="/#planes">Planes</a><a href="/aliados">Aliados</a><a href="/#faq">Preguntas</a>
+    <a href="/#pantallas">La plataforma</a><a href="/#como-se-conecta">Cómo se conecta</a><a href="/#comparativa">Comparativa</a><a href="/#implementacion">Implementación</a><a href="/#planes">Planes</a><a href="/aliados">Aliados</a><a href="/#faq">Preguntas</a>
   </nav>
   <div style="display:flex;gap:8px"><a class="boton sec chico" href="${PANEL}/login">Entrar</a><a class="boton chico" href="/#demo">Pedir demo</a></div>
 </div></header>
@@ -114,7 +187,7 @@ function pie() {
   return `<footer><div class="envolver">
   <div class="cols">
     <div><a class="logo" href="/">${LOGO}<span>Cuidalo<b>IA</b></span></a><p style="max-width:360px">Observabilidad autónoma de activos y mantenimiento predictivo con IA.</p></div>
-    <div><h4>Producto</h4><a href="/#razones">Por qué CuidaloIA</a><a href="/#comparativa">Comparativa</a><a href="/#planes">Planes</a><a href="${BROCHURE}">Brochure (PDF)</a></div>
+    <div><h4>Producto</h4><a href="/#pantallas">La plataforma</a><a href="/#como-se-conecta">Cómo se conecta</a><a href="/#razones">Por qué CuidaloIA</a><a href="/#comparativa">Comparativa</a><a href="/#planes">Planes</a><a href="${BROCHURE}">Brochure (PDF)</a></div>
     <div><h4>Empresa</h4><a href="/aliados">Canales y aliados</a><a href="/#implementacion">Implementación</a><a href="/#demo">Demo técnica</a><a href="/#faq">Preguntas frecuentes</a></div>
     <div><h4>Acceso</h4><a href="${PANEL}/login">Entrar a cuidaloia.app</a><a href="/privacidad">Garantía de datos y privacidad</a><a href="${PANEL}/login">Términos de uso (en la app)</a></div>
   </div>
@@ -122,13 +195,13 @@ function pie() {
 </div></footer>`
 }
 
-const RAZONES: [string, string][] = [
-  ['Sin TI ni servidores', 'Funciona en el navegador y como app en el teléfono o la tablet. No instalas servidores, no contratas hosting y no depende de tu departamento de TI.'],
-  ['Prevención, no reacción', 'Vida útil de cada lubricante y filtro, desgaste de neumáticos proyectado hasta 1,5 mm, análisis de aceite usado y lecturas atrasadas: ves lo que viene en 7, 15 y 30 días, no lo que ya se rompió.'],
-  ['Operación en campo sin señal', 'La versión completa guarda una copia en el equipo: el técnico registra en el patio o en la mina sin internet y todo se sincroniza al volver la señal.'],
-  ['Despliegue rápido y por roles', 'Administrador, operador y solo consulta. El operador inicia y cierra su jornada desde un enlace, sin cuenta ni contraseña. Arrancas con lo que ya tienes: activos, lecturas y compartimientos.'],
-  ['Datos aislados y exportables', 'Cada flota está aislada de las demás, cada usuario ve lo que su rol permite y el administrador descarga los registros completos cuando lo necesita.'],
-  ['Escala por activo', 'Empiezas con pocos equipos y creces al ritmo de tu flota: camiones, maquinaria pesada por horas o equipos mixtos con odómetro y horómetro.'],
+const RAZONES: [string, string, string, string][] = [
+  ['☁', '#0066FF', 'Nada que instalar', 'Se abre en el navegador o se instala como app en el teléfono y la tablet. Sin servidores ni licencias por puesto.'],
+  ['⏱', '#00A38A', 'Ves lo que viene', 'Cada lubricante y cada filtro con su vida útil, los neumáticos proyectados hasta 1,5 mm y la agenda de los próximos 7, 15 y 30 días.'],
+  ['📶', '#D98A00', 'El patio no tiene señal', 'La tablet guarda todo en el equipo y lo sube cuando vuelve la conexión. Nadie pasa hojas a limpio al final del día.'],
+  ['🔒', '#FF5A4E', 'Cada quien con su clave', 'Administrador, Analista, Técnico de campo y Solo consulta. El técnico carga la hoja de servicio y no ve costos ni informes.'],
+  ['🧰', '#0066FF', 'El repuesto está cuando toca', 'Inventario de lubricantes y filtros por sitio, con costo promedio. La previsión dice qué comprar antes del servicio.'],
+  ['📈', '#00A38A', 'Crece con tu flota', 'Camiones por km, maquinaria por horas o equipos con los dos medidores. Empiezas con pocos activos y sumas los que hagan falta.'],
 ]
 
 const COMPARA: [string, string, string][] = [
@@ -138,15 +211,16 @@ const COMPARA: [string, string, string][] = [
   ['Datos de uso', 'Lecturas manuales y desactualizadas.', 'Lecturas desde los servicios, las cargas y el GPS; el odómetro se compara con el recorrido real.'],
   ['Neumáticos y fluidos', 'Hojas de cálculo aparte, sin proyección.', 'Vida útil restante, proyección de desgaste, pérdida por presión e inventario con costo promedio.'],
   ['Análisis y alertas', 'Reportes que alguien tiene que revisar.', 'Alertas autónomas (vencimientos, velocidad, maniobras bruscas, emergencias) y resumen semanal priorizado por IA.'],
-  ['Propiedad de los datos', 'Atados al proveedor o al archivo de una persona.', 'Del cliente, exportables en cualquier momento, aislados por flota y por rol.'],
+  ['Inventario', 'Se descubre que falta el filtro el día del servicio.', 'Filtros y lubricantes por sitio, asignados a los activos que los usan y con alerta de compra.'],
 ]
 
 const FAQ: [string, string][] = [
   ['¿CuidaloIA es un CMMS o un software de taller?', 'No. Un CMMS administra órdenes de trabajo. CuidaloIA observa el estado y el uso de cada activo (lecturas, fluidos, neumáticos, análisis de aceite, GPS y conducción) y avisa antes de que algo pare la operación. Puede convivir con el sistema de taller que ya tengas.'],
   ['¿Qué hace exactamente la inteligencia artificial?', 'Las detecciones y alertas son reglas técnicas con umbrales que se pueden verificar. La IA lee esos hechos cada semana, los ordena por prioridad y redacta el resumen para el responsable. Solo usa cifras calculadas por la plataforma: si escribe un número que no está en los datos, se descarta.'],
   ['¿Necesito servidores o un equipo de TI?', 'No. La plataforma corre en la nube y se usa desde el navegador o como app instalada en el teléfono. Tu equipo solo necesita un correo para entrar.'],
-  ['¿Funciona sin internet?', 'Sí, en la versión completa: el equipo guarda una copia y registra sin señal; sincroniza al reconectarse. Si un equipo pasa mucho tiempo sin sincronizar, la plataforma lo avisa para que no se pierdan datos.'],
+  ['¿Funciona sin internet?', 'Sí, en la versión completa: la tablet o el teléfono guardan una copia y registran sin señal; todo sube al reconectarse. Si un equipo pasa mucho tiempo sin sincronizar, la plataforma lo avisa.'],
   ['¿Quién ve los datos de mi flota?', 'Los usuarios que tu empresa invita, cada uno con el rol que le asigne, y el personal técnico que la empresa autorice para darle soporte.'],
+  ['¿Qué hace el técnico de campo con la tablet?', 'Entra con su usuario y contraseña y carga lo que pasa en el patio: lecturas, presiones y desgastes de los neumáticos, la hoja de servicio (combustible, rotaciones, montajes, envíos y retiros de reencauche, cambios de lubricante y filtros). No ve costos, informes ni usuarios.'],
   ['¿Puedo llevarme mis datos?', 'Sí. El administrador de tu empresa descarga en cualquier momento un archivo con todos los registros de la flota, sin pedir permiso a nadie.'],
   ['¿El GPS sigue a los operadores fuera del trabajo?', 'No. Solo se guardan posiciones con una jornada o un viaje abierto. Lo que el teléfono envía después se descarta, y las posiciones se borran a los 90 días.'],
   ['¿Cómo se licencia?', 'Por activo, con una versión gratuita de hasta 10 activos en la nube y una versión completa con todas las funciones. Para flotas grandes hay convenios. Te cotizamos según tu flota.'],
@@ -215,81 +289,100 @@ const FORMULARIO = `
 </script>`
 
 export function landing(): string {
+  const img = (src: string, alt: string, w: number, h: number, extra = '') => `<img src="/capturas/${src}.webp" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"${extra}>`
+  const PANTALLAS: [string, string, string, string, number, number][] = [
+    ['ficha', 'Cada equipo, con su historia', 'Lecturas, compartimientos con su vida útil, filtros, análisis de aceite usado, combustible y neumáticos por posición, en una sola ficha.', 'Ficha de un equipo con sus compartimientos y su vida útil', 1200, 817],
+    ['neumaticos', 'Neumáticos que rinden hasta el final', 'Profundidad medida, km por milímetro y cuánto le queda a cada uno hasta 1,5 mm. Se ve cuál rinde menos que sus pares y se actúa antes.', 'Lista de neumáticos con profundidad y proyección de vida', 1200, 545],
+    ['lubricantes', 'Lubricantes y filtros bajo control', 'Lo que se usó, dónde y a qué costo; lo que hay en cada sitio y lo que hay que comprar para los servicios que vienen.', 'Consumo de lubricantes por producto', 1200, 464],
+  ]
   const cuerpo = `
 <main>
 <section class="heroe" id="inicio"><div class="envolver">
-  <span class="etiqueta">Observabilidad autónoma de activos · Mantenimiento predictivo con IA</span>
-  <h1>Detecta el desgaste antes de que la máquina se pare.</h1>
-  <p class="intro">CuidaloIA observa cada camión y cada equipo pesado: lecturas, lubricantes, filtros, neumáticos, análisis de aceite usado, GPS y conducción. Te avisa a tiempo y cada semana te dice qué atender primero. Sin servidores, sin instalar nada y funcionando en campo aunque no haya señal.</p>
-  <div class="acciones"><a class="boton" href="#demo">Pedir demo técnica</a><a class="boton sec" href="#como-funciona">Ver cómo funciona y los planes</a></div>
-  <div class="senales"><span>Observa</span><span>Detecta</span><span>Alerta</span></div>
+  <div class="cols">
+    <div>
+      <span class="etiqueta">Mantenimiento predictivo para flotas y maquinaria</span>
+      <h1>Tu flota trabajando, <em>no en el taller.</em></h1>
+      <p class="intro">CuidaloIA lleva la vida de cada camión y cada equipo: lecturas, lubricantes, filtros, neumáticos, análisis de aceite y GPS. Avisa antes de que algo falle y le dice a compras qué pedir antes de que falte.</p>
+      <div class="acciones"><a class="boton" href="#demo">Pedir una demo</a><a class="boton sec" href="#pantallas">Ver la plataforma</a></div>
+      <div class="chips"><span class="chip"><i style="background:#0066FF"></i>Observa</span><span class="chip"><i style="background:#FFB020"></i>Detecta</span><span class="chip"><i style="background:#FF5A4E"></i>Alerta</span></div>
+    </div>
+    <div class="pila-img">
+      <div class="marco"><div class="ventana"><span></span><span></span><span></span></div>${img('alertas', 'Pantalla de inicio de CuidaloIA con cambios y neumáticos por atender', 1200, 504, ' loading="eager" fetchpriority="high"')}</div>
+      ${img('tablet', 'Ficha de un equipo en el teléfono', 520, 1125, ' class="telefono"')}
+    </div>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b>7 · 15 · 30</b><span>días de agenda de cambios y compras</span></div>
+    <div class="cifra"><b>1,5 mm</b><span>hasta donde se proyecta cada neumático</span></div>
+    <div class="cifra"><b>Sin señal</b><span>la tablet registra igual y sincroniza después</span></div>
+    <div class="cifra"><b>4 roles</b><span>cada uno con su usuario y su contraseña</span></div>
+  </div>
 </div></section>
 
-<section id="como-funciona"><div class="envolver dos">
-  <div>
-    <span class="etiqueta">Cómo funciona</span>
-    <h2>Del dato de campo a la alerta, sin pasos en el medio.</h2>
-    <p class="intro" style="margin-bottom:20px">Tu equipo registra en el teléfono o la tablet, y el GPS del operador alimenta el recorrido. CuidaloIA calcula la vida útil, proyecta el desgaste y compara el odómetro contra el recorrido real. Si algo se sale de lo normal, avisa al responsable.</p>
-    <ul class="lista">
-      <li><b>Observa:</b> mapa en tiempo real, lecturas de km y horas, vida útil de cada compartimiento, neumáticos por posición.</li>
-      <li><b>Detecta:</b> cambios vencidos o por vencer, desgaste irregular, presión baja, excesos de velocidad con tolerancia para adelantar, frenadas y curvas bruscas, posibles choques.</li>
-      <li><b>Alerta:</b> avisos al responsable, botones de emergencia del operador, pantalla de monitoreo para la oficina y resumen semanal priorizado por IA.</li>
-    </ul>
+<section id="pantallas"><div class="envolver">
+  <span class="etiqueta">La plataforma</span>
+  <h2>Así se ve <em>en el día a día.</em></h2>
+  <p class="intro">Capturas de la plataforma con una flota de ejemplo (datos ficticios). Arriba, el inicio: lo que toca esta semana, primero.</p>
+  <div class="galeria">${PANTALLAS.map(([src, t, d, alt, w, h]) => `<div class="pantalla"><div class="texto"><h3>${t}</h3><p>${d}</p></div><div class="marco"><div class="ventana"><span></span><span></span><span></span></div>${img(src, alt, w, h)}</div></div>`).join('')}</div>
+</div></section>
+
+<section class="oscuro" id="como-se-conecta"><div class="envolver">
+  <span class="etiqueta">Cómo se conecta</span>
+  <h2>Una nube, tres puestos de trabajo.</h2>
+  <p class="intro">Lo que el técnico anota en el patio llega a compras y a gerencia sin que nadie lo transcriba.</p>
+  <div class="diagrama">${DIAGRAMA}</div>
+  <div class="rejilla" style="margin-top:22px">
+    <div class="tarjeta"><h3 style="color:#FFB020">Tablet en el campo</h3><p>El <b>Técnico de campo</b> entra con su contraseña y carga presiones y desgastes, lecturas y la hoja de servicio: combustible, rotaciones, montajes, envíos y retiros de reencauche, cambios de lubricante y filtros. Funciona sin señal. No ve costos.</p></div>
+    <div class="tarjeta"><h3 style="color:#5B9BFF">Oficina de compras</h3><p>El <b>Analista</b> ve lo que viene en los próximos días contra lo que hay en cada sitio: lubricantes, filtros y neumáticos. Registra las compras y el inventario sale solo con cada servicio.</p></div>
+    <div class="tarjeta"><h3 style="color:#00D4B2">Gerencia</h3><p>El <b>Administrador</b> ve el costo por km u hora de cada activo, el informe mensual, las alertas de la flota y el resumen de cada lunes. También maneja los usuarios.</p></div>
   </div>
-  <div class="aviso"><b>Cómo usamos la IA, sin exagerar.</b> Las detecciones son reglas técnicas con umbrales que tu equipo puede verificar. La IA lee esos hechos cada semana, los ordena por prioridad y redacta el resumen. Solo usa cifras calculadas por la plataforma: si escribe un número que no está en tus datos, se descarta.</div>
 </div></section>
 
 <section id="razones"><div class="envolver">
-  <span class="etiqueta">6 razones para licenciar CuidaloIA</span>
-  <h2>Hecho para la operación, no para la oficina de sistemas.</h2>
-  <p class="intro">Lo que cambia cuando la información del activo se mueve sola en vez de esperar a que alguien la pase a una hoja de cálculo.</p>
-  <div class="rejilla">${RAZONES.map(([t, d], i) => `<div class="tarjeta"><span class="num">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+  <span class="etiqueta">Por qué CuidaloIA</span>
+  <h2>Hecho para el patio, <em>no para la sala de servidores.</em></h2>
+  <p class="intro">Seis cosas que cambian cuando la información del equipo se mueve sola.</p>
+  <div class="rejilla">${RAZONES.map(([ic, c, t, d]) => `<div class="tarjeta"><div class="icono" style="background:${c}">${ic}</div><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+  <div class="aviso" style="margin-top:26px"><b>Sobre la IA.</b> Las alertas salen de reglas técnicas que tu equipo puede revisar. La IA lee esos resultados cada lunes, los ordena y redacta el resumen; si escribe un número que no está en tus datos, se descarta.</div>
 </div></section>
 
-<section class="claro" id="comparativa"><div class="envolver">
+<section id="comparativa" style="background:#fff"><div class="envolver">
   <span class="etiqueta">Comparativa</span>
-  <h2>Software tradicional frente a CuidaloIA</h2>
-  <p class="intro">Un CMMS o un Excel te dicen qué pasó. CuidaloIA te dice qué va a pasar y a quién avisarle.</p>
+  <h2>La hoja de cálculo te dice qué pasó. <em>CuidaloIA, qué viene.</em></h2>
+  <p class="intro">Frente a un CMMS tradicional o a un Excel compartido.</p>
   <div style="overflow-x:auto"><table class="comparar">
-    <thead><tr><th></th><th>Software tradicional (CMMS / Excel)</th><th>CuidaloIA</th></tr></thead>
+    <thead><tr><th></th><th>CMMS o Excel</th><th>CuidaloIA</th></tr></thead>
     <tbody>${COMPARA.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody>
   </table></div>
 </div></section>
 
-<section id="brochure"><div class="envolver dos">
-  <div>
-    <span class="etiqueta">Brochure y madurez del producto</span>
-    <h2>Mira los flujos antes de la demo.</h2>
-    <p class="intro" style="margin-bottom:20px">El brochure trae capturas de la plataforma con una flota de ejemplo (datos ficticios) y los flujos principales: alta de la flota, servicio de lubricante, inspección de neumáticos, jornada del operador y resumen semanal.</p>
-    <a class="boton" href="${BROCHURE}" download>Descargar brochure (PDF)</a>
-  </div>
-  <div class="aviso"><b>Referencia funcional, en evolución continua.</b> CuidaloIA publica mejoras con frecuencia. Las capturas muestran cómo funciona hoy; la apariencia final y los módulos pueden cambiar. En la demo técnica ves la versión vigente con los casos de tu operación.</div>
-</div></section>
-
-<section class="claro" id="implementacion"><div class="envolver">
-  <span class="etiqueta">Adopción, manuales e implementación</span>
-  <h2>Una plataforma se paga cuando la gente la usa.</h2>
-  <p class="intro">Por eso la implementación es un servicio propio, con horas de trabajo técnico y guías por rol, separado de la venta.</p>
+<section id="implementacion"><div class="envolver">
+  <span class="etiqueta">Implementación</span>
+  <h2>Te acompañamos hasta que el equipo lo use solo.</h2>
+  <p class="intro">La implementación es un servicio aparte, con horas de trabajo técnico y guías por rol.</p>
   <div class="rejilla">
-    <div class="tarjeta"><h3>Guías prácticas por rol</h3><p>Administrador de la flota, jefe de mantenimiento, técnico de campo, operador y gerencia: cada uno recibe lo que necesita para su trabajo diario. Las guías se entregan en la implementación y se actualizan con cada versión.</p></div>
-    <div class="tarjeta"><h3>Onboarding</h3><p>Configuramos tu empresa, los roles y los usuarios, y dejamos lista la primera carga de activos, compartimientos, lubricantes y neumáticos con lo que ya tienes.</p></div>
-    <div class="tarjeta"><h3>Implementación</h3><p>Lecturas iniciales, límites de velocidad, operadores y enlaces del GPS, inventario de fluidos y pantalla de monitoreo. Se trabaja contigo en sitio o a distancia.</p></div>
-    <div class="tarjeta"><h3>Capacitación por horas</h3><p>Sesiones por rol, en el patio o en la oficina, contratadas por paquetes de horas con el equipo técnico de integración.</p></div>
+    <div class="tarjeta"><h3>Primera carga</h3><p>Empresa, usuarios y roles, activos, compartimientos, filtros, lubricantes y neumáticos, con lo que ya tienes en papel o en Excel.</p></div>
+    <div class="tarjeta"><h3>Puesta a punto</h3><p>Lecturas iniciales, inventario por sitio, límites de velocidad, operadores con su enlace del GPS y pantalla de monitoreo.</p></div>
+    <div class="tarjeta"><h3>Capacitación por rol</h3><p>En el patio con los técnicos y en la oficina con compras y gerencia, por paquetes de horas. Con guías que se actualizan en cada versión.</p></div>
+  </div>
+  <div class="dos" style="margin-top:34px">
+    <div class="aviso"><b>Brochure.</b> Capturas y flujos principales con una flota de ejemplo: alta de la flota, servicio de lubricante, inspección de neumáticos, jornada del operador y resumen semanal. Es una referencia funcional; la plataforma se actualiza con frecuencia.</div>
+    <div><a class="boton sec" href="${BROCHURE}" download>Descargar brochure (PDF)</a></div>
   </div>
 </div></section>
 
-<section id="planes"><div class="envolver">
-  <span class="etiqueta">Planes y licenciamiento</span>
-  <h2>Licencia por activo. Convenios para flotas grandes.</h2>
-  <p class="intro">Empieza gratis y pasa a la versión completa cuando lo necesites. Los precios se cotizan según el tamaño y el tipo de tu flota.</p>
+<section id="planes" style="background:#fff"><div class="envolver">
+  <span class="etiqueta">Planes</span>
+  <h2>Licencia por activo.</h2>
+  <p class="intro">Empieza gratis. Los precios de la versión completa se cotizan según el tamaño y el tipo de flota.</p>
   <div class="rejilla">
-    <div class="tarjeta plan"><h3>Gratis</h3><div class="para">Para empezar a ordenar la flota</div><ul class="lista"><li>Hasta 10 activos</li><li>En la nube, con internet</li><li>Lecturas, servicios, neumáticos y costos básicos</li></ul><p class="precio">US$ 0</p></div>
-    <div class="tarjeta plan destacado"><h3>Completa</h3><div class="para">Para operar y prevenir</div><ul class="lista"><li>Copia en el equipo y registro sin señal</li><li>GPS del operador, emergencias y monitoreo en la oficina</li><li>Previsión de cambios y compras, inventario de fluidos</li><li>Costo por km completo y calculadora de flete</li><li>Resumen semanal con IA</li></ul><p class="precio">Por activo · a cotizar</p></div>
-    <div class="tarjeta plan"><h3>Convenios</h3><div class="para">Flotas grandes y grupos de empresas</div><ul class="lista"><li>Precio por volumen</li><li>Paquetes de implementación y capacitación</li><li>A través de un canal autorizado</li></ul><p class="precio">A convenir</p></div>
+    <div class="tarjeta plan"><h3>Gratis</h3><div class="para">Para ordenar la flota</div><ul class="lista"><li>Hasta 10 activos</li><li>En la nube, con internet</li><li>Lecturas, servicios, neumáticos y costos básicos</li></ul><p class="precio">US$ 0</p></div>
+    <div class="tarjeta plan destacado"><h3>Completa</h3><div class="para">Para operar y prevenir</div><ul class="lista"><li>Tablet y teléfono sin señal</li><li>Inventario de lubricantes y filtros, previsión de compras</li><li>GPS del operador, emergencias y monitoreo</li><li>Costo por km completo y calculadora de flete</li><li>Resumen semanal con IA</li></ul><p class="precio">Por activo · a cotizar</p></div>
+    <div class="tarjeta plan"><h3>Convenios</h3><div class="para">Flotas grandes y grupos</div><ul class="lista"><li>Precio por volumen</li><li>Paquetes de implementación y capacitación</li><li>Con un canal autorizado</li></ul><p class="precio">A convenir</p></div>
   </div>
 </div></section>
 
-<section class="claro" id="garantia"><div class="envolver dos">
+<section id="garantia"><div class="envolver dos">
   <div>
     <span class="etiqueta">Garantía de datos</span>
     <h2>Información protegida y portable.</h2>
@@ -302,10 +395,10 @@ export function landing(): string {
   <div class="aviso"><b>¿Y el GPS del operador?</b> Solo se guardan posiciones mientras hay una jornada o un viaje abierto. Lo demás se descarta, y las posiciones se borran a los 90 días. <a href="/privacidad">Lee la garantía completa</a>.</div>
 </div></section>
 
-<section id="aliados"><div class="envolver">
-  <span class="etiqueta">Canales y aliados autorizados</span>
+<section id="aliados" style="background:#fff"><div class="envolver">
+  <span class="etiqueta">Canales autorizados</span>
   <h2>Una plataforma independiente, con canales que la implementan.</h2>
-  <p class="intro">CuidaloIA es una plataforma independiente. Sus canales autorizados licencian, implementan y capacitan en cada país.</p>
+  <p class="intro">CuidaloIA desarrolla y opera la plataforma. Sus canales autorizados la licencian, la implementan y capacitan en cada país.</p>
   <div class="tarjeta aliado"><div class="sello">VE</div><div><h3>Sarego Industrial (Distribuidora Sarego)</h3><p>Canal Autorizado e Integrador Oficial de CuidaloIA en Venezuela. Licenciamiento, implementación y capacitación para flotas y maquinaria pesada.</p><p style="margin-top:10px"><a href="/aliados">Ver canales y aliados →</a></p></div></div>
 </div></section>
 
@@ -315,17 +408,15 @@ export function landing(): string {
   <div style="margin-top:24px">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
 </div></section>
 
-<section id="demo"><div class="envolver dos">
-  <div>
-    <span class="etiqueta">Demo técnica</span>
-    <h2>Te mostramos CuidaloIA con los casos de tu operación.</h2>
-    <p class="intro">Una sesión con el equipo técnico, no una presentación de ventas. Trae tus dudas: cuántos equipos, qué mides hoy y qué se te escapa.</p>
-    <p style="color:var(--gris)">¿Ya tienes cuenta? <a href="${PANEL}/login">Entra a cuidaloia.app</a>.</p>
+<section id="demo" style="padding-top:20px"><div class="envolver">
+  <div class="banda" style="margin-bottom:40px"><div><h2>Míralo con tus propios equipos.</h2><p>Una sesión con el equipo técnico, con los casos de tu operación. Trae tus dudas: cuántos equipos, qué mides hoy y qué se te escapa.</p></div><a class="boton" href="#form-demo">Pedir la demo</a></div>
+  <div class="dos">
+    <div><span class="etiqueta">Demo</span><h2>Cuéntanos de tu flota.</h2><p class="intro">Te respondemos para coordinar la fecha.</p><p style="color:var(--gris)">¿Ya tienes cuenta? <a href="${PANEL}/login">Entra a cuidaloia.app</a>.</p></div>
+    <div class="tarjeta">${FORMULARIO}</div>
   </div>
-  <div class="tarjeta">${FORMULARIO}</div>
 </div></section>
 </main>`
-  return esqueleto({ titulo: 'CuidaloIA · Observabilidad autónoma de activos y mantenimiento predictivo con IA', descripcion: DESCRIPCION, ruta: '/', cuerpo, jsonld: jsonld() })
+  return esqueleto({ titulo: 'CuidaloIA · Mantenimiento predictivo para flotas y maquinaria pesada', descripcion: DESCRIPCION, ruta: '/', cuerpo, jsonld: jsonld() })
 }
 
 export function aliados(): string {
@@ -359,7 +450,7 @@ export function privacidad(): string {
   <p>La información que tu empresa carga en CuidaloIA pertenece a tu empresa y se usa para prestarle el servicio.</p>
   <h2>Quién puede verla</h2>
   <ul class="lista">
-    <li>Los usuarios que tu empresa invita, según su rol: administrador, operador o solo consulta.</li>
+    <li>Los usuarios que tu empresa invita, según su rol: administrador, analista, técnico de campo o solo consulta.</li>
     <li>El personal técnico que tu empresa autorice para darle soporte. El administrador puede quitar ese acceso en cualquier momento.</li>
   </ul>
   <h2>Aislamiento</h2>

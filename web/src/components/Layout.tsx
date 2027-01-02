@@ -1,7 +1,7 @@
 import { Version } from './version'
 import { AvisoEmergencias } from './alertas'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../lib/sesion'
 import { useEmpresa } from '../lib/empresa'
 import { fechaHora } from '../lib/formato'
@@ -12,6 +12,7 @@ import { ListaMedidas } from './medidaNeumatico'
 
 export default function Layout() {
   const { yo, salir } = useSesion()
+  const location = useLocation()
   const e = useEmpresa()
   const [msg, setMsg] = useState<string | null>(null)
   const base = `/e/${e.empresa?.id ?? ''}`
@@ -51,14 +52,18 @@ export default function Layout() {
           <NavLink to={base} end>Inicio</NavLink>
           <NavLink to={`${base}/activos`}>Activos</NavLink>
           <NavLink to={`${base}/neumaticos`}>Neumáticos</NavLink>
-          <NavLink to={`${base}/combustible`}>Combustible</NavLink>
-          <NavLink to={`${base}/lubricantes`}>Lubricantes</NavLink>
-          <NavLink to={`${base}/costos`}>Costos</NavLink>
-          <NavLink to={`${base}/flete`}>Flete</NavLink>
-          <NavLink to={`${base}/informe`}>Informe</NavLink>
-          <NavLink to={`${base}/semanal`}>Resumen IA</NavLink>
-          <NavLink to={`${base}/mapa`}>Mapa</NavLink>
-          <NavLink to={`${base}/conductores`}>Operadores</NavLink>
+          {!e.esCampo && (
+            <>
+              <NavLink to={`${base}/combustible`}>Combustible</NavLink>
+              <NavLink to={`${base}/lubricantes`}>Lubricantes</NavLink>
+              <NavLink to={`${base}/costos`}>Costos</NavLink>
+              <NavLink to={`${base}/flete`}>Flete</NavLink>
+              <NavLink to={`${base}/informe`}>Informe</NavLink>
+              <NavLink to={`${base}/semanal`}>Resumen IA</NavLink>
+              <NavLink to={`${base}/mapa`}>Mapa</NavLink>
+              <NavLink to={`${base}/conductores`}>Operadores</NavLink>
+            </>
+          )}
           {e.esAdminEmpresa && <NavLink to={`${base}/usuarios`}>Usuarios</NavLink>}
           {e.rol === 'sarego' && yo?.esGestion && <NavLink to={`${base}/empresa`}>Empresa</NavLink>}
         </nav>
@@ -110,9 +115,17 @@ export default function Layout() {
             </div>
           )}
         </div>
-        {e.cargando ? <Cargando /> : <Outlet />}
+        {e.cargando ? <Cargando /> : e.esCampo && !rutaDeCampo(location.pathname) ? (
+          <div className="aviso">Tu usuario es de <b>Técnico de campo</b>: toma lecturas, presiones y desgastes, y registra los servicios, el combustible y los movimientos de neumáticos. <Link to={`${base}/activos`}>Ir a Activos</Link></div>
+        ) : <Outlet />}
         <Version />
       </main>
     </>
   )
+}
+
+/** Lo que abre el técnico de campo: inicio, activos (con su ficha) y neumáticos. */
+export function rutaDeCampo(ruta: string): boolean {
+  const resto = ruta.replace(/^\/e\/[^/]+/, '')
+  return resto === '' || resto === '/' || /^\/(activos|neumaticos)(\/|$)/.test(resto)
 }

@@ -9,6 +9,9 @@ import { useEmpresa } from '../lib/empresa'
 import { COMPONENTES, FILTROS_DE_COMPONENTE, FILTROS_OTROS, TIPOS_FILTRO, etiqueta } from '../lib/catalogos'
 import { filtrosDeCompartimiento, otrosFiltrosDelActivo } from '../lib/calculos'
 import type { Activo, Compartimiento, Equivalencia, Filtro } from '../lib/tipos'
+import { tieneIntervalo, vidaFiltro, type VidaFiltro } from '../lib/filtros'
+import { fecha as fFecha, numero } from '../lib/formato'
+import { FormServicio } from './formularios'
 import { Ayuda, ErrorMsg, Modal, Pill, Vacio, mensajeError } from './ui'
 import { Bloqueado } from './costoCompleto'
 
@@ -63,18 +66,24 @@ function ListaFiltros({ activo, comp, titulo, lista, onCerrar }: { activo: Activ
   const e = useEmpresa()
   const [editar, setEditar] = useState(lista.length === 0)
   const [equiv, setEquiv] = useState<Filtro | null>(null)
+  const [cambiar, setCambiar] = useState<Filtro | null>(null)
+  if (cambiar) return <FormServicio activo={activo} filtroInicial={cambiar.id} abierto onCerrar={onCerrar} />
   if (editar) return <FormFiltros activo={activo} comp={comp} lista={lista} onCerrar={onCerrar} />
   return (
     <Modal abierto titulo={titulo} onCerrar={onCerrar} pie={e.puedeEscribir ? <button className="primario" onClick={() => setEditar(true)}>Editar filtros</button> : undefined}>
       <table>
-        <thead><tr><th>Tipo</th><th>Marca y referencia</th><th className="num">Cant.</th><th /></tr></thead>
+        <thead><tr><th>Tipo</th><th>Marca y referencia</th><th className="num">Cant.</th><th>Vida</th><th /></tr></thead>
         <tbody>
           {lista.map((f) => (
             <tr key={f.id}>
               <td className="chico">{etiqueta(TIPOS_FILTRO, f.tipo)}</td>
               <td className="mono"><b>{textoFiltro(f)}</b></td>
               <td className="num">{f.cantidad}</td>
-              <td><button type="button" className="chico" onClick={() => setEquiv(f)}>⇄ Equivalencias</button></td>
+              <td className="chico"><TextoVida v={vidaFiltro(f, activo, e.datos)} intervalo={tieneIntervalo(f)} /></td>
+              <td className="fila">
+                {e.puedeEscribir && <button type="button" className="chico" onClick={() => setCambiar(f)}>Cambiar</button>}
+                <button type="button" className="chico" onClick={() => setEquiv(f)}>⇄ Equivalencias</button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -84,7 +93,26 @@ function ListaFiltros({ activo, comp, titulo, lista, onCerrar }: { activo: Activ
   )
 }
 
-type Fila = { id?: string; tipo: string; marca: string; referencia: string; cantidad: string }
+/** Vida del filtro: con intervalo propio, lo que le queda; sin él, sigue al lubricante. */
+export function TextoVida({ v, intervalo }: { v: VidaFiltro; intervalo: boolean }) {
+  const u = v.unidad === 'km' ? 'km' : 'h'
+  const desde = v.desde != null ? `${numero(v.desde, 0)} ${u} desde el último cambio` : null
+  if (!intervalo) return <span className="sec">Con el lubricante{desde ? ` · ${desde}` : v.ultimo ? '' : ' · sin cambio anotado'}</span>
+  if (v.estado === 'sin_datos') return <span className="sec">Sin cambio anotado</span>
+  const pct = Math.round((v.pct ?? 0) * 100)
+  const color = v.estado === 'vencido' ? 'var(--critico)' : v.estado === 'proximo' ? 'var(--alerta)' : undefined
+  return (
+    <span>
+      <b style={color ? { color } : undefined}>{v.estado === 'vencido' ? 'Le toca' : `${pct} %`}</b>
+      {v.fecha && v.estado !== 'vencido' && <span className="sec"> · ≈ {fFecha(v.fecha)}</span>}
+      {desde && <div className="sec">{desde}</div>}
+    </span>
+  )
+}
+
+type Fila = { id?: string; tipo: string; marca: string; referencia: string; cantidad: string; km: string; horas: string; dias: string }
+const txtN = (n: number | null | undefined) => (n == null ? '' : String(n))
+const numN = (t: string) => { const n = Number(t.replace(',', '.')); return t.trim() && n > 0 ? n : null }
 
 /** Editar los filtros de un compartimiento (solo los de su área) o los "otros" del activo. */
 function FormFiltros({ activo, comp, lista, onCerrar }: { activo: Activo; comp: Compartimiento | null; lista: Filtro[]; onCerrar: () => void }) {
@@ -92,8 +120,8 @@ function FormFiltros({ activo, comp, lista, onCerrar }: { activo: Activo; comp: 
   const permitidos = comp ? FILTROS_DE_COMPONENTE[comp.componente] ?? [] : FILTROS_OTROS
   const [filas, setFilas] = useState<Fila[]>(() =>
     lista.length
-      ? lista.map((f) => ({ id: f.id, tipo: permitidos.includes(f.tipo) ? f.tipo : permitidos[0], marca: f.marca, referencia: f.referencia, cantidad: String(f.cantidad) }))
-      : [{ tipo: permitidos[0], marca: '', referencia: '', cantidad: '1' }],
+      ? lista.map((f) => ({ id: f.id, tipo: permitidos.includes(f.tipo) ? f.tipo : permitidos[0], marca: f.marca, referencia: f.referencia, cantidad: String(f.cantidad), km: txtN(f.intervalo_km), horas: txtN(f.intervalo_horas), dias: txtN(f.intervalo_dias) }))
+      : [{ tipo: permitidos[0], marca: '', referencia: '', cantidad: '1', km: '', horas: '', dias: '' }],
   )
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -114,6 +142,7 @@ function FormFiltros({ activo, comp, lista, onCerrar }: { activo: Activo; comp: 
           activo_id: activo.id, compartimiento_id: enOtros ? null : comp!.id, tipo: f.tipo,
           marca: f.marca.trim().toUpperCase(), referencia: f.referencia.trim().toUpperCase(),
           cantidad: Math.max(1, Math.round(Number(f.cantidad) || 1)), notas: null,
+          intervalo_km: numN(f.km), intervalo_horas: numN(f.horas), intervalo_dias: numN(f.dias) != null ? Math.round(numN(f.dias)!) : null,
         })
       }
       for (const x of lista.filter((x) => !llenas.some((f) => f.id === x.id))) await e.borrar('filtros', x.id)
@@ -134,7 +163,7 @@ function FormFiltros({ activo, comp, lista, onCerrar }: { activo: Activo; comp: 
         <Ayuda texto="La referencia exacta permite pedir el filtro correcto y buscar sus equivalencias en otras marcas (versión completa)." />
       </span>
       <table>
-        <thead><tr><th>Tipo</th><th>Marca</th><th>Referencia</th><th>Cant.</th><th /></tr></thead>
+        <thead><tr><th>Tipo</th><th>Marca</th><th>Referencia</th><th>Cant.</th><th>Cambio propio cada <Ayuda texto="Vacío: se cambia con el lubricante (viene marcado en el cambio y se puede desmarcar). Con un intervalo, el filtro es otro componente: tiene su propia vida y su propio cambio (por ejemplo, el de combustible)." /></th><th /></tr></thead>
         <tbody>
           {filas.map((f, i) => (
             <tr key={i}>
@@ -142,12 +171,19 @@ function FormFiltros({ activo, comp, lista, onCerrar }: { activo: Activo; comp: 
               <td><input value={f.marca} onChange={(x) => set(i, 'marca', x.target.value)} placeholder="Ej.: Fleetguard" /></td>
               <td><input value={f.referencia} onChange={(x) => set(i, 'referencia', x.target.value)} placeholder="Ej.: LF9009" className="mono" /></td>
               <td style={{ width: 70 }}><input inputMode="numeric" value={f.cantidad} onChange={(x) => set(i, 'cantidad', x.target.value)} /></td>
+              <td>
+                <span className="fila" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                  {activo.medidor !== 'horas' && <input inputMode="numeric" aria-label="km" placeholder="km" value={f.km} onChange={(x) => set(i, 'km', x.target.value)} style={{ width: 80 }} />}
+                  {activo.medidor !== 'km' && <input inputMode="numeric" aria-label="horas" placeholder="horas" value={f.horas} onChange={(x) => set(i, 'horas', x.target.value)} style={{ width: 70 }} />}
+                  <input inputMode="numeric" aria-label="días" placeholder="días" value={f.dias} onChange={(x) => set(i, 'dias', x.target.value)} style={{ width: 60 }} />
+                </span>
+              </td>
               <td><button type="button" className="chico" aria-label="Quitar" onClick={() => setFilas(filas.filter((_, j) => j !== i))}>✕</button></td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => setFilas([...filas, { tipo: permitidos.find((t) => !filas.some((f) => f.tipo === t)) ?? permitidos[0], marca: '', referencia: '', cantidad: '1' }])}>+ Otro filtro</button>
+      <button type="button" className="chico" style={{ alignSelf: 'flex-start' }} onClick={() => setFilas([...filas, { tipo: permitidos.find((t) => !filas.some((f) => f.tipo === t)) ?? permitidos[0], marca: '', referencia: '', cantidad: '1', km: '', horas: '', dias: '' }])}>+ Otro filtro</button>
       <ErrorMsg error={error} />
     </Modal>
   )

@@ -408,3 +408,23 @@
   **El horómetro debe coincidir** con el último registrado del equipo (y el odómetro): si no,
   el portal pide confirmar (`descuadre`) y la base guarda la diferencia
   (`diferencia_inicio`, `diferencia_horas_inicio`); el Mapa la muestra "⚠ no coincidió".
+- **Técnico de campo y Analista** (Andrea, 2/ene/2027; separacion/cuidalo/0007 y 0008): el rol
+  `operador` de los usuarios se muestra **Analista** (mismos permisos; "operador" queda para el
+  conductor del portal). Rol nuevo `campo`, **Técnico de campo**: la tablet del patio con su
+  contraseña. Carga lecturas, presiones y desgastes, servicios, combustible y movimientos de
+  neumáticos; no ve costos, informes, resumen IA ni usuarios (`esCampo`, `verCostos` en
+  `useEmpresa`, rutas en `rutaDeCampo` de `Layout.tsx`). La base no le deja escribir costos
+  (`flota_puede_costos`) ni compras o ajustes del inventario (solo el consumo del servicio). Ojo:
+  las columnas de costo le siguen llegando en la copia local; solo se ocultan en pantalla.
+- **Inventario de filtros y filtro como componente** (Andrea, 2/ene/2027; 0008): mismo libro que los
+  lubricantes (`flota_fluido_movimientos.clase = 'filtro'`, unidad `und`, llave
+  `claveFiltro` = MARCA|REFERENCIA; `lib/filtros.ts` con pruebas). Un filtro se asigna a varios
+  activos, iguales o distintos ("Filtros por referencia" en Lubricantes). Cada filtro puede tener
+  intervalo propio (`intervalo_km/horas/dias`): sin él acompaña al cambio de lubricante (viene
+  marcado, se desmarca y sigue contando desde su último cambio); con él es otro componente, con su
+  vida (`vidaFiltro`) y "Cambiar" propio, y en el cambio de lubricante viene marcado solo si le
+  toca. Los marcados salen del inventario si hay (costo promedio). La previsión suma los que
+  acompañan al lubricante y los de cambio propio contra lo que hay (`previsionFiltros`).
+- **Página nueva** (Andrea, 2/ene/2027): fondo claro y colores vivos, textos directos, capturas en
+  `web/public/capturas/*.webp` (flota ficticia) y diagrama "Cómo se conecta" (nube, tablet de campo,
+  compras, gerencia) en `DIAGRAMA` de `worker/landing.ts`.

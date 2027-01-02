@@ -69,7 +69,7 @@ async function atender(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/aliados' || url.pathname === '/aliados/') return html(aliados())
       if (url.pathname === '/privacidad' || url.pathname === '/privacidad/') return html(privacidad())
       if (url.pathname === '/api/demo') return pedirDemo(req, env, html)
-      if (['/favicon.svg', '/compartir.png', '/isotipo.svg', '/logo-cuidaloia.svg', '/cuidaloia-brochure.pdf'].includes(url.pathname)) return env.ASSETS.fetch(req)
+      if (['/favicon.svg', '/compartir.png', '/isotipo.svg', '/logo-cuidaloia.svg', '/cuidaloia-brochure.pdf'].includes(url.pathname) || /^\/capturas\/[a-z0-9-]+\.webp$/.test(url.pathname)) return env.ASSETS.fetch(req)
       if (url.pathname === '/robots.txt') return texto(ROBOTS_PRESENTACION, 'text/plain; charset=utf-8')
       if (url.pathname === '/sitemap.xml') return texto(SITEMAP, 'application/xml; charset=utf-8')
       return mover(PANEL, url, 302)

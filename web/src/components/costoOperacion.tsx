@@ -134,7 +134,7 @@ export function ProyeccionNeumaticos({ activo, montados }: { activo: Activo; mon
     () => [...montados.entries()].sort(([a], [b]) => a.localeCompare(b, 'es', { numeric: true })).map(([pos, n]) => ({ pos, n, ...proyeccionNeumatico(n, e.datos) })),
     [montados, e.datos],
   )
-  const verCostos = !e.reportesBloqueados
+  const verCostos = e.verCostos
   if (!filas.length) return null
   const u = activo.medidor === 'horas' ? 'h' : 'km'
   return (
@@ -208,7 +208,7 @@ export function PerdidaPresionActivo({ activo }: { activo: Activo }) {
   const [periodo, setPeriodo] = useState('5')
   const desde = desdePeriodo(periodo)
   const r = useMemo(() => perdidaPorPresion(e.datos, desde, hoyISO()).get(activo.id) ?? null, [e.datos, desde, activo.id])
-  if (e.reportesBloqueados) return null
+  if (!e.verCostos) return null
   const porNeumatico = new Map<string, { pos: string; uso: number; dinero: number; peor: number; tramos: number; sinCosto: boolean }>()
   for (const t of r?.tramos ?? []) {
     const f = porNeumatico.get(t.neumaticoId) ?? { pos: t.posicion, uso: 0, dinero: 0, peor: 1, tramos: 0, sinCosto: false }

@@ -117,7 +117,7 @@ export function hechosSemana(d: Datos, empresa: string, hoy = new Date().toISOSt
     f.cantidad += n.cantidad
   }
   // Solo si la empresa lleva inventario: si no lleva, todo saldría "por comprar"
-  const llevaInventario = d.fluidoMovimientos.length > 0
+  const llevaInventario = d.fluidoMovimientos.some((m) => m.clase !== 'filtro')
   const comprar = llevaInventario
     ? [...falta.values()]
       .map((f) => ({ producto: f.producto, hace_falta: r1(f.cantidad), hay: r1(Math.max(0, hay.get(f.clave) ?? 0)), comprar: r1(Math.max(0, f.cantidad - Math.max(0, hay.get(f.clave) ?? 0))), unidad: f.unidad }))

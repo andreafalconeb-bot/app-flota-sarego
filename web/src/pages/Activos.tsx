@@ -38,7 +38,7 @@ export default function Activos() {
               : ''
           return { nombre, motivo, ayuda: `${nombre}: último cambio ${p.ultimo ? fecha(p.ultimo.fecha) : '—'}${p.vence != null ? `, toca a los ${numero(p.vence)} ${p.unidad === 'km' ? 'km' : 'h'}` : ''}${p.venceFecha ? ` o el ${fecha(p.venceFecha)}` : ''}; ${motivo}` }
         })
-        const costo = e.tiene('costo_por_hora') && !e.reportesBloqueados ? costoKmActivo(a, e.datos, undefined, { completo: e.tiene('costo_completo') }) : null
+        const costo = e.tiene('costo_por_hora') && e.verCostos ? costoKmActivo(a, e.datos, undefined, { completo: e.tiene('costo_completo') }) : null
         return { a, peor, cuales, costo }
       })
       .sort((x, y) => x.a.codigo.localeCompare(y.a.codigo, 'es', { numeric: true }))
@@ -85,7 +85,7 @@ export default function Activos() {
         <div className="tarjeta tabla-wrap" style={{ padding: 0 }}>
           <table>
             <thead>
-              <tr><th>Unidad</th><th>Tipo</th><th>Marca y modelo</th><th>Lectura</th><th>Lubricante</th>{e.tiene('costo_por_hora') && !e.reportesBloqueados && <th className="num">Costo por km u hora</th>}</tr>
+              <tr><th>Unidad</th><th>Tipo</th><th>Marca y modelo</th><th>Lectura</th><th>Lubricante</th>{e.tiene('costo_por_hora') && e.verCostos && <th className="num">Costo por km u hora</th>}</tr>
             </thead>
             <tbody>
               {filas.map(({ a, peor, cuales, costo }) => (
@@ -129,7 +129,7 @@ export default function Activos() {
                       )
                     })()}
                   </td>
-                  {e.tiene('costo_por_hora') && !e.reportesBloqueados && (
+                  {e.tiene('costo_por_hora') && e.verCostos && (
                     <td className="num">
                       {costo && costo.lineas.length ? (
                         <>

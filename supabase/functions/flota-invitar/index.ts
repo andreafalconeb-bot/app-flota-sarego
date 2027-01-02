@@ -13,7 +13,7 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { buscarCuentaApp, crearCuentaApp } from '../_shared/cuentaApp.ts'
 import { enviarCorreoFlota, FLOTA_NOMBRE, FLOTA_URL } from '../_shared/flotaMarca.ts'
 
-const ROLES = ['admin', 'operador', 'consulta'] as const
+const ROLES = ['admin', 'operador', 'campo', 'consulta'] as const
 
 function responder(cuerpo: unknown, status = 200) {
   return new Response(JSON.stringify(cuerpo), {

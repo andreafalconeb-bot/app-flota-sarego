@@ -1,6 +1,6 @@
 // Formularios de carga de Flota SAREGO. Todos guardan con useEmpresa(),
 // que escribe primero en la base local y sube a la nube cuando puede.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CampoOrden } from './ordenes'
 import { asegurarOrden, hojaDelDia, resolverOrden } from '../lib/ordenes'
 import { useEmpresa } from '../lib/empresa'
@@ -13,7 +13,8 @@ import { ID_LISTA_MEDIDAS } from '../lib/medidas'
 import { MedidaYCapacidad, capacidadInicial } from './medidaNeumatico'
 import { SelectorEjes, SelectorTipo } from './dibujos'
 import { SelectorFluido } from './fluidos'
-import type { Activo, Carga, Compartimiento, Costo, FluidoMovimiento, Neumatico, Servicio } from '../lib/tipos'
+import type { Activo, Carga, Compartimiento, Costo, Filtro, FluidoMovimiento, Neumatico, Servicio } from '../lib/tipos'
+import { claveFiltro, existenciasFiltros, tieneIntervalo, vidaFiltro } from '../lib/filtros'
 import { Campo, ErrorMsg, Modal, ResultadoCalculo, Selector, mensajeError, num } from './ui'
 
 function usaKm(a: Activo | null | undefined) {
@@ -571,18 +572,21 @@ export function FormCompartimiento({ activo, comp, abierto, onCerrar }: {
 // ------------------------------------------------------------
 // Servicio de fluidos (cambio, relleno, filtro, engrase, muestra)
 // ------------------------------------------------------------
-export function FormServicio({ activo, compId, abierto, onCerrar }: {
+export function FormServicio({ activo, compId, filtroInicial, abierto, onCerrar }: {
   activo: Activo
   compId?: string
+  /** Cambio de un solo filtro (filtro como componente, Andrea 2/ene/2027) */
+  filtroInicial?: string
   abierto: boolean
   onCerrar: () => void
 }) {
-  const { guardar, datos } = useEmpresa()
+  const { guardar, datos, esCampo } = useEmpresa()
   const comps = datos.compartimientos.filter((c) => c.activo_id === activo.id)
   // Sugerencia desde la tarjeta: si le queda vida, se agrega; si le toca (o no hay
   // cambio anotado), se cambia. El de engrase sugiere engrase.
   const sug = (() => {
     const c = comps.find((x) => x.id === compId)
+    if (filtroInicial) return { tipo: 'filtro', texto: null as string | null }
     if (!c) return { tipo: 'cambio', texto: null as string | null }
     if (c.componente === 'engrase') return { tipo: 'engrase', texto: null }
     const v = vidaFluido(c, activo, datos)
@@ -594,14 +598,15 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   })()
   const sugerencia = sug.texto
   const [f, setF] = useState(() => {
-    const c = comps.find((x) => x.id === compId)
+    const fi = filtroInicial ? datos.filtros.find((x) => x.id === filtroInicial) : null
+    const c = fi ? null : comps.find((x) => x.id === compId)
     return {
-      compartimiento_id: compId ?? '',
+      compartimiento_id: fi ? fi.compartimiento_id ?? comps.find((x) => x.componente === 'motor')?.id ?? '' : compId ?? '',
       tipo: sug.tipo,
       fecha: hoyISO(),
       producto: c?.producto ?? '',
       producto_codigo: c?.producto_codigo ?? null as string | null,
-      litros: txt(c?.capacidad_l),
+      litros: fi ? '' : txt(c?.capacidad_l),
       filtros: '',
       costo_lubricante: '',
       costo_filtros: '',
@@ -653,11 +658,28 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   // (combustible, aire…): los de combustible vienen marcados, aire y cabina no
   const propios = enUso ? filtrosDeCompartimiento(datos.filtros, enUso) : []
   const otros = enUso?.componente === 'motor' ? otrosFiltrosDelActivo(datos.filtros, datos.compartimientos, activo.id) : []
-  const filtrosComp = [...propios, ...otros]
+  const inicial = filtroInicial ? datos.filtros.find((x) => x.id === filtroInicial) : undefined
+  const filtrosComp = [...propios, ...otros, ...(inicial && ![...propios, ...otros].some((x) => x.id === inicial.id) ? [inicial] : [])]
+  // Inventario de filtros (Andrea, 2/ene/2027): los marcados salen del inventario si hay,
+  // del sitio del activo primero; su costo es el promedio. Los que no hay se pagan aparte.
+  const stockFiltros = useMemo(() => existenciasFiltros(datos).filter((x) => x.cantidad > 0)
+    .sort((a, b) => Number(b.sitio_id === (activo.sitio_id ?? null)) - Number(a.sitio_id === (activo.sitio_id ?? null)) || b.cantidad - a.cantidad), [datos, activo.sitio_id])
+  const stockDeFiltro = (x: Filtro) => stockFiltros.find((y) => y.producto_codigo === claveFiltro(x.marca, x.referencia) && y.cantidad >= x.cantidad - 0.0005) ?? null
   const [noCambiados, setNoCambiados] = useState<Set<string>>(new Set())
   const [tocados, setTocados] = useState(false)
-  const porDefecto = (id: string) => (f.tipo === 'cambio' || f.tipo === 'filtro') && (propios.some((x) => x.id === id) || FILTROS_CON_MOTOR.includes(otros.find((x) => x.id === id)?.tipo ?? ''))
+  // Sin intervalo propio acompaña al lubricante: viene marcado. Con intervalo propio es otro
+  // componente: viene marcado solo si le toca (vencido o a menos del 10 %) o si lo pidieron.
+  const porDefecto = (id: string) => {
+    if (!(f.tipo === 'cambio' || f.tipo === 'filtro')) return false
+    const x = filtrosComp.find((y) => y.id === id)
+    if (!x) return false
+    if (filtroInicial) return x.id === filtroInicial
+    if (tieneIntervalo(x)) return ['vencido', 'proximo', 'sin_datos'].includes(vidaFiltro(x, activo, datos).estado)
+    return propios.some((y) => y.id === id) || FILTROS_CON_MOTOR.includes(x.tipo)
+  }
   const marcado = (id: string) => (tocados ? !noCambiados.has(id) : porDefecto(id))
+  const filtrosDelStock = filtrosComp.filter((x) => marcado(x.id) && stockDeFiltro(x))
+  const costoFiltrosStock = Math.round(filtrosDelStock.reduce((t, x) => t + x.cantidad * (stockDeFiltro(x)!.costo_promedio ?? 0), 0) * 100) / 100
   const alternarFiltro = (id: string) => {
     const base = new Set(filtrosComp.filter((x) => !marcado(x.id)).map((x) => x.id))
     if (base.has(id)) base.delete(id)
@@ -679,7 +701,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
   return (
     <Modal
       abierto={abierto}
-      titulo={desdeComp ? `${grasa === 'refrigerante' ? 'Refrigerante' : `${COMPONENTES[enUso!.componente] ?? enUso!.componente}: ${fluido.nombre.toLowerCase()}`} — ${activo.codigo}` : `Servicio de fluidos — ${activo.codigo}`}
+      titulo={inicial ? `Cambio de filtro ${inicial.marca} ${inicial.referencia} — ${activo.codigo}` : desdeComp ? `${grasa === 'refrigerante' ? 'Refrigerante' : `${COMPONENTES[enUso!.componente] ?? enUso!.componente}: ${fluido.nombre.toLowerCase()}`} — ${activo.codigo}` : `Servicio de fluidos — ${activo.codigo}`}
       onCerrar={onCerrar}
       pie={
         <Pie
@@ -687,7 +709,8 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           enviando={enviando}
           onGuardar={() =>
             void enviar(async () => {
-              if (f.tipo !== 'engrase' && !f.compartimiento_id) return 'Elige el compartimiento.'
+              if (f.tipo !== 'engrase' && !f.compartimiento_id && !(f.tipo === 'filtro' && inicial)) return 'Elige el compartimiento.'
+              if (f.tipo === 'filtro' && !filtrosComp.some((x) => marcado(x.id)) && !f.filtros.trim()) return 'Marca el filtro que se cambió.'
               if (enBs && !(num(tasa)! > 0)) return 'Anota la tasa BCV del día de la factura.'
               const principal = unidadPrincipal(activo.medidor) === 'km' ? num(km) : num(horas)
               if (principal == null) {
@@ -705,7 +728,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
               if (usarStock && num(f.litros)! > stock!.cantidad + 0.0005) return `En el inventario (${nombreSitio(stock!.sitio_id)}) solo hay ${numero(stock!.cantidad, 1)} ${stock!.unidad === 'kg' ? 'Kg' : 'Lt'}. Registra primero la compra o márcalo como compra puntual.`
               const errOrden = resolverOrden(datos, activo.id, f.fecha, externa).error
               if (errOrden) return errOrden
-              if (origen === 'puntual' && !(num(f.costo_lubricante)! > 0)) return `Es una compra puntual: anota el costo ${fluido.el.startsWith('el ') ? 'del ' + fluido.el.slice(3) : 'de ' + fluido.el} (va todo a gasto).`
+              if (origen === 'puntual' && !esCampo && !(num(f.costo_lubricante)! > 0)) return `Es una compra puntual: anota el costo ${fluido.el.startsWith('el ') ? 'del ' + fluido.el.slice(3) : 'de ' + fluido.el} (va todo a gasto).`
               // Del inventario: el costo es el del promedio, en US$, y no se pide factura
               const totalBs = [usarStock ? '' : f.costo_lubricante, f.costo_filtros, f.costo_mano_obra, f.costo_otros].reduce((t, v) => t + (num(v) ?? 0), 0)
               const fila: Partial<Servicio> = {
@@ -723,10 +746,10 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 filtros_det: filtrosComp.filter((x) => marcado(x.id)).map((x) => ({ filtro_id: x.id, tipo: x.tipo, marca: x.marca, referencia: x.referencia, cantidad: x.cantidad })),
                 filtros: [...filtrosComp.filter((x) => marcado(x.id)).map((x) => `${x.marca} ${x.referencia}${x.cantidad > 1 ? ` ×${x.cantidad}` : ''}`), f.filtros.trim()].filter(Boolean).join(', ') || null,
                 costo_lubricante: usarStock ? costoStock ?? 0 : usd(f.costo_lubricante),
-                costo_filtros: usd(f.costo_filtros),
+                costo_filtros: Math.round((usd(f.costo_filtros) + costoFiltrosStock) * 100) / 100,
                 costo_mano_obra: usd(f.costo_mano_obra),
                 costo_otros: usd(f.costo_otros),
-                notas: f.notas.trim() || null,
+                notas: [f.notas.trim(), esCampo && origen === 'puntual' ? 'Compra puntual: falta el costo (técnico de campo).' : ''].filter(Boolean).join(' · ') || null,
               }
               fila.orden_id = await asegurarOrden(datos, guardar, activo.id, f.fecha, externa)
               const servicioId = await guardar('servicios', fila)
@@ -734,6 +757,14 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
                 await guardar('fluidoMovimientos', {
                   sitio_id: stock!.sitio_id, tipo: 'consumo', producto: stock!.producto, producto_codigo: stock!.producto_codigo, unidad: stock!.unidad,
                   cantidad: -num(f.litros)!, costo_unitario: stock!.costo_promedio, estado: 'recibido', fecha: f.fecha, servicio_id: servicioId,
+                  proveedor: null, presentacion: null, articulo_codigo: null, factura_id: null, traslado_id: null, motivo: null, notas: null,
+                } as Partial<FluidoMovimiento>)
+              }
+              for (const x of filtrosDelStock) {
+                const st = stockDeFiltro(x)!
+                await guardar('fluidoMovimientos', {
+                  clase: 'filtro', sitio_id: st.sitio_id, tipo: 'consumo', producto: st.producto, producto_codigo: st.producto_codigo, unidad: 'und',
+                  cantidad: -x.cantidad, costo_unitario: st.costo_promedio, estado: 'recibido', fecha: f.fecha, servicio_id: servicioId,
                   proveedor: null, presentacion: null, articulo_codigo: null, factura_id: null, traslado_id: null, motivo: null, notas: null,
                 } as Partial<FluidoMovimiento>)
               }
@@ -839,12 +870,17 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
             {filtrosComp.map((x) => (
               <label key={x.id} className="check chico">
                 <input type="checkbox" checked={marcado(x.id)} onChange={() => alternarFiltro(x.id)} />
-                <span>{etiqueta(TIPOS_FILTRO, x.tipo)}: <b className="mono">{x.marca} {x.referencia}</b>{x.cantidad > 1 ? ` ×${x.cantidad}` : ''}</span>
+                <span>{etiqueta(TIPOS_FILTRO, x.tipo)}: <b className="mono">{x.marca} {x.referencia}</b>{x.cantidad > 1 ? ` ×${x.cantidad}` : ''}
+                  {marcado(x.id) && stockFiltros.length > 0 && <span className={'pill ' + (stockDeFiltro(x) ? 'ok' : 'alerta')}>{stockDeFiltro(x) ? 'del inventario' : 'no hay: compra aparte'}</span>}
+                  {tieneIntervalo(x) && <span className="sec"> · cambio propio</span>}</span>
               </label>
             ))}
           </div>
         </div>
       )}
+      {esCampo ? (
+        origen === 'puntual' && <span className="sec chico">Compra puntual: el costo lo anota el analista con la factura.</span>
+      ) : (<>
       <div className="fila-entre">
         <b className="chico">Costos sin IVA ({enBs ? 'Bs de la factura' : 'US$'})</b>
         <span className="fila chico" role="group" aria-label="Moneda de la factura">
@@ -874,7 +910,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
             <ResultadoCalculo texto={f.costo_lubricante} prefijo={enBs ? 'Bs ' : 'US$ '} />
           </Campo>
         )}
-        <Campo etiqueta="Filtros" calc>
+        <Campo etiqueta={costoFiltrosStock > 0 ? `Filtros fuera del inventario (+ US$ ${costoFiltrosStock.toFixed(2).replace('.', ',')} del inventario)` : 'Filtros'} calc>
           <input inputMode="decimal" value={f.costo_filtros} onChange={(e) => setF({ ...f, costo_filtros: e.target.value })} />
           <ResultadoCalculo texto={f.costo_filtros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
@@ -887,6 +923,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
           <ResultadoCalculo texto={f.costo_otros} prefijo={enBs ? 'Bs ' : 'US$ '} />
         </Campo>
       </div>
+      </>)}
       <Campo etiqueta="Notas">
         <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} />
       </Campo>
@@ -899,6 +936,7 @@ export function FormServicio({ activo, compId, abierto, onCerrar }: {
 // Carga de combustible
 // ------------------------------------------------------------
 export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abierto: boolean; onCerrar: () => void }) {
+  const esCampoC = useEmpresa().esCampo
   const { guardar } = useEmpresa()
   const [f, setF] = useState({
     fecha: hoyISO(),
@@ -966,7 +1004,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
           <input inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
         </Campo>
         <Medidores activo={activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} falta={faltaLectura} />
-        <CampoMonto etiqueta="Costo total" fechaFactura={f.fecha} valor={costo} onCambio={setCosto} />
+        {!esCampoC && <CampoMonto etiqueta="Costo total" fechaFactura={f.fecha} valor={costo} onCambio={setCosto} />}
         <Campo etiqueta="Estación o proveedor">
           <input value={f.proveedor} onChange={(e) => setF({ ...f, proveedor: e.target.value })} />
         </Campo>

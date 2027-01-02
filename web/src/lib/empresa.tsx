@@ -24,6 +24,10 @@ interface EstadoEmpresa {
   /** Reportes y costos se ocultan si la app está trancada */
   reportesBloqueados: boolean
   puedeEscribir: boolean
+  /** Técnico de campo (Andrea, 2/ene/2027): solo captura, no ve costos, informes ni usuarios */
+  esCampo: boolean
+  /** Se ven montos y costos: hay copia al día y no es técnico de campo */
+  verCostos: boolean
   motivoSoloLectura: string | null
   esAdminEmpresa: boolean
   tiene: (f: Funcion) => boolean
@@ -211,6 +215,8 @@ export function ProveedorEmpresa({ empresaId, children }: { empresaId: string; c
     bloqueo,
     reportesBloqueados: bloqueo.estado === 'bloqueada' || (bloqueo.estado === 'sin_copia' && rol !== 'sarego'),
     puedeEscribir: motivoSoloLectura === null,
+    esCampo: rol === 'campo',
+    verCostos: !(bloqueo.estado === 'bloqueada' || (bloqueo.estado === 'sin_copia' && rol !== 'sarego')) && rol !== 'campo',
     motivoSoloLectura,
     esAdminEmpresa: rol === 'sarego' ? (yo?.esGestion ?? false) : rol === 'admin',
     tiene: (f) => disponible(plan, f),

@@ -63,7 +63,7 @@ export default function Neumaticos() {
         <div className="tarjeta tabla-wrap" style={{ padding: 0 }}>
           <table>
             <thead>
-              <tr><th>Serial</th><th>Marca a fuego / DOT</th><th>Neumático</th><th>Estado</th><th>Última profundidad</th><th>Proyección a 1,5 mm</th>{!e.reportesBloqueados && <th>Costo</th>}</tr>
+              <tr><th>Serial</th><th>Marca a fuego / DOT</th><th>Neumático</th><th>Estado</th><th>Última profundidad</th><th>Proyección a 1,5 mm</th>{e.verCostos && <th>Costo</th>}</tr>
             </thead>
             <tbody>
               {lista.map((n) => {
@@ -124,7 +124,7 @@ export default function Neumaticos() {
                         )
                       })()}
                     </td>
-                    {!e.reportesBloqueados && (
+                    {e.verCostos && (
                       <td className="num">
                         {dinero(n.costo)}
                         {proyecciones.get(n.id)?.costoPorUnidad != null && <div className="sec chico">{dineroUnidad(proyecciones.get(n.id)!.costoPorUnidad)}/{un(proyecciones.get(n.id)!.unidad)}</div>}
