@@ -589,3 +589,8 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .campo-check { width: 120px; height: 120px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 4rem; display: grid; place-items: center; }
 .campo-valor-listo { font-family: var(--f-mono); font-size: 1.6rem; font-weight: 700; margin: 0; }
 @media (max-width: 520px) { .campo-tile { min-height: 140px; } .campo-pantalla { font-size: 2.6rem; } .campo-hola { font-size: 1.5rem; } }
+
+/* Mi empresa: vista del membrete */
+.membrete { display: flex; gap: 16px; align-items: center; padding: 12px; border: 1px dashed var(--borde); border-radius: 10px; background: #fff; color: #111; }
+.membrete-logo { width: 160px; height: 64px; display: grid; place-items: center; }
+.membrete-logo img { max-width: 160px; max-height: 64px; object-fit: contain; }

@@ -26,6 +26,8 @@ export interface Empresa {
   correos_resumen?: string[]
   b2b_proyecto_id: string | null
   cliente_erp_id: string | null
+  /** Logo para el membrete de la hoja de servicio (0009): imagen pequeña en data URL */
+  logo?: string | null
   activa: boolean
   notas: string | null
   created_at: string
@@ -62,8 +64,11 @@ interface Base {
   created_at?: string
 }
 
+/** Sitio = campamento = centro de costo (Andrea, 2/ene/2027) */
 export interface Sitio extends Base {
   nombre: string
+  /** Código contable del centro de costo (opcional, 0009) */
+  centro_costo?: string | null
   direccion: string | null
   lat: number | null
   lng: number | null

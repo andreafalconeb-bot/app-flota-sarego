@@ -444,3 +444,15 @@
   muestra al instante el usuario guardado en el equipo y espera a la nube como mucho 6 s
   (`conTope`), y `main.tsx` pide `navigator.storage.persist()`. Límites: la primera vez se entra
   con internet (usuario y copia de la flota); la versión gratis no carga sin internet.
+- **Hojas de servicio impresas** (Andrea, 2/ene/2027; separacion/cuidalo/0009): una por activo, A4 en
+  blanco y negro, para cuando no se usa la tablet (`pages/Hojas.tsx`, `components/hojaServicio.tsx` y
+  `.css`, datos en `lib/hojaServicio.ts` con pruebas). Trae los datos completos del activo, los cauchos
+  por posición (presión encontrada y dejada, 3 profundidades, válvula, movimientos) y la lubricación y
+  filtros. Pensada para leerla con IA después: números en casillas, opciones para encerrar, QR
+  `cuidaloia:hoja:HS-000124:<activo>` (`contenidoQR` / `leerQR`) y marcas en las esquinas. El número lo
+  reserva la base al imprimir (`flota_reservar_hojas`, tabla `flota_hojas`) y al cargarla queda como la
+  orden externa; sin internet sale sin número. Membrete con el logo del cliente (`flota_empresas.logo`,
+  data URL ≤ 300 KB, lo sube el administrador en **Mi empresa**, `pages/MiEmpresa.tsx`).
+  **Campamento = sitio = centro de costo** (`flota_sitios.centro_costo`, código contable opcional); se
+  crean en Mi empresa. Fases siguientes: cargar la hoja con IA (borrador que la persona confirma) y
+  valorizar el trabajo para contabilidad (falta decidir la mano de obra).

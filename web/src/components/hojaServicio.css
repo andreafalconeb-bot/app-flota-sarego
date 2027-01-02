@@ -1,0 +1,62 @@
+/* Hoja de servicio impresa (A4, blanco y negro) */
+.hs-pagina { position: relative; width: 210mm; height: 297mm; padding: 11mm 11mm 14mm; background: #fff; color: #111; margin: 0 auto 8mm; display: flex; flex-direction: column; gap: 3.2mm; overflow: hidden; font-size: 9pt; line-height: 1.3; box-shadow: 0 2px 10px rgb(0 0 0 / .15); break-after: page; page-break-after: always }
+.hs-pagina * { box-sizing: border-box }
+.hs-pagina label { display: block; font-weight: 700; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .4pt; color: #444; margin: 0 0 1mm }
+.hs-pagina label em { font-style: normal; color: #111; text-transform: none; font-weight: 500 }
+.hs-cabecera { display: grid; grid-template-columns: 40mm 1fr auto 22mm; gap: 4mm; align-items: center; border-bottom: 1.4pt solid #111; padding-bottom: 2.5mm }
+.hs-logo { height: 16mm; display: flex; align-items: center } .hs-logo img { max-width: 40mm; max-height: 16mm; object-fit: contain } .hs-logo b { font-size: 12pt }
+.hs-empresa b { display: block; font-weight: 800; font-size: 11pt } .hs-empresa span { color: #555; font-size: 8pt }
+.hs-titulo { text-align: right } .hs-titulo span { display: block; font-weight: 800; font-size: 12.5pt; letter-spacing: .6pt } .hs-titulo b { display: block; font-weight: 800; font-size: 15pt } .hs-titulo small { color: #555 }
+.hs-qr svg { width: 22mm; height: 22mm; display: block }
+.hs-bloque { border: .8pt solid #111; border-radius: 2mm; padding: 2mm 3mm }
+.hs-trabajo { display: grid; grid-template-columns: 1.3fr 1.4fr 1fr 1fr; gap: 3mm; align-items: end } .hs-trabajo b { font-weight: 700; font-size: 11pt }
+.hs-sep { font-weight: 800; margin: 0 .6mm }
+.hs-activo { display: grid; grid-template-columns: 34mm 1fr 62mm; gap: 4mm; align-items: center }
+.hs-cod b { display: block; font-weight: 800; font-size: 17pt; line-height: 1 } .hs-cod span { color: #444 }
+.hs-activo dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 4mm } .hs-activo .hs-ancho { grid-column: span 2 }
+.hs-activo dt { font-weight: 700; font-size: 6.4pt; text-transform: uppercase; color: #555 } .hs-activo dd { margin: 0; font-weight: 500 }
+.hs-lectura { background: #f2f4f6; border-radius: 1.5mm; padding: 2mm } .hs-lectura small { display: block; margin-top: 1mm; color: #333 } .hs-lectura b { font-weight: 700; font-size: 10pt }
+.hs-lectura .hs-c i { width: 6mm; height: 7.4mm } .hs-lectura2 { margin-top: 2mm }
+.hs-cajas { display: inline-flex; align-items: flex-end; vertical-align: middle }
+.hs-c { display: inline-flex; align-items: flex-end } .hs-c b { font-weight: 800; padding: 0 .3mm }
+.hs-c i { display: block; width: 4.6mm; height: 5.6mm; border: .7pt solid #111; margin-left: -.7pt; background: #fff }
+.hs-c:first-child i, .hs-c b + i { margin-left: 0 }
+.hs-chk { display: inline-flex; align-items: center; gap: .8mm; margin-right: 2mm; white-space: nowrap; font-size: 7.6pt } .hs-chk i { display: block; width: 3.6mm; height: 3.6mm; border: .7pt solid #111; border-radius: .6mm }
+.hs-pagina h2 { display: flex; align-items: center; gap: 2mm; margin: 1mm 0 0; font-weight: 800; font-size: 10.5pt; color: #111 }
+.hs-pagina h2 span { display: inline-grid; place-items: center; width: 5.5mm; height: 5.5mm; border-radius: 50%; background: #111; color: #fff; font-size: 8pt }
+.hs-tabla { width: 100%; border-collapse: collapse; font-size: 9pt }
+.hs-tabla th { font-weight: 700; font-size: 6.6pt; text-transform: uppercase; background: #e8ebee; color: #111; border: .6pt solid #111; padding: 1mm; text-align: left; vertical-align: bottom }
+.hs-tabla th small { text-transform: none; font-weight: 500 }
+.hs-tabla td { border: .6pt solid #111; padding: 1.2mm; vertical-align: middle; background: #fff } .hs-tabla td small { display: block; color: #555; font-size: 7pt }
+.hs-pos { font-weight: 800; font-size: 10pt; text-align: center } .hs-pre { background: #f2f4f6 !important; font-weight: 700; text-align: center; white-space: nowrap }
+.hs-cauchos { display: grid; grid-template-columns: 39mm 1fr; gap: 3mm; align-items: start }
+.hs-diagrama { width: 39mm } .hs-cab { fill: #e8ebee; stroke: #111 } .hs-chasis { fill: none; stroke: #999; stroke-dasharray: 3 2 } .hs-eje { stroke: #111; stroke-width: 2.4 } .hs-llanta { fill: #fff; stroke: #111; stroke-width: 1.6 }
+.hs-t-pos { font-weight: 800; font-size: 8.5px; text-anchor: middle } .hs-t-num { font-weight: 600; font-size: 7px; text-anchor: middle; fill: #444 } .hs-t-eje { font-weight: 700; font-size: 7px; text-anchor: end; fill: #555 } .hs-t-cab { font-weight: 800; font-size: 8px; text-anchor: middle }
+.hs-neus { table-layout: fixed } .hs-neus td { height: 8.8mm; padding: .8mm 1mm } .hs-neus .hs-c i { width: 4.2mm; height: 5.4mm }
+.hs-neus .hs-prof { white-space: nowrap } .hs-neus .hs-prof .hs-cajas { margin-right: 2.2mm } .hs-neus .hs-prof .hs-cajas:last-child { margin-right: 0 } .hs-neus .hs-prof .hs-c i { width: 3.3mm }
+.hs-neu { line-height: 1.15 } .hs-neu em { font-style: normal; font-weight: 700; font-size: 7.4pt; margin-left: 1.5mm; white-space: nowrap } .hs-neu small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.hs-letras { white-space: nowrap; text-align: center } .hs-letras span { display: inline-block; font-weight: 700; font-size: 7.4pt; margin: 0 .9mm }
+.hs-movs td { height: 8.2mm } .hs-movs .hs-letras span { font-size: 6.8pt; margin: 0 .7mm }
+.hs-leyenda { margin: 0; font-size: 7pt; color: #333 }
+.hs-otros td { height: 8.6mm } .hs-lub td { height: 9mm } .hs-lub .hs-filtro td { height: 6.6mm; background: #fafbfc; font-size: 8pt }
+.hs-cant { white-space: nowrap } .hs-cant .hs-c i { width: 4.2mm }
+.hs-mini { font-size: 9.5pt }
+.hs-obs { flex: 1; border: .8pt solid #111; border-radius: 2mm; padding: 2mm 3mm; min-height: 22mm; background: repeating-linear-gradient(#fff 0 7.4mm, #bbb 7.4mm 7.7mm) }
+.hs-obs label { background: #fff; display: inline-block; padding-right: 2mm }
+.hs-firmas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm } .hs-firmas > div { border: .8pt solid #111; border-radius: 2mm; padding: 2mm 3mm; height: 20mm } .hs-oficina { background: #f2f4f6 } .hs-firmas small { display: block; margin-top: 2mm }
+.hs-pie { position: absolute; left: 11mm; right: 11mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 7pt; color: #555; border-top: .5pt solid #bbb; padding-top: 1.2mm }
+.hs-fid { position: absolute; width: 4mm; height: 4mm; background: #111 } .hs-fid.f1 { top: 4mm; left: 4mm } .hs-fid.f2 { top: 4mm; right: 4mm } .hs-fid.f3 { bottom: 4mm; left: 4mm } .hs-fid.f4 { bottom: 4mm; right: 4mm }
+.hojas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px }
+/* En pantalla, la vista previa se achica para que quepa */
+.hojas-vista { overflow-x: auto; padding: 8px 0 }
+@media (max-width: 900px) { .hojas-vista .hs-pagina { zoom: .5 } }
+/* Al imprimir solo salen las hojas */
+@media print {
+  @page { size: A4; margin: 0 }
+  body:has(.hojas-vista) { background: #fff !important }
+  body:has(.hojas-vista) .cabecera, body:has(.hojas-vista) .no-imprimir, body:has(.hojas-vista) nav, body:has(.hojas-vista) footer:not(.hs-pie) { display: none !important }
+  body:has(.hojas-vista) #root > :not(main), main:has(.hojas-vista) > :not(:has(.hojas-vista)) { display: none !important }
+  body:has(.hojas-vista) main, body:has(.hojas-vista) .contenido { padding: 0 !important; margin: 0 !important }
+  .hojas-vista { padding: 0; overflow: visible } .hojas-vista .hs-pagina { zoom: 1; margin: 0; box-shadow: none }
+  .hs-pagina, .hs-pagina * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+}

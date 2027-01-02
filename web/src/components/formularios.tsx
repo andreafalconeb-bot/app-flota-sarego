@@ -412,8 +412,8 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
           </div>
         )}
         {datos.sitios.length > 0 && (
-          <Campo etiqueta="Sede">
-            <Selector valor={f.sitio_id} onCambio={(v) => setF({ ...f, sitio_id: v })} opciones={Object.fromEntries(datos.sitios.map((s) => [s.id, s.nombre]))} vacio="Sin sede" />
+          <Campo etiqueta="Campamento / centro de costo">
+            <Selector valor={f.sitio_id} onCambio={(v) => setF({ ...f, sitio_id: v })} opciones={Object.fromEntries(datos.sitios.map((s) => [s.id, s.nombre]))} vacio="Sin campamento" />
           </Campo>
         )}
         {nuevo && <Medidores activo={{ medidor: f.medidor } as Activo} km={km} horas={horas} setKm={setKm} setHoras={setHoras} />}
