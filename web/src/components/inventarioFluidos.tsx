@@ -17,6 +17,7 @@ import { claveFiltro, nombreFiltro, referenciasFiltro, type ReferenciaFiltro } f
 import { normalizarOrden, ordenDe, textoOrden } from '../lib/ordenes'
 import { COMPONENTES, TIPOS_FILTRO, esGrasa, etiqueta, filtroPermitido } from '../lib/catalogos'
 import { SelectorFluido, useCatalogoFluidos } from './fluidos'
+import { Equivalencias } from './filtros'
 import { CampoMonto, type MontoEnDolares } from './costoCompleto'
 import { Pie, useEnvio } from './formularios'
 import { Campo, ErrorMsg, Modal, Selector, Vacio, mensajeError, num } from './ui'
@@ -771,6 +772,7 @@ export function FiltrosPorReferencia() {
   const e = useEmpresa()
   const refs = useMemo(() => referenciasFiltro(e.datos), [e.datos])
   const [asignar, setAsignar] = useState<ReferenciaFiltro | 'nuevo' | null>(null)
+  const [equiv, setEquiv] = useState<ReferenciaFiltro | null>(null)
   const [abierto, setAbierto] = useState<string | null>(null)
   const codigo = (id: string) => e.datos.activos.find((a) => a.id === id)?.codigo ?? '—'
   const comp = (id: string | null) => {
@@ -782,7 +784,7 @@ export function FiltrosPorReferencia() {
       <div className="fila-entre">
         <div>
           <h2>Filtros por referencia</h2>
-          <span className="sec chico">Un mismo filtro puede servir a varios activos. Asígnalo a todos los que lo usan: así la previsión suma lo que hace falta y avisa antes de quedarse sin ellos.</span>
+          <span className="sec chico">Un mismo filtro puede servir a varios activos. Asígnalo a todos los que lo usan: así la previsión suma lo que hace falta y avisa antes de quedarse sin ellos. En ⇄ Equivalencias ves las referencias de otras marcas.</span>
         </div>
         {e.puedeEscribir && e.rol !== 'campo' && <button onClick={() => setAsignar('nuevo')}>+ Asignar un filtro a activos</button>}
       </div>
@@ -800,7 +802,10 @@ export function FiltrosPorReferencia() {
                     <td className="chico">{etiqueta(TIPOS_FILTRO, r.tipo)}</td>
                     <td className="num">{new Set(r.asignados.map((x) => x.activo_id)).size}</td>
                     <td className="num"><b style={r.existencia <= 0 ? { color: 'var(--critico)' } : undefined}>{numero(r.existencia, 0)} und</b></td>
-                    <td className="num">{e.puedeEscribir && e.rol !== 'campo' && <button className="chico" onClick={(ev) => { ev.stopPropagation(); setAsignar(r) }}>Asignar</button>}</td>
+                    <td className="num"><span className="fila" style={{ justifyContent: 'flex-end' }}>
+                      <button className="chico" onClick={(ev) => { ev.stopPropagation(); setEquiv(r) }}>⇄ Equivalencias</button>
+                      {e.puedeEscribir && e.rol !== 'campo' && <button className="chico" onClick={(ev) => { ev.stopPropagation(); setAsignar(r) }}>Asignar</button>}
+                    </span></td>
                   </tr>
                   {abierto === r.clave && (
                     <tr>
@@ -818,6 +823,7 @@ export function FiltrosPorReferencia() {
         </div>
       )}
       {asignar && <AsignarFiltro inicial={asignar === 'nuevo' ? null : asignar} onCerrar={() => setAsignar(null)} />}
+      {equiv && <Equivalencias filtro={equiv} onCerrar={() => setEquiv(null)} />}
     </section>
   )
 }
