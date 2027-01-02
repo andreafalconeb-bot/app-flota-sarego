@@ -6,7 +6,7 @@ import type { Empresa } from '../lib/tipos'
 import { PLANTILLAS } from '../lib/ejes'
 import { COMPONENTES, TIPOS, TIPOS_FILTRO, esGrasa, etiqueta } from '../lib/catalogos'
 import { fecha, numero } from '../lib/formato'
-import { codigoHoja, contenidoQR, type DatosHoja } from '../lib/hojaServicio'
+import { codigoHoja, contenidoQR, lecturasDeHoja, type DatosHoja } from '../lib/hojaServicio'
 import './hojaServicio.css'
 
 function Cajas({ n, coma }: { n: number; coma?: number }) {
@@ -83,7 +83,6 @@ function Diagrama({ h }: { h: DatosHoja }) {
   )
 }
 
-const dec = (v: number | null | undefined) => (v == null ? '—' : String(Math.round(v * 10) / 10).replace('.', ','))
 const sinMarca = (s: string | null) => (s ?? '—').replace(/^[^·]*·\s*/, '')
 
 /** Una hoja (1 o 2 páginas A4) para un activo. `numero` null = se imprimió sin internet. */
@@ -92,7 +91,6 @@ export function HojaServicio({ h, empresa, numero: nHoja, impresa, vista }: { h:
   const cod = codigoHoja(nHoja)
   const conCauchos = h.posiciones.length > 0
   const tot = conCauchos ? 2 : 1
-  const horas = h.unidad === 'h'
 
   const Cab = ({ pag }: { pag: number }) => (
     <header className="hs-cabecera">
@@ -139,10 +137,13 @@ export function HojaServicio({ h, empresa, numero: nHoja, impresa, vista }: { h:
           {h.medidas && <div className="hs-ancho"><dt>Medidas por eje</dt><dd>{h.medidas}</dd></div>}
         </dl>
         <div className="hs-lectura">
-          <label>{horas ? 'Horómetro' : 'Odómetro'} al llegar <em>obligatorio</em></label>
-          {horas ? <Cajas n={6} coma={5} /> : <Cajas n={7} />} <b>{h.unidad}</b>
-          <small>Última registrada: {numero(h.lectura)} {h.unidad}{a.lectura_at ? ` · ${fecha(a.lectura_at)}` : ''}</small>
-          {a.medidor === 'km_horas' && <div className="hs-lectura2"><label>Horómetro</label><Cajas n={6} coma={5} /> <b>h</b><small>Última: {numero(a.horas_actual)} h</small></div>}
+          {lecturasDeHoja(a).map((l, i) => (
+            <div key={l.unidad} className={i ? 'hs-lectura2' : ''}>
+              <label>{l.unidad === 'h' ? 'Horómetro' : 'Odómetro'} al llegar <em>{l.obligatorio ? 'obligatorio' : 'si lo tiene'}</em></label>
+              {l.unidad === 'h' ? <Cajas n={6} coma={5} /> : <Cajas n={7} />} <b>{l.unidad}</b>
+              <small>{l.ultima != null ? `Última registrada: ${numero(l.ultima)} ${l.unidad}${l.fecha ? ' · ' + fecha(l.fecha) : ''}` : 'Sin lectura registrada'}</small>
+            </div>
+          ))}
         </div>
       </section>
     </>
@@ -169,7 +170,7 @@ export function HojaServicio({ h, empresa, numero: nHoja, impresa, vista }: { h:
                       {p.neumatico ? (
                         <>
                           <b>N.º {p.neumatico.numero ?? '—'}</b>{p.neumatico.marca_fuego ? ` · ${p.neumatico.marca_fuego}` : ''}
-                          {p.anterior != null && <em>ant. {dec(p.anterior)}</em>}
+                          {p.anterior != null && <em>ant. {Math.round(p.anterior)}</em>}
                           <small>{[p.neumatico.marca, p.neumatico.medida].filter(Boolean).join(' · ')}</small>
                         </>
                       ) : <small>vacía · anota el N.º si montas</small>}
@@ -177,7 +178,7 @@ export function HojaServicio({ h, empresa, numero: nHoja, impresa, vista }: { h:
                     <td className="hs-pre">{p.ideal ?? '—'}</td>
                     <td><Cajas n={3} /></td>
                     <td><Cajas n={3} /></td>
-                    <td className="hs-prof"><Cajas n={3} coma={2} /><Cajas n={3} coma={2} /><Cajas n={3} coma={2} /></td>
+                    <td className="hs-prof"><Cajas n={2} /><Cajas n={2} /><Cajas n={2} /></td>
                     <td className="hs-letras"><span>OK</span><span>T</span><span>D</span><span>E</span></td>
                     <td><Cajas n={2} /></td>
                   </tr>
@@ -194,7 +195,7 @@ export function HojaServicio({ h, empresa, numero: nHoja, impresa, vista }: { h:
               {[1, 2, 3].map((i) => (
                 <tr key={i}>
                   <td className="hs-letras"><span>ROTAR</span><span>MONTAR</span><span>DESMONTAR</span></td>
-                  <td><Cajas n={5} /></td><td><Cajas n={3} /></td><td><Cajas n={3} /></td><td><Cajas n={3} coma={2} /></td><td><Cajas n={2} /></td>
+                  <td><Cajas n={5} /></td><td><Cajas n={3} /></td><td><Cajas n={3} /></td><td><Cajas n={2} /></td><td><Cajas n={2} /></td>
                   <td className="hs-letras"><span>INVENTARIO</span><span>REPARACIÓN</span><span>DESECHO</span></td>
                 </tr>
               ))}

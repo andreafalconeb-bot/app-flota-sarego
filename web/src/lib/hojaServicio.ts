@@ -5,6 +5,7 @@
 import type { Activo, Compartimiento, Datos, Filtro, Neumatico, Sitio } from './tipos'
 import { PLANTILLAS, ejeDe, posicionesDe } from './ejes'
 import { presionIdeal, proximoCambio } from './calculos'
+import { GRUPOS_TIPO } from './catalogos'
 
 export interface PosicionHoja {
   pos: string
@@ -95,3 +96,21 @@ export function datosHoja(activo: Activo, d: Datos): DatosHoja {
     medidas,
   }
 }
+
+/**
+ * Lecturas que pide la hoja. La maquinaria pesada lleva siempre horómetro y odómetro (Andrea,
+ * 2/ene/2027: un roquero puede trabajar por horas o por km; un cargador casi siempre por horas,
+ * pero se deja la opción): el del medidor del equipo es obligatorio y el otro, "si lo tiene".
+ */
+export function lecturasDeHoja(a: Activo): { unidad: 'km' | 'h'; obligatorio: boolean; ultima: number | null; fecha: string | null }[] {
+  const km = { unidad: 'km' as const, ultima: a.km_actual ?? null }
+  const h = { unidad: 'h' as const, ultima: a.horas_actual ?? null }
+  const pesada = GRUPOS_TIPO.find((g) => g.grupo === 'Maquinaria pesada')!.tipos[a.tipo] != null
+  const principal = a.medidor === 'horas' ? h : km
+  const otra = a.medidor === 'horas' ? km : h
+  const lista = [{ ...principal, obligatorio: true, fecha: a.lectura_at ?? null }]
+  if (a.medidor === 'km_horas') lista.push({ ...otra, obligatorio: true, fecha: null })
+  else if (pesada) lista.push({ ...otra, obligatorio: false, fecha: null })
+  return lista
+}
+
