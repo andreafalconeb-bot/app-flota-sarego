@@ -63,6 +63,7 @@ export default function Layout() {
               <NavLink to={`${base}/mapa`}>Mapa</NavLink>
               <NavLink to={`${base}/conductores`}>Operadores</NavLink>
               <NavLink to={`${base}/hojas`}>Hojas</NavLink>
+              {e.verCostos && <NavLink to={`${base}/valorizacion`}>Valorización</NavLink>}
             </>
           )}
           {e.esAdminEmpresa && <NavLink to={`${base}/mi-empresa`}>Mi empresa</NavLink>}

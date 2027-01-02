@@ -456,3 +456,12 @@
   **Campamento = sitio = centro de costo** (`flota_sitios.centro_costo`, código contable opcional); se
   crean en Mi empresa. Fases siguientes: cargar la hoja con IA (borrador que la persona confirma) y
   valorizar el trabajo para contabilidad (falta decidir la mano de obra).
+- **Valorización para contabilidad** (Andrea, 2/ene/2027: "la mano de obra la debe especificar la
+  oficina con el analista"; separacion/cuidalo/0010): menú **Valorización** (`pages/Valorizacion.tsx`,
+  lógica en `lib/valorizacion.ts` con pruebas), solo quien ve costos. Cada orden de servicio suma los
+  materiales de sus servicios (inventario a costo promedio o compra puntual) y la mano de obra y otros
+  gastos que anota la oficina: son `flota_costos` con `orden_id` (así entran solos en el costo por km y
+  el informe). La app **no calcula** la mano de obra. "Marcar valorizada" guarda `valorizada_at` y el
+  campamento de ese momento (`flota_ordenes.sitio_id`); reabrir para corregir. Resumen por centro de
+  costo y cuenta, y CSV para Excel (`;`, coma decimal, solo lo valorizado). La base no deja al técnico
+  de campo valorizar, reabrir ni borrar una orden valorizada (`flota_orden_valorizacion`).

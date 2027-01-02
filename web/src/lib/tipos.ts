@@ -338,6 +338,11 @@ export interface Orden extends Base {
   externa: string | null
   fecha: string
   notas?: string | null
+  /** Valorizada por la oficina para contabilidad (0010); la toca solo quien ve costos */
+  valorizada_at?: string | null
+  valorizada_por?: string | null
+  /** Campamento (centro de costo) al valorizarla: no se mueve si el activo cambia de campamento */
+  sitio_id?: string | null
 }
 
 export interface Servicio extends Base, EnBolivares {
@@ -396,6 +401,8 @@ export interface Costo extends Base, EnBolivares {
   naturaleza?: 'uso' | 'fortuito' | null
   naturaleza_motivo?: string | null
   registrado_por?: string | null
+  /** Orden de servicio a la que pertenece (mano de obra de la valorización, 0010) */
+  orden_id?: string | null
 }
 
 export type EstadoNeumatico = 'por_recibir' | 'inventario' | 'montado' | 'reparacion' | 'renovacion' | 'desecho'
