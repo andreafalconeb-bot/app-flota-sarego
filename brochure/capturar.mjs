@@ -8,6 +8,7 @@ const TABLA = { flota_sitios: 'sitios', flota_activos: 'activos', flota_lecturas
 const RPC = {
   cuenta_de_app: true, flota_es_sarego: false, flota_es_gestion: false, flota_terminos_vigentes: 4,
   flota_registrar_sincronizacion: new Date().toISOString(), flota_mis_empresas: [{ ...empresa, activos: 8, usuarios: 3, dias_sin_sincronizar: 0, estado_sincronizacion: 'ok' }],
+  flota_reservar_hojas: datos.activos.map((a, i) => ({ activo_id: a.id, numero: 124 + i, codigo: 'HS-' + String(124 + i).padStart(6, '0') })),
 }
 const tipos = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' }
 const desconocidos = new Set()

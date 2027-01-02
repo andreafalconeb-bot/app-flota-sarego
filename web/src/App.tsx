@@ -20,6 +20,8 @@ import Semanal from './pages/Semanal'
 import Lubricantes from './pages/Lubricantes'
 import Usuarios from './pages/Usuarios'
 import ConfigEmpresa from './pages/ConfigEmpresa'
+import Hojas from './pages/Hojas'
+import MiEmpresa from './pages/MiEmpresa'
 import Mapa from './pages/Mapa'
 import Conductores from './pages/Conductores'
 import NuevaClave from './pages/NuevaClave'
@@ -127,6 +129,8 @@ export default function App() {
         <Route path="conductores" element={<Conductores />} />
         <Route path="usuarios" element={<Usuarios />} />
         <Route path="empresa" element={<ConfigEmpresa />} />
+        <Route path="hojas" element={<Hojas />} />
+        <Route path="mi-empresa" element={<MiEmpresa />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

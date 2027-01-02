@@ -73,6 +73,7 @@ export default function ActivoFicha() {
               ) : null
             })()}
           </div>
+          {!e.esCampo && <Link className="boton" to={`/e/${e.empresa!.id}/hojas?activos=${activo.id}`} title="Hoja de servicio impresa con los datos de este activo">🖨 Hoja de servicio</Link>}
           {e.puedeEscribir && <button className="primario" onClick={() => setLectura(true)}>Registrar lectura</button>}
         </div>
       </div>
@@ -485,7 +486,7 @@ function Datos({ activo }: { activo: Activo }) {
     ['Medidor', etiqueta(MEDIDORES, activo.medidor)],
     ['Ejes y neumáticos', PLANTILLAS[activo.configuracion ?? '']?.nombre ?? '—'],
     ['Medida de neumáticos', Object.entries(activo.medidas_eje ?? {}).map(([eje, m]) => `Eje ${eje}: ${m}`).join(' · ') || 'Sin definir (edita el activo para proyectar compras)'],
-    ['Sede', e.datos.sitios.find((s) => s.id === activo.sitio_id)?.nombre ?? '—'],
+    ['Campamento', e.datos.sitios.find((s) => s.id === activo.sitio_id)?.nombre ?? '—'],
     ['Notas', activo.notas ?? '—'],
   ]
   return (

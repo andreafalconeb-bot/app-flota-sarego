@@ -62,8 +62,10 @@ export default function Layout() {
               <NavLink to={`${base}/semanal`}>Resumen IA</NavLink>
               <NavLink to={`${base}/mapa`}>Mapa</NavLink>
               <NavLink to={`${base}/conductores`}>Operadores</NavLink>
+              <NavLink to={`${base}/hojas`}>Hojas</NavLink>
             </>
           )}
+          {e.esAdminEmpresa && <NavLink to={`${base}/mi-empresa`}>Mi empresa</NavLink>}
           {e.esAdminEmpresa && <NavLink to={`${base}/usuarios`}>Usuarios</NavLink>}
           {e.rol === 'sarego' && yo?.esGestion && <NavLink to={`${base}/empresa`}>Empresa</NavLink>}
         </nav>
