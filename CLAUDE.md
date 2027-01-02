@@ -477,7 +477,7 @@
   Mack, IP-201 Cat 773G (horas), IP-202 Volvo A40G (km y horas), IP-301 Cat 966M, IP-401 Komatsu PC350LC-8.
   Fluidos solo Mobil; filtros del fabricante. Casos armados: IP-301 cambio de motor vencido por 30 h, IP-101
   próximo, IP-101 eje 2 der. ext. en 2 mm, IP-102 3DI a 75 de 100 psi, IP-201 duales con 5 mm de diferencia.
-  Usuarios de los 4 roles con correo `@elprogreso.example` (no reciben correo); las claves y los enlaces de los
+  Usuarios de los 4 roles: `admin`, `analista`, `campo` y `consulta` `@demo.cuidaloia.com` (Andrea, 2/ene/2027: claves simples, en minúsculas); las claves y los enlaces de los
   operadores y del monitor **no van al repo**: se le entregaron a Andrea. Operadores asignados solo el 2/ene/2027.
 - **Ayuda en cada operación y manual** (Andrea, 2/ene/2027: "toda la app deberá tener ayudas y explicaciones en
   cada momento de las operaciones y usarán el ejemplo del DEMO"): una sola fuente, `lib/ayuda.ts` (con
