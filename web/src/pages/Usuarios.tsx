@@ -8,7 +8,7 @@ import type { UsuarioEmpresa } from '../lib/tipos'
 import { ExportarDatos } from '../components/exportarDatos'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../components/ui'
 
-const AYUDA_ROLES = 'Administrador: carga, borra e invita. Operador: carga datos. Solo consulta: mira.'
+const AYUDA_ROLES = 'Administrador: carga, borra e invita. Analista: carga y ve todo, costos incluidos. Técnico de campo: la tablet en el campo, sin costos ni informes. Solo consulta: mira.'
 
 export default function Usuarios() {
   const e = useEmpresa()

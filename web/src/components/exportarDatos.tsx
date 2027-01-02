@@ -36,7 +36,7 @@ export function ExportarDatos() {
   }
   return (
     <section className="tarjeta pila">
-      <h2>Tus datos son tuyos</h2>
+      <h2>Exportar datos</h2>
       <p className="sec chico" style={{ margin: 0 }}>
         Descarga todo lo de la empresa en un archivo (JSON): activos, lecturas, servicios, neumáticos, costos, viajes, alertas y
         lo demás. No lleva las posiciones del GPS ni los PDF de las fichas técnicas.

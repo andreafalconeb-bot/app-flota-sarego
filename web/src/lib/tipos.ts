@@ -1,5 +1,6 @@
 export type Plan = 'gratis' | 'pago'
-export type RolFlota = 'admin' | 'operador' | 'consulta'
+/** 'operador' es el Analista en pantalla; 'campo' el Técnico de campo (Andrea, 2/ene/2027) */
+export type RolFlota = 'admin' | 'operador' | 'campo' | 'consulta'
 export type Medidor = 'km' | 'horas' | 'km_horas'
 
 export interface Empresa {
@@ -293,6 +294,10 @@ export interface Filtro extends Base {
   marca: string
   referencia: string
   cantidad: number
+  /** Intervalo propio (Andrea, 2/ene/2027): vacío = acompaña al cambio de lubricante */
+  intervalo_km?: number | null
+  intervalo_horas?: number | null
+  intervalo_dias?: number | null
   notas: string | null
 }
 
@@ -518,11 +523,13 @@ export interface Analisis {
 /** Todo lo de una empresa, tal como queda en la base local. */
 /** Movimiento del inventario de lubricantes, fluidos y grasas (0186): Lt o Kg, por sitio. */
 export interface FluidoMovimiento extends Base, EnBolivares {
+  /** 'filtro' = inventario de filtros en el mismo libro, por unidades (Andrea, 2/ene/2027) */
+  clase?: 'fluido' | 'filtro'
   sitio_id: string | null
   tipo: 'compra' | 'consumo' | 'ajuste' | 'traslado'
   producto: string
   producto_codigo: string | null
-  unidad: 'l' | 'kg'
+  unidad: 'l' | 'kg' | 'und'
   /** Positiva entra, negativa sale */
   cantidad: number
   /** US$ por Lt o Kg (en el consumo y el traslado, el promedio de ese momento) */

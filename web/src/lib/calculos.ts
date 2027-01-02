@@ -2185,7 +2185,7 @@ export interface NecesidadFiltro {
   tipo: string
   cantidad: number
   /** Activo, compartimiento y fecha del primer cambio */
-  usos: { activo: Activo; comp: Compartimiento; cantidad: number; fecha: string }[]
+  usos: { activo: Activo; comp: Compartimiento | null; cantidad: number; fecha: string }[]
 }
 
 /** Filtros que piden los cambios previstos: los del compartimiento × las veces que toca. */
@@ -2196,7 +2196,8 @@ export function filtrosDePrevision(necesidades: NecesidadFluido[], filtros: Dato
     // los de combustible y el separador de agua del activo
     const propios = filtrosDeCompartimiento(filtros, n.comp)
     const conMotor = n.comp.componente === 'motor' ? otrosFiltrosDelActivo(filtros, compartimientos, n.activo.id).filter((f) => FILTROS_CON_MOTOR.includes(f.tipo)) : []
-    for (const f of [...propios, ...conMotor]) {
+    // Un filtro con intervalo propio es otro componente: no sigue al lubricante (filtros.ts)
+    for (const f of [...propios, ...conMotor].filter((x) => !(x.intervalo_km || x.intervalo_horas || x.intervalo_dias))) {
       const k = `${f.marca.toUpperCase()}|${f.referencia.toUpperCase().replace(/[^A-Z0-9]/g, '')}`
       const g = m.get(k) ?? { marca: f.marca.toUpperCase(), referencia: f.referencia.toUpperCase(), tipo: f.tipo, cantidad: 0, usos: [] }
       g.cantidad += f.cantidad * n.veces
@@ -2574,7 +2575,7 @@ export interface ExistenciaFluido {
   sitio_id: string | null
   producto: string
   producto_codigo: string | null
-  unidad: 'l' | 'kg'
+  unidad: 'l' | 'kg' | 'und'
   cantidad: number
   /** Costo promedio ponderado por Lt o Kg (US$); null si nunca entró con costo */
   costo_promedio: number | null

@@ -123,7 +123,14 @@ export const ESTADOS_NEUMATICO: Mapa = { por_recibir: 'Facturado, por recibir', 
 
 export const VALVULAS: Mapa = { ok: 'Bien', sin_tapa: 'Sin tapa', danada: 'Dañada', extension_floja: 'Extensión floja' }
 
-export const ROLES: Mapa = { admin: 'Administrador', operador: 'Operador', consulta: 'Solo consulta' }
+/** 'operador' se muestra Analista (Andrea, 2/ene/2027): "operador" es el conductor del portal */
+export const ROLES: Mapa = { admin: 'Administrador', operador: 'Analista', campo: 'Técnico de campo', consulta: 'Solo consulta' }
+export const ROLES_AYUDA: Mapa = {
+  admin: 'Todo, incluidos usuarios y borrar registros.',
+  operador: 'Carga y ve todo: costos, compras, informes. No administra usuarios.',
+  campo: 'Tablet en el campo: lecturas, presiones y desgastes, servicios, combustible y movimientos de neumáticos. No ve costos, informes ni usuarios.',
+  consulta: 'Ve todo, no carga nada.',
+}
 
 export const SUCURSALES: Mapa = { '01': 'Caracas', '02': 'Valencia', '03': 'Ciudad Bolívar' }
 

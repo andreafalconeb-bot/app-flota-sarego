@@ -3,6 +3,7 @@
 // previsión de los próximos N días (30 por defecto) de lubricantes, grasa
 // y neumáticos, proyectando el uso de cada activo. Para neumáticos se
 // compara con el stock: es una ayuda para la compra.
+import { previsionFiltros } from '../lib/filtros'
 import { Fragment, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEmpresa } from '../lib/empresa'
@@ -96,7 +97,7 @@ function CuerpoFluidos({ dias }: { dias: number }) {
     for (const x of existenciasFluidos(e.datos.fluidoMovimientos)) m.set(x.clave, (m.get(x.clave) ?? 0) + x.cantidad)
     return m
   }, [e.datos.fluidoMovimientos])
-  const conInventario = e.datos.fluidoMovimientos.length > 0
+  const conInventario = e.datos.fluidoMovimientos.some((m) => m.clase !== 'filtro')
   return (
     <div className="pila" style={{ gap: 10 }}>
       <span className="chico sec">
@@ -147,7 +148,7 @@ function CuerpoFluidos({ dias }: { dias: number }) {
           </tbody>
         </table>
       )}
-      <FiltrosPrevistos necesidades={r.necesidades} />
+      <FiltrosPrevistos necesidades={r.necesidades} dias={dias} />
       {r.sinDatos.length > 0 && (
         <details className="chico">
           <summary>{r.sinDatos.length} compartimientos no se pueden prever (sin cambios registrados o sin intervalo)</summary>
@@ -244,32 +245,39 @@ function CuerpoNeumaticos({ dias }: { dias: number }) {
   )
 }
 
-/** Filtros que piden los cambios previstos, por marca y referencia. */
-function FiltrosPrevistos({ necesidades }: { necesidades: ReturnType<typeof previsionFluidos>['necesidades'] }) {
+/** Filtros que hacen falta: los que acompañan a los cambios previstos y los de cambio propio que tocan, contra el inventario. */
+function FiltrosPrevistos({ necesidades, dias }: { necesidades: ReturnType<typeof previsionFluidos>['necesidades']; dias: number }) {
   const e = useEmpresa()
-  const filtros = useMemo(() => filtrosDePrevision(necesidades, e.datos.filtros, e.datos.compartimientos), [necesidades, e.datos.filtros, e.datos.compartimientos])
+  const filtros = useMemo(() => previsionFiltros(e.datos, filtrosDePrevision(necesidades, e.datos.filtros, e.datos.compartimientos), dias), [necesidades, e.datos, dias])
   const cambiosSinFiltros = necesidades.filter((x) => x.clase === 'cambio' && (FILTROS_DE_COMPONENTE[x.comp.componente] ?? []).length > 0 && !e.datos.filtros.some((f) => f.compartimiento_id === x.comp.id))
-  if (!necesidades.some((x) => x.clase === 'cambio')) return null
+  const llevaInventario = e.datos.fluidoMovimientos.some((m) => m.clase === 'filtro')
+  const faltan = filtros.filter((f) => f.faltan > 0)
+  if (!filtros.length && !necesidades.some((x) => x.clase === 'cambio')) return null
   return (
     <div className="pila" style={{ gap: 6 }}>
       <b className="chico">Filtros</b>
+      {llevaInventario && faltan.length > 0 && (
+        <div className="aviso alerta chico">Comprar antes del servicio: {faltan.map((f) => `${f.faltan} × ${f.marca} ${f.referencia}`).join(' · ')}.</div>
+      )}
       {filtros.length === 0 ? (
         <span className="chico sec">Ninguno de los compartimientos con cambio previsto tiene sus filtros anotados (marca + referencia).</span>
       ) : (
         <table>
-          <thead><tr><th>Tipo</th><th>Marca y referencia</th><th className="num">Cantidad</th><th>Para</th></tr></thead>
+          <thead><tr><th>Tipo</th><th>Marca y referencia</th><th className="num">Hacen falta</th>{llevaInventario && <><th className="num">Hay</th><th className="num">Comprar</th></>}<th>Para</th></tr></thead>
           <tbody>
             {filtros.map((f) => (
-              <tr key={f.marca + f.referencia}>
+              <tr key={f.clave}>
                 <td className="chico">{etiqueta(TIPOS_FILTRO, f.tipo)}</td>
                 <td className="mono"><b>{f.marca} {f.referencia}</b></td>
                 <td className="num"><b>{f.cantidad}</b></td>
-                <td className="chico">{f.usos.map((u) => `${u.activo.codigo} (${fecha(u.fecha)})`).join(' · ')}</td>
+                {llevaInventario && <><td className="num">{f.hay}</td><td className="num"><b style={f.faltan ? { color: 'var(--critico)' } : undefined}>{f.faltan || '—'}</b></td></>}
+                <td className="chico">{f.usos.map((u) => `${u.activo.codigo}${u.propio ? ' (cambio propio)' : ''} ${fecha(u.fecha)}`).join(' · ')}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
+      {!llevaInventario && filtros.length > 0 && <span className="chico sec">Lleva el inventario de filtros (más abajo) para saber cuáles comprar antes del servicio.</span>}
       {cambiosSinFiltros.length > 0 && filtros.length > 0 && (
         <span className="chico sec">Sin filtros anotados: {cambiosSinFiltros.map((x) => `${x.activo.codigo} · ${etiqueta(COMPONENTES, x.comp.componente)}`).join(', ')}.</span>
       )}

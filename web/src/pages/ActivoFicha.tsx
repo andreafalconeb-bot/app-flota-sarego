@@ -80,7 +80,7 @@ export default function ActivoFicha() {
       {activo.activo && <AvisoLectura activo={activo} onLectura={() => setLectura(true)} />}
 
       <div className="pestanas" role="tablist">
-        {Object.entries(PESTANAS).map(([k, v]) => (
+        {Object.entries(PESTANAS).filter(([k]) => !(e.esCampo && k === 'costos')).map(([k, v]) => (
           <button key={k} role="tab" aria-selected={pestana === k} className={pestana === k ? 'activa' : ''} onClick={() => setParams({ p: k }, { replace: true })}>
             {v}
           </button>
@@ -91,7 +91,7 @@ export default function ActivoFicha() {
       {pestana === 'analisis' && <AnalisisActivo activo={activo} />}
       {pestana === 'combustible' && <CombustibleActivo activo={activo} />}
       {pestana === 'neumaticos' && <NeumaticosActivo activo={activo} />}
-      {pestana === 'costos' && <CostosActivo activo={activo} />}
+      {pestana === 'costos' && !e.esCampo && <CostosActivo activo={activo} />}
       {pestana === 'lecturas' && <Lecturas activo={activo} />}
       {pestana === 'datos' && <Datos activo={activo} />}
 
@@ -113,7 +113,7 @@ function Fluidos({ activo }: { activo: Activo }) {
   const comps = e.datos.compartimientos.filter((c) => c.activo_id === activo.id)
   const servicios = e.datos.servicios.filter((s) => s.activo_id === activo.id).sort((a, b) => b.fecha.localeCompare(a.fecha))
   const total = costoPorUso(e.datos.servicios, activo)
-  const verCostos = e.tiene('costo_por_hora') && !e.reportesBloqueados
+  const verCostos = e.tiene('costo_por_hora') && e.verCostos
 
   return (
     <div className="pila" style={{ gap: 14 }}>
@@ -133,7 +133,7 @@ function Fluidos({ activo }: { activo: Activo }) {
           </div>
         )}
       </div>
-      {!e.tiene('costo_por_hora') && <SoloPago que="El costo real por hora o por km" />}
+      {!e.tiene('costo_por_hora') && !e.esCampo && <SoloPago que="El costo real por hora o por km" />}
       {comps.length === 0 ? (
         <Vacio>Agrega los compartimientos de lubricante y grasa de este activo (motor, transmisión, hidráulico, engrase…).</Vacio>
       ) : (
@@ -234,7 +234,7 @@ function Fluidos({ activo }: { activo: Activo }) {
           <div className="tabla-wrap">
             <table>
               <thead>
-                <tr><th>Fecha</th><th>Qué</th><th>Lectura</th><th>Lubricante o grasa</th>{!e.reportesBloqueados && <th>Costo</th>}<th /></tr>
+                <tr><th>Fecha</th><th>Qué</th><th>Lectura</th><th>Lubricante o grasa</th>{e.verCostos && <th>Costo</th>}<th /></tr>
               </thead>
               <tbody>
                 {servicios.map((s) => {
@@ -252,7 +252,7 @@ function Fluidos({ activo }: { activo: Activo }) {
                         {s.producto ?? '—'}{s.litros ? ` · ${numero(s.litros, 1)} ${unidadFluido(esGrasa(c?.componente, s.tipo))}` : ''}
                         {s.filtros && <div className="sec">Filtros: {s.filtros}</div>}
                       </td>
-                      {!e.reportesBloqueados && <td className="num">{dinero(totalServicio(s))}</td>}
+                      {e.verCostos && <td className="num">{dinero(totalServicio(s))}</td>}
                       <td>
                         {e.esAdminEmpresa && (
                           <button className="chico" onClick={() => { if (!confirm('¿Borrar este servicio? Si sacó del inventario, vuelve al inventario.')) return; void (async () => { for (const m of e.datos.fluidoMovimientos.filter((x) => x.servicio_id === s.id)) await e.borrar('fluidoMovimientos', m.id); await e.borrar('servicios', s.id) })() }}>Borrar</button>
@@ -329,7 +329,7 @@ function CombustibleActivo({ activo }: { activo: Activo }) {
           </div>
         )}
         <ErrorMsg error={error} />
-        {comparacion && !e.reportesBloqueados && (
+        {comparacion && e.verCostos && (
           <>
             <div className="grid grid-4">
               <Metrica valor={consumoTxt(comparacion.base.consumo)} etiqueta={`Antes (${comparacion.base.tramos} tramos)`} />
@@ -361,7 +361,7 @@ function CombustibleActivo({ activo }: { activo: Activo }) {
           <div className="tabla-wrap">
             <table>
               <thead>
-                <tr><th>Fecha</th><th>Litros</th><th>Lectura</th><th>Aditivo</th>{!e.reportesBloqueados && <th>Costo</th>}<th /></tr>
+                <tr><th>Fecha</th><th>Litros</th><th>Lectura</th><th>Aditivo</th>{e.verCostos && <th>Costo</th>}<th /></tr>
               </thead>
               <tbody>
                 {cargas.map((c) => (
@@ -370,7 +370,7 @@ function CombustibleActivo({ activo }: { activo: Activo }) {
                     <td className="num">{numero(c.litros, 1)} {!c.tanque_lleno && <span className="sec chico">(parcial)</span>}</td>
                     <td className="num chico">{c.km != null && `${numero(c.km)} km`} {c.horas != null && `${numero(c.horas)} h`}</td>
                     <td className="chico">{c.con_aditivo ? etiqueta(ADITIVOS, c.aditivo) + (c.aditivo_ml ? ` · ${c.aditivo_ml} ml` : '') : '—'}</td>
-                    {!e.reportesBloqueados && <td className="num">{dinero(c.costo_total)}</td>}
+                    {e.verCostos && <td className="num">{dinero(c.costo_total)}</td>}
                     <td>{e.esAdminEmpresa && <button className="chico" onClick={() => confirm('¿Borrar esta carga?') && void e.borrar('combustible', c.id)}>Borrar</button>}</td>
                   </tr>
                 ))}

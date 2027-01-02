@@ -113,8 +113,8 @@ export default function Resumen() {
             <Metrica valor={llantas.length} etiqueta="Neumáticos con alerta" tono={llantas.some((l) => l.critico) ? 'critico' : llantas.length ? 'alerta' : undefined} />
           </>
         )}
-        {!e.reportesBloqueados && <Metrica valor={dinero(gastoMes)} etiqueta="Gasto del mes (servicios, facturas y combustible)" />}
-        {!e.reportesBloqueados && perdidaPresion > 0 && (
+        {e.verCostos && <Metrica valor={dinero(gastoMes)} etiqueta="Gasto del mes (servicios, facturas y combustible)" />}
+        {e.verCostos && perdidaPresion > 0 && (
           <Link to={`${base}/costos`} style={{ textDecoration: 'none', color: 'inherit' }}>
             <Metrica valor={dinero(perdidaPresion)} etiqueta="Perdido por presión fuera de la ideal (últimos 3 meses)" tono="alerta" />
           </Link>

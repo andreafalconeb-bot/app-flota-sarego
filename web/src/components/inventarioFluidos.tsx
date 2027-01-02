@@ -12,16 +12,17 @@ import { useEmpresa } from '../lib/empresa'
 import { supabase } from '../lib/supabase'
 import { claveFluido, existenciasFluidos, PRESENTACIONES_FLUIDO, type ExistenciaFluido } from '../lib/calculos'
 import { dinero, fecha, hoyISO, numero } from '../lib/formato'
-import type { Factura, FluidoMovimiento, Orden } from '../lib/tipos'
+import type { Factura, Filtro, FluidoMovimiento, Orden } from '../lib/tipos'
+import { claveFiltro, nombreFiltro, referenciasFiltro, type ReferenciaFiltro } from '../lib/filtros'
 import { normalizarOrden, ordenDe, textoOrden } from '../lib/ordenes'
-import { esGrasa } from '../lib/catalogos'
+import { COMPONENTES, TIPOS_FILTRO, esGrasa, etiqueta, filtroPermitido } from '../lib/catalogos'
 import { SelectorFluido, useCatalogoFluidos } from './fluidos'
 import { CampoMonto, type MontoEnDolares } from './costoCompleto'
 import { Pie, useEnvio } from './formularios'
 import { Campo, ErrorMsg, Modal, Selector, Vacio, mensajeError, num } from './ui'
 
-const U = (u: 'l' | 'kg') => (u === 'kg' ? 'Kg' : 'Lt')
-export const cantidadFluido = (n: number, u: 'l' | 'kg') => `${numero(n, Math.abs(n) < 10 && n % 1 ? 2 : 1)} ${U(u)}`
+const U = (u: 'l' | 'kg' | 'und') => (u === 'kg' ? 'Kg' : u === 'und' ? 'und' : 'Lt')
+export const cantidadFluido = (n: number, u: 'l' | 'kg' | 'und') => `${numero(n, Math.abs(n) < 10 && n % 1 ? 2 : 1)} ${U(u)}`
 const TIPOS: Record<FluidoMovimiento['tipo'], string> = { compra: 'Compra', consumo: 'Consumo', ajuste: 'Ajuste', traslado: 'Traslado' }
 const llave = (e: { sitio_id: string | null; clave: string }) => `${e.sitio_id ?? ''}|${e.clave}`
 
@@ -37,7 +38,9 @@ function pareceGrasa(texto: string, categoria?: string | null) {
   return /gras|grease|nlgi/i.test(`${categoria ?? ''} ${texto}`)
 }
 
-export function InventarioFluidos() {
+/** Inventario de lubricantes y fluidos o, con clase 'filtro', de filtros (Andrea, 2/ene/2027): mismo libro y mismo esquema. */
+export function InventarioFluidos({ clase = 'fluido' }: { clase?: 'fluido' | 'filtro' } = {}) {
+  const filtros = clase === 'filtro'
   const e = useEmpresa()
   const sitios = useSitios()
   const [sitio, setSitio] = useState('')
@@ -46,7 +49,7 @@ export function InventarioFluidos() {
   const [base, setBase] = useState<ExistenciaFluido | null>(null)
   const [recibir, setRecibir] = useState<Factura | null>(null)
   const sarego = e.rol === 'sarego'
-  const movs = e.datos.fluidoMovimientos
+  const movs = useMemo(() => e.datos.fluidoMovimientos.filter((m) => (m.clase === 'filtro') === filtros), [e.datos.fluidoMovimientos, filtros])
   const todas = useMemo(() => existenciasFluidos(movs), [movs])
   const visibles = todas.filter((x) => (!sitio || (x.sitio_id ?? '') === (sitio === '-' ? '' : sitio)) && Math.abs(x.cantidad) > 0.0005)
   const valor = visibles.reduce((t, x) => t + x.valor, 0)
@@ -69,15 +72,15 @@ export function InventarioFluidos() {
     <section className="tarjeta pila">
       <div className="fila-entre">
         <div>
-          <h2>Inventario</h2>
-          <span className="sec chico">Lo que hay en cada sitio, en Lt o Kg, con su costo promedio. Lo usado en un servicio sale solo.</span>
+          <h2>{filtros ? 'Inventario de filtros' : 'Inventario'}</h2>
+          <span className="sec chico">{filtros ? 'Lo que hay en cada sitio, por unidades, con su costo promedio. Los filtros que se cambian en un servicio salen solos.' : 'Lo que hay en cada sitio, en Lt o Kg, con su costo promedio. Lo usado en un servicio sale solo.'}</span>
         </div>
-        {e.puedeEscribir && (
+        {e.puedeEscribir && e.rol !== 'campo' && (
           <div className="fila">
             <button className="primario" onClick={() => abrir('compra')}>+ Compra</button>
             <button onClick={() => abrir('ajuste')} disabled={!todas.length}>Ajuste por conteo</button>
             {sitios.hay && <button onClick={() => abrir('traslado')} disabled={!todas.length}>Traslado</button>}
-            {sarego && <button onClick={() => abrir('factura')}>Importar factura del distribuidor</button>}
+            {sarego && !filtros && <button onClick={() => abrir('factura')}>Importar factura del distribuidor</button>}
           </div>
         )}
       </div>
@@ -118,7 +121,7 @@ export function InventarioFluidos() {
       )}
 
       {visibles.length === 0 ? (
-        <Vacio>{todas.length ? 'No hay existencia en ese sitio.' : 'Todavía no hay inventario. Registra una compra o importa una factura del distribuidor.'}</Vacio>
+        <Vacio>{todas.length ? 'No hay existencia en ese sitio.' : filtros ? 'Todavía no hay filtros en el inventario. Registra una compra.' : 'Todavía no hay inventario. Registra una compra o importa una factura del distribuidor.'}</Vacio>
       ) : (
         <div className="tabla-wrap">
           <table>
@@ -137,7 +140,7 @@ export function InventarioFluidos() {
                       <td className="num">{x.costo_promedio != null ? `${dinero(x.costo_promedio)}/${U(x.unidad)}` : '—'}</td>
                       <td className="num">{dinero(x.valor)}</td>
                       <td className="num">
-                        {e.puedeEscribir && <button className="chico" onClick={(ev) => { ev.stopPropagation(); abrir('ajuste', x) }}>Contar</button>}
+                        {e.puedeEscribir && e.rol !== 'campo' && <button className="chico" onClick={(ev) => { ev.stopPropagation(); abrir('ajuste', x) }}>Contar</button>}
                       </td>
                     </tr>
                     {abierto === k && (
@@ -155,9 +158,9 @@ export function InventarioFluidos() {
         </div>
       )}
 
-      <TodosLosMovimientos sitio={sitio} />
+      <TodosLosMovimientos sitio={sitio} clase={clase} />
 
-      {modal === 'compra' && <FormCompra onCerrar={() => setModal(null)} />}
+      {modal === 'compra' && (filtros ? <FormCompraFiltro onCerrar={() => setModal(null)} /> : <FormCompra onCerrar={() => setModal(null)} />)}
       {modal === 'ajuste' && <FormAjuste existencias={todas} inicial={base} onCerrar={() => setModal(null)} />}
       {modal === 'traslado' && <FormTraslado existencias={todas.filter((x) => x.cantidad > 0)} onCerrar={() => setModal(null)} />}
       {modal === 'factura' && <FormFacturaFluidos onCerrar={() => setModal(null)} />}
@@ -214,14 +217,14 @@ interface FilaMov {
   producto: string
   sitio: string | null
   cantidad: number
-  unidad: 'l' | 'kg'
+  unidad: 'l' | 'kg' | 'und'
   costo: number | null
   activo: string | null
   orden: Orden | null
   detalle: string
 }
 
-function TodosLosMovimientos({ sitio }: { sitio: string }) {
+function TodosLosMovimientos({ sitio, clase = 'fluido' }: { sitio: string; clase?: 'fluido' | 'filtro' }) {
   const { datos } = useEmpresa()
   const sitios = useSitios()
   const [ver, setVer] = useState(false)
@@ -232,7 +235,7 @@ function TodosLosMovimientos({ sitio }: { sitio: string }) {
     const servicio = new Map(datos.servicios.map((x) => [x.id, x]))
     const codigo = new Map(datos.activos.map((a) => [a.id, a.codigo]))
     const conConsumo = new Set(datos.fluidoMovimientos.filter((m) => m.servicio_id).map((m) => m.servicio_id!))
-    const out: FilaMov[] = datos.fluidoMovimientos.filter((m) => m.estado !== 'por_recibir').map((m) => {
+    const out: FilaMov[] = datos.fluidoMovimientos.filter((m) => m.estado !== 'por_recibir' && (m.clase === 'filtro') === (clase === 'filtro')).map((m) => {
       const sv = m.servicio_id ? servicio.get(m.servicio_id) : undefined
       const par = m.traslado_id ? datos.fluidoMovimientos.find((x) => x.traslado_id === m.traslado_id && x.id !== m.id) : null
       return {
@@ -258,7 +261,7 @@ function TodosLosMovimientos({ sitio }: { sitio: string }) {
       })
     }
     return out.sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
-  }, [ver, datos, sitios])
+  }, [ver, datos, sitios, clase])
   if (!ver) return <div><button className="chico" onClick={() => setVer(true)}>Ver todos los movimientos y sus órdenes de servicio</button></div>
   const q = normalizarOrden(buscar).replace(/^OS-?/, '')
   const visibles = filas.filter((x) =>
@@ -426,7 +429,7 @@ function FormAjuste({ existencias, inicial, onCerrar }: { existencias: Existenci
         if (!dif) return 'Lo contado es igual a lo que dice el inventario: no hay nada que ajustar.'
         if (motivo.trim().length < 5) return 'Explica el motivo del ajuste.'
         await guardar('fluidoMovimientos', {
-          sitio_id: x.sitio_id, tipo: 'ajuste', producto: x.producto, producto_codigo: x.producto_codigo, unidad: x.unidad,
+          ...(x.unidad === 'und' ? { clase: 'filtro' as const } : {}), sitio_id: x.sitio_id, tipo: 'ajuste', producto: x.producto, producto_codigo: x.producto_codigo, unidad: x.unidad,
           cantidad: dif, costo_unitario: x.costo_promedio, estado: 'recibido', fecha: dia, motivo: motivo.trim(),
           proveedor: null, presentacion: null, articulo_codigo: null, factura_id: null, servicio_id: null, traslado_id: null, notas: null,
         } as Partial<FluidoMovimiento>)
@@ -484,7 +487,7 @@ function FormTraslado({ existencias, onCerrar }: { existencias: ExistenciaFluido
         if (!(n != null && n > 0)) return 'Anota cuánto trasladas.'
         if (n > x.cantidad + 0.0005) return `En ${sitios.nombre(x.sitio_id)} hay ${cantidadFluido(x.cantidad, x.unidad)}.`
         const traslado_id = crypto.randomUUID()
-        const comun = { tipo: 'traslado', producto: x.producto, producto_codigo: x.producto_codigo, unidad: x.unidad, costo_unitario: x.costo_promedio, estado: 'recibido', fecha: dia, traslado_id, proveedor: null, presentacion: null, articulo_codigo: null, factura_id: null, servicio_id: null, motivo: null, notas: null }
+        const comun = { ...(x.unidad === 'und' ? { clase: 'filtro' as const } : {}), tipo: 'traslado', producto: x.producto, producto_codigo: x.producto_codigo, unidad: x.unidad, costo_unitario: x.costo_promedio, estado: 'recibido', fecha: dia, traslado_id, proveedor: null, presentacion: null, articulo_codigo: null, factura_id: null, servicio_id: null, motivo: null, notas: null }
         await guardar('fluidoMovimientos', { ...comun, sitio_id: x.sitio_id, cantidad: -n } as Partial<FluidoMovimiento>)
         await guardar('fluidoMovimientos', { ...comun, sitio_id: destino, cantidad: n } as Partial<FluidoMovimiento>)
       })} />}
@@ -523,7 +526,7 @@ interface LineaErp {
   producto_codigo: string
   marca: string
   nombre: string
-  unidad: 'l' | 'kg'
+  unidad: 'l' | 'kg' | 'und'
   por_unidad: number | null
   unidades: number
   valor_neto: number
@@ -676,6 +679,196 @@ function RecibirFluidos({ factura, lineas, onCerrar }: { factura: Factura; linea
         )}
         <span className="sec chico">Revisa que llegó todo. Si algo no cuadra, no lo recibas y avísale a tu distribuidor.</span>
         {!online && <span className="aviso alerta chico">Necesita internet.</span>}
+        <ErrorMsg error={error} />
+      </div>
+    </Modal>
+  )
+}
+
+// ------------------------------------------------------------
+// Filtros (Andrea, 2/ene/2027): mismo libro, por unidades y por MARCA + REFERENCIA
+// ------------------------------------------------------------
+function FormCompraFiltro({ onCerrar }: { onCerrar: () => void }) {
+  const { guardar, datos } = useEmpresa()
+  const sitios = useSitios()
+  const { error, enviando, enviar } = useEnvio(onCerrar)
+  const refs = useMemo(() => referenciasFiltro(datos), [datos])
+  const [elegida, setElegida] = useState('')
+  const [marca, setMarca] = useState('')
+  const [referencia, setReferencia] = useState('')
+  const [sitio, setSitio] = useState('')
+  const [dia, setDia] = useState(hoyISO())
+  const [cantidad, setCantidad] = useState('')
+  const [monto, setMonto] = useState<MontoEnDolares>({ usd: null })
+  const [proveedor, setProveedor] = useState('')
+  const [notas, setNotas] = useState('')
+  const r = refs.find((x) => x.clave === elegida)
+  const m = r ? r.marca : marca
+  const ref = r ? r.referencia : referencia
+  const n = num(cantidad) ?? 0
+  return (
+    <Modal
+      abierto
+      titulo="Compra de filtros"
+      onCerrar={onCerrar}
+      pie={<Pie onCerrar={onCerrar} enviando={enviando} onGuardar={() => void enviar(async () => {
+        if (!m.trim() || !ref.trim()) return 'Elige el filtro o escribe su marca y referencia.'
+        if (!(n > 0) || n % 1) return 'Anota cuántas unidades entraron (número entero).'
+        if (monto.usd == null || monto.usd < 0) return 'Anota el costo total de la compra (sin IVA).'
+        if (sitios.hay && !sitio) return 'Elige el sitio donde quedan.'
+        await guardar('fluidoMovimientos', {
+          clase: 'filtro', sitio_id: sitio || null, tipo: 'compra', producto: nombreFiltro(m, ref), producto_codigo: claveFiltro(m, ref),
+          unidad: 'und', cantidad: n, costo_unitario: Math.round((monto.usd / n) * 10000) / 10000,
+          monto_bs: monto.monto_bs ?? null, tasa_bcv: monto.tasa_bcv ?? null,
+          estado: 'recibido', fecha: dia, proveedor: proveedor.trim() || null, presentacion: null, notas: notas.trim() || null,
+          articulo_codigo: null, factura_id: null, servicio_id: null, traslado_id: null, motivo: null,
+        } as Partial<FluidoMovimiento>)
+      })} />}
+    >
+      <div className="pila">
+        {refs.length > 0 && (
+          <Campo etiqueta="Filtro">
+            <Selector valor={elegida} onCambio={setElegida} vacio="Otro: escribo marca y referencia"
+              opciones={Object.fromEntries(refs.map((x) => [x.clave, `${x.marca} ${x.referencia} · ${etiqueta(TIPOS_FILTRO, x.tipo)}${x.asignados.length ? ` · ${x.asignados.length} asignado${x.asignados.length > 1 ? 's' : ''}` : ''}`]))} />
+          </Campo>
+        )}
+        {!r && (
+          <div className="grid grid-2">
+            <Campo etiqueta="Marca"><input value={marca} onChange={(x) => setMarca(x.target.value)} placeholder="Fleetguard, Donaldson…" /></Campo>
+            <Campo etiqueta="Referencia"><input value={referencia} onChange={(x) => setReferencia(x.target.value)} placeholder="LF9009" /></Campo>
+          </div>
+        )}
+        <div className="grid grid-2">
+          {sitios.hay && (
+            <Campo etiqueta="Sitio donde quedan">
+              <Selector valor={sitio} onCambio={setSitio} opciones={sitios.opciones} vacio="Elige…" />
+            </Campo>
+          )}
+          <Campo etiqueta="Fecha de la factura">
+            <input type="date" value={dia} max={hoyISO()} onChange={(x) => setDia(x.target.value)} />
+          </Campo>
+          <Campo etiqueta="Unidades" calc>
+            <input inputMode="decimal" value={cantidad} onChange={(x) => setCantidad(x.target.value)} />
+          </Campo>
+          <Campo etiqueta="Proveedor">
+            <input value={proveedor} onChange={(x) => setProveedor(x.target.value)} placeholder="Quién lo vendió" />
+          </Campo>
+        </div>
+        <CampoMonto etiqueta="Costo total, sin IVA" fechaFactura={dia} valor={monto} onCambio={setMonto} />
+        {n > 0 && monto.usd != null && <span className="sec chico">Entran <b>{n} und</b> a <b>{dinero(monto.usd / n)}</b> cada uno.</span>}
+        <Campo etiqueta="Notas"><input value={notas} onChange={(x) => setNotas(x.target.value)} /></Campo>
+        <ErrorMsg error={error} />
+      </div>
+    </Modal>
+  )
+}
+
+/**
+ * Filtros por referencia: dónde está asignado cada uno (uno o más activos, iguales o
+ * distintos) y cuántos hay. "Asignar a activos" crea el filtro en los que falten.
+ */
+export function FiltrosPorReferencia() {
+  const e = useEmpresa()
+  const refs = useMemo(() => referenciasFiltro(e.datos), [e.datos])
+  const [asignar, setAsignar] = useState<ReferenciaFiltro | 'nuevo' | null>(null)
+  const [abierto, setAbierto] = useState<string | null>(null)
+  const codigo = (id: string) => e.datos.activos.find((a) => a.id === id)?.codigo ?? '—'
+  const comp = (id: string | null) => {
+    const c = id ? e.datos.compartimientos.find((x) => x.id === id) : null
+    return c ? etiqueta(COMPONENTES, c.componente) : 'Otros filtros'
+  }
+  return (
+    <section className="tarjeta pila">
+      <div className="fila-entre">
+        <div>
+          <h2>Filtros por referencia</h2>
+          <span className="sec chico">Un mismo filtro puede servir a varios activos. Asígnalo a todos los que lo usan: así la previsión suma lo que hace falta y avisa antes de quedarse sin ellos.</span>
+        </div>
+        {e.puedeEscribir && e.rol !== 'campo' && <button onClick={() => setAsignar('nuevo')}>+ Asignar un filtro a activos</button>}
+      </div>
+      {refs.length === 0 ? (
+        <Vacio>Todavía no hay filtros anotados en los activos.</Vacio>
+      ) : (
+        <div className="tabla-wrap">
+          <table>
+            <thead><tr><th>Filtro</th><th>Tipo</th><th className="num">Activos</th><th className="num">En inventario</th><th /></tr></thead>
+            <tbody>
+              {refs.map((r) => (
+                <Fragment key={r.clave}>
+                  <tr className="clic" onClick={() => setAbierto(abierto === r.clave ? null : r.clave)} aria-expanded={abierto === r.clave}>
+                    <td className="mono"><b>{abierto === r.clave ? '▾' : '▸'} {r.marca} {r.referencia}</b></td>
+                    <td className="chico">{etiqueta(TIPOS_FILTRO, r.tipo)}</td>
+                    <td className="num">{new Set(r.asignados.map((x) => x.activo_id)).size}</td>
+                    <td className="num"><b style={r.existencia <= 0 ? { color: 'var(--critico)' } : undefined}>{numero(r.existencia, 0)} und</b></td>
+                    <td className="num">{e.puedeEscribir && e.rol !== 'campo' && <button className="chico" onClick={(ev) => { ev.stopPropagation(); setAsignar(r) }}>Asignar</button>}</td>
+                  </tr>
+                  {abierto === r.clave && (
+                    <tr>
+                      <td colSpan={5} style={{ background: 'var(--superficie-2)' }}>
+                        {r.asignados.length ? (
+                          <span className="chico">{r.asignados.map((x) => `${codigo(x.activo_id)} · ${comp(x.compartimiento_id)}${x.cantidad > 1 ? ` ×${x.cantidad}` : ''}`).join('  ·  ')}</span>
+                        ) : <span className="sec chico">No está asignado a ningún activo.</span>}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {asignar && <AsignarFiltro inicial={asignar === 'nuevo' ? null : asignar} onCerrar={() => setAsignar(null)} />}
+    </section>
+  )
+}
+
+function AsignarFiltro({ inicial, onCerrar }: { inicial: ReferenciaFiltro | null; onCerrar: () => void }) {
+  const { guardar, datos } = useEmpresa()
+  const { error, enviando, enviar } = useEnvio(onCerrar)
+  const [marca, setMarca] = useState(inicial?.marca ?? '')
+  const [referencia, setReferencia] = useState(inicial?.referencia ?? '')
+  const [tipo, setTipo] = useState(inicial?.tipo && inicial.tipo !== 'otro' ? inicial.tipo : 'aceite')
+  const [cantidad, setCantidad] = useState('1')
+  const [elegidos, setElegidos] = useState<Set<string>>(new Set())
+  const clave = claveFiltro(marca, referencia)
+  const activos = datos.activos.filter((a) => a.activo).sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }))
+  const yaTiene = (id: string) => datos.filtros.some((f) => f.activo_id === id && claveFiltro(f.marca, f.referencia) === clave)
+  // El compartimiento al que va: el primero que acepta ese tipo de filtro; si ninguno, "Otros filtros"
+  const compPara = (activoId: string) => datos.compartimientos.find((c) => c.activo_id === activoId && filtroPermitido(c.componente, tipo))?.id ?? null
+  const alternar = (id: string) => { const s = new Set(elegidos); if (s.has(id)) s.delete(id); else s.add(id); setElegidos(s) }
+  return (
+    <Modal
+      abierto
+      titulo="Asignar un filtro a activos"
+      onCerrar={onCerrar}
+      pie={<Pie onCerrar={onCerrar} enviando={enviando} onGuardar={() => void enviar(async () => {
+        if (!marca.trim() || !referencia.trim()) return 'Escribe la marca y la referencia.'
+        const n = num(cantidad)
+        if (!(n! > 0) || n! % 1) return 'La cantidad por activo es un número entero.'
+        const nuevos = [...elegidos].filter((id) => !yaTiene(id))
+        if (!nuevos.length) return 'Marca al menos un activo que no lo tenga.'
+        for (const id of nuevos) {
+          await guardar('filtros', { activo_id: id, compartimiento_id: compPara(id), tipo, marca: marca.trim().toUpperCase(), referencia: referencia.trim().toUpperCase(), cantidad: n!, notas: null } as Partial<Filtro>)
+        }
+      })} />}
+    >
+      <div className="pila">
+        <div className="grid grid-3">
+          <Campo etiqueta="Marca"><input value={marca} onChange={(x) => setMarca(x.target.value)} disabled={!!inicial} /></Campo>
+          <Campo etiqueta="Referencia"><input value={referencia} onChange={(x) => setReferencia(x.target.value)} disabled={!!inicial} /></Campo>
+          <Campo etiqueta="Tipo"><Selector valor={tipo} onCambio={setTipo} opciones={TIPOS_FILTRO} /></Campo>
+          <Campo etiqueta="Cantidad por activo" calc><input inputMode="decimal" value={cantidad} onChange={(x) => setCantidad(x.target.value)} /></Campo>
+        </div>
+        <span className="chico"><b>Activos que lo usan</b> <span className="sec">(pueden ser iguales o distintos)</span></span>
+        <div className="fila" style={{ flexWrap: 'wrap' }}>
+          {activos.map((a) => (
+            <label key={a.id} className="check chico">
+              <input type="checkbox" checked={yaTiene(a.id) || elegidos.has(a.id)} disabled={yaTiene(a.id)} onChange={() => alternar(a.id)} />
+              <span><b>{a.codigo}</b> {[a.marca, a.modelo].filter(Boolean).join(' ')}{yaTiene(a.id) ? ' (ya lo tiene)' : ''}</span>
+            </label>
+          ))}
+        </div>
+        <span className="sec chico">Va al compartimiento que acepta ese tipo de filtro (motor para el de lubricante, por ejemplo); si el activo no tiene ninguno, queda en "Otros filtros". El intervalo propio se pone después en la ficha del activo.</span>
         <ErrorMsg error={error} />
       </div>
     </Modal>
