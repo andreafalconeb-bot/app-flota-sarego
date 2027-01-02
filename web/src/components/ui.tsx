@@ -121,7 +121,14 @@ export function useCarga<T>(fn: () => Promise<T>, deps: unknown[]) {
 
 export function mensajeError(e: unknown): string {
   const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
-  return sinMarcaDistribuidor(m)
+  return sinMarcaDistribuidor(enEspanol(m))
+}
+
+/** Los errores de conexión de Supabase vienen en inglés. */
+function enEspanol(m: string): string {
+  if (/Failed to send a request to the Edge Function|Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No hubo respuesta a tiempo o se cortó la conexión. Revisa tu internet y prueba de nuevo.'
+  if (/Edge Function returned a non-2xx status code/i.test(m)) return 'El servidor no pudo completar el pedido. Prueba de nuevo en un rato.'
+  return m
 }
 
 /**
