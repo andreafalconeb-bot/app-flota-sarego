@@ -220,6 +220,9 @@
   con capturas de una flota ficticia (`brochure/`), marcado "referencia funcional, en evolución
   continua". Precios: no se publican (a cotizar). Texto honesto: las detecciones son reglas; la IA
   ordena y redacta el resumen.
+  **Tono de los datos** (Andrea, 2/ene/2027): sobrio, sin proyectar ideas en el cliente. La
+  garantía de datos va una sola vez (propiedad, aislamiento, exportación) y en `/privacidad`; nada
+  de "tus datos son tuyos" repetido ni frases sobre vendedores, áreas comerciales o quién no ve.
 - **Exportar datos** (Andrea, 1/ene/2027): el administrador de la empresa descarga todo en JSON desde
   Usuarios (`components/exportarDatos.tsx`, desde la copia de la app; sin posiciones GPS ni PDF).
 - Todo texto de la interfaz en español de Venezuela, tuteando.
