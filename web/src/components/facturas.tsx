@@ -211,6 +211,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
     if (!validas.length) return setError('Agrega al menos un neumático con su cantidad.')
     if (validas.some((l) => !l.medida.trim())) return setError('Cada línea necesita la medida.')
     if (validas.some((l) => num(l.profundidad) == null)) return setError('Cada línea necesita la profundidad nueva (mm): al montarlos ya no se pregunta.')
+    if (validas.some((l) => !Number.isInteger(num(l.profundidad)))) return setError('La profundidad nueva va en mm enteros, sin decimales.')
     if (validas.some((l) => num(l.pmax) == null)) return setError('Cada línea necesita la presión máxima del costado (psi).')
     if (unidades > MAX_UNIDADES) return setError(`Se pueden cargar hasta ${MAX_UNIDADES} neumáticos por factura.`)
     setEnviando(true)
@@ -331,7 +332,7 @@ export function FormFactura({ onCerrar }: { onCerrar: () => void }) {
             <Campo etiqueta="Cantidad"><input inputMode="numeric" value={l.cantidad} onChange={(e) => cambiar(l.clave, { cantidad: e.target.value.replace(/\D/g, '') })} /></Campo>
             <Campo etiqueta="Precio por neumático (US$)" calc><input inputMode="decimal" value={l.costo} onChange={(e) => cambiar(l.clave, { costo: e.target.value })} /></Campo>
             <Campo etiqueta="Presión máx. costado (psi)"><input inputMode="numeric" value={l.pmax} onChange={(e) => cambiar(l.clave, { pmax: e.target.value })} /></Campo>
-            <Campo etiqueta="Profundidad nueva (mm)"><input inputMode="decimal" value={l.profundidad} onChange={(e) => cambiar(l.clave, { profundidad: e.target.value })} /></Campo>
+            <Campo etiqueta="Profundidad nueva (mm)"><input inputMode="numeric" value={l.profundidad} onChange={(e) => cambiar(l.clave, { profundidad: e.target.value })} /></Campo>
             <Campo etiqueta="Presión ideal (psi)"><input inputMode="decimal" value={l.presion} onChange={(e) => cambiar(l.clave, { presion: e.target.value })} /></Campo>
           </div>
         </div>

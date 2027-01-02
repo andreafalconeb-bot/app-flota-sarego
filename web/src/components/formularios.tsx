@@ -1197,6 +1197,7 @@ export function FormNeumatico({ neumatico, abierto, onCerrar }: { neumatico?: Ne
                 // Al ingresar al inventario se piden la profundidad nueva y la
                 // presión máxima: al montarlo ya no se preguntan (Andrea, 24/nov/2026)
                 if (!neumatico && num(f.profundidad_inicial_mm) == null) return 'Anota la profundidad nueva (mm): es obligatoria al ingresar al inventario.'
+                if (num(f.profundidad_inicial_mm) != null && !Number.isInteger(num(f.profundidad_inicial_mm))) return 'La profundidad nueva va en mm enteros, sin decimales.'
                 if (!neumatico && num(cap.presionMax) == null) return 'Anota la presión máxima del costado (psi): es obligatoria al ingresar al inventario.'
                 const comun: Partial<Neumatico> = {
                   ...(neumatico ?? { estado: 'inventario', activo_id: null, posicion: null, montado_at: null, km_montaje: null, horas_montaje: null }),
@@ -1264,7 +1265,7 @@ export function FormNeumatico({ neumatico, abierto, onCerrar }: { neumatico?: Ne
             <MedidaYCapacidad valor={cap} onCambio={(c) => { setCap(c); setF({ ...f, medida: c.medida }) }} />
           </div>
           <Campo etiqueta={neumatico ? 'Profundidad nueva (mm)' : 'Profundidad nueva (mm, obligatoria)'}>
-            <input inputMode="decimal" value={f.profundidad_inicial_mm} onChange={(e) => setF({ ...f, profundidad_inicial_mm: e.target.value })} />
+            <input inputMode="numeric" value={f.profundidad_inicial_mm} onChange={(e) => setF({ ...f, profundidad_inicial_mm: e.target.value })} />
           </Campo>
           <Campo etiqueta="Presión ideal (psi)">
             <input inputMode="decimal" value={f.presion_ideal_psi} onChange={(e) => setF({ ...f, presion_ideal_psi: e.target.value })} />

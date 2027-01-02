@@ -427,7 +427,7 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
           <div className="grid grid-2">
             {accion !== 'montar' && !(accion === 'desmontar' && estadoFinal === 'desecho') && (
               <Campo etiqueta={accion === 'desmontar' ? 'Profundidad al desmontar (mm, obligatoria)' : 'Profundidad medida (mm)'}>
-                <input inputMode="decimal" value={profundidad} onChange={(e) => setProfundidad(e.target.value)} />
+                <input inputMode="numeric" value={profundidad} onChange={(e) => setProfundidad(e.target.value)} />
               </Campo>
             )}
             <Campo etiqueta="Motivo">
