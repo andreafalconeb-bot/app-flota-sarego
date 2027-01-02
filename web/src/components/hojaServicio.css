@@ -33,7 +33,7 @@
 .hs-diagrama { width: 39mm } .hs-cab { fill: #e8ebee; stroke: #111 } .hs-chasis { fill: none; stroke: #999; stroke-dasharray: 3 2 } .hs-eje { stroke: #111; stroke-width: 2.4 } .hs-llanta { fill: #fff; stroke: #111; stroke-width: 1.6 }
 .hs-t-pos { font-weight: 800; font-size: 8.5px; text-anchor: middle } .hs-t-num { font-weight: 600; font-size: 7px; text-anchor: middle; fill: #444 } .hs-t-eje { font-weight: 700; font-size: 7px; text-anchor: end; fill: #555 } .hs-t-cab { font-weight: 800; font-size: 8px; text-anchor: middle }
 .hs-neus { table-layout: fixed } .hs-neus td { height: 8.8mm; padding: .8mm 1mm } .hs-neus .hs-c i { width: 4.2mm; height: 5.4mm }
-.hs-neus .hs-prof { white-space: nowrap } .hs-neus .hs-prof .hs-cajas { margin-right: 2.2mm } .hs-neus .hs-prof .hs-cajas:last-child { margin-right: 0 } .hs-neus .hs-prof .hs-c i { width: 3.3mm }
+.hs-neus .hs-prof { white-space: nowrap } .hs-neus .hs-prof .hs-cajas { margin-right: 2.2mm } .hs-neus .hs-prof .hs-cajas:last-child { margin-right: 0 } .hs-neus .hs-prof .hs-c i { width: 4.6mm }
 .hs-neu { line-height: 1.15 } .hs-neu em { font-style: normal; font-weight: 700; font-size: 7.4pt; margin-left: 1.5mm; white-space: nowrap } .hs-neu small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .hs-letras { white-space: nowrap; text-align: center } .hs-letras span { display: inline-block; font-weight: 700; font-size: 7.4pt; margin: 0 .9mm }
 .hs-movs td { height: 8.2mm } .hs-movs .hs-letras span { font-size: 6.8pt; margin: 0 .7mm }

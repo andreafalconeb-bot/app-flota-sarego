@@ -454,8 +454,10 @@
   orden externa; sin internet sale sin número. Membrete con el logo del cliente (`flota_empresas.logo`,
   data URL ≤ 300 KB, lo sube el administrador en **Mi empresa**, `pages/MiEmpresa.tsx`).
   **Campamento = sitio = centro de costo** (`flota_sitios.centro_costo`, código contable opcional); se
-  crean en Mi empresa. Fases siguientes: cargar la hoja con IA (borrador que la persona confirma) y
-  valorizar el trabajo para contabilidad (falta decidir la mano de obra).
+  crean en Mi empresa. Profundidades en **mm enteros**, sin decimales (Andrea, 2/ene/2027). La
+  **maquinaria pesada** lleva siempre horómetro y odómetro (`lecturasDeHoja`): el de su medidor es
+  obligatorio y el otro "si lo tiene" (un roquero trabaja por horas o por km). Fase siguiente: cargar
+  la hoja con IA (borrador que la persona confirma).
 - **Valorización para contabilidad** (Andrea, 2/ene/2027: "la mano de obra la debe especificar la
   oficina con el analista"; separacion/cuidalo/0010): menú **Valorización** (`pages/Valorizacion.tsx`,
   lógica en `lib/valorizacion.ts` con pruebas), solo quien ve costos. Cada orden de servicio suma los

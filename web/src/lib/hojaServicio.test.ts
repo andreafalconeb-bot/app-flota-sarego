@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codigoHoja, contenidoQR, datosHoja, leerQR } from './hojaServicio'
+import { codigoHoja, contenidoQR, datosHoja, lecturasDeHoja, leerQR } from './hojaServicio'
 import { datosVacios, type Activo, type Neumatico } from './tipos'
 
 const activo = (x: Partial<Activo> = {}): Activo => ({
@@ -53,5 +53,13 @@ describe('hoja de servicio', () => {
     expect(h.posiciones).toEqual([])
     expect(h.unidad).toBe('h')
     expect(h.lectura).toBe(14210)
+  })
+
+  it('la maquinaria pesada lleva horómetro y odómetro; el de su medidor es obligatorio', () => {
+    const q = (x: Partial<Activo>) => lecturasDeHoja(activo(x)).map((l) => `${l.unidad}${l.obligatorio ? '!' : '?'}`)
+    expect(q({ tipo: 'camion', medidor: 'km' })).toEqual(['km!'])
+    expect(q({ tipo: 'camion_roquero', medidor: 'km' })).toEqual(['km!', 'h?'])
+    expect(q({ tipo: 'cargador_frontal', medidor: 'horas' })).toEqual(['h!', 'km?'])
+    expect(q({ tipo: 'camion', medidor: 'km_horas' })).toEqual(['km!', 'h!'])
   })
 })
