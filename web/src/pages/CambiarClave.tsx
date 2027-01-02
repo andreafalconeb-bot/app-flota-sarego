@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
-import { ErrorMsg } from '../components/ui'
+import { ErrorMsg, CampoClave } from '../components/ui'
 
 export default function CambiarClave() {
   const { yo, recargar, salir } = useSesion()
@@ -37,11 +37,11 @@ export default function CambiarClave() {
         </p>
         <label className="campo">
           <span>Contraseña nueva</span>
-          <input type="password" autoComplete="new-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
+          <CampoClave autoComplete="new-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
         </label>
         <label className="campo">
           <span>Repítela</span>
-          <input type="password" autoComplete="new-password" required value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+          <CampoClave autoComplete="new-password" required value={repetir} onChange={(e) => setRepetir(e.target.value)} />
         </label>
         <ErrorMsg error={error} />
         <div className="fila">
