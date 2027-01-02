@@ -113,7 +113,7 @@ ${pie()}
 function pie() {
   return `<footer><div class="envolver">
   <div class="cols">
-    <div><a class="logo" href="/">${LOGO}<span>Cuidalo<b>IA</b></span></a><p style="max-width:360px">Observabilidad autónoma de activos y mantenimiento predictivo con IA. Plataforma independiente; tus datos son tuyos.</p></div>
+    <div><a class="logo" href="/">${LOGO}<span>Cuidalo<b>IA</b></span></a><p style="max-width:360px">Observabilidad autónoma de activos y mantenimiento predictivo con IA.</p></div>
     <div><h4>Producto</h4><a href="/#razones">Por qué CuidaloIA</a><a href="/#comparativa">Comparativa</a><a href="/#planes">Planes</a><a href="${BROCHURE}">Brochure (PDF)</a></div>
     <div><h4>Empresa</h4><a href="/aliados">Canales y aliados</a><a href="/#implementacion">Implementación</a><a href="/#demo">Demo técnica</a><a href="/#faq">Preguntas frecuentes</a></div>
     <div><h4>Acceso</h4><a href="${PANEL}/login">Entrar a cuidaloia.app</a><a href="/privacidad">Garantía de datos y privacidad</a><a href="${PANEL}/login">Términos de uso (en la app)</a></div>
@@ -127,7 +127,7 @@ const RAZONES: [string, string][] = [
   ['Prevención, no reacción', 'Vida útil de cada lubricante y filtro, desgaste de neumáticos proyectado hasta 1,5 mm, análisis de aceite usado y lecturas atrasadas: ves lo que viene en 7, 15 y 30 días, no lo que ya se rompió.'],
   ['Operación en campo sin señal', 'La versión completa guarda una copia en el equipo: el técnico registra en el patio o en la mina sin internet y todo se sincroniza al volver la señal.'],
   ['Despliegue rápido y por roles', 'Administrador, operador y solo consulta. El operador inicia y cierra su jornada desde un enlace, sin cuenta ni contraseña. Arrancas con lo que ya tienes: activos, lecturas y compartimientos.'],
-  ['Independencia y datos exportables', 'Tus datos son tuyos: los descargas completos cuando quieras desde la app. Ningún canal comercial ve tu información, y cada flota está aislada de las demás.'],
+  ['Datos aislados y exportables', 'Cada flota está aislada de las demás, cada usuario ve lo que su rol permite y el administrador descarga los registros completos cuando lo necesita.'],
   ['Escala por activo', 'Empiezas con pocos equipos y creces al ritmo de tu flota: camiones, maquinaria pesada por horas o equipos mixtos con odómetro y horómetro.'],
 ]
 
@@ -146,11 +146,11 @@ const FAQ: [string, string][] = [
   ['¿Qué hace exactamente la inteligencia artificial?', 'Las detecciones y alertas son reglas técnicas con umbrales que se pueden verificar. La IA lee esos hechos cada semana, los ordena por prioridad y redacta el resumen para el responsable. Solo usa cifras calculadas por la plataforma: si escribe un número que no está en los datos, se descarta.'],
   ['¿Necesito servidores o un equipo de TI?', 'No. La plataforma corre en la nube y se usa desde el navegador o como app instalada en el teléfono. Tu equipo solo necesita un correo para entrar.'],
   ['¿Funciona sin internet?', 'Sí, en la versión completa: el equipo guarda una copia y registra sin señal; sincroniza al reconectarse. Si un equipo pasa mucho tiempo sin sincronizar, la plataforma lo avisa para que no se pierdan datos.'],
-  ['¿Quién ve los datos de mi flota?', 'Tú y los usuarios que invites, con el rol que les asignes. El personal técnico que opera el servicio y el ingeniero que tú autorices por su nombre, para ayudarte. Ningún vendedor ni canal comercial ve tu información, y tus datos no se cruzan con los de otras flotas.'],
+  ['¿Quién ve los datos de mi flota?', 'Los usuarios que tu empresa invita, cada uno con el rol que le asigne, y el personal técnico que la empresa autorice para darle soporte.'],
   ['¿Puedo llevarme mis datos?', 'Sí. El administrador de tu empresa descarga en cualquier momento un archivo con todos los registros de la flota, sin pedir permiso a nadie.'],
   ['¿El GPS sigue a los operadores fuera del trabajo?', 'No. Solo se guardan posiciones con una jornada o un viaje abierto. Lo que el teléfono envía después se descarta, y las posiciones se borran a los 90 días.'],
   ['¿Cómo se licencia?', 'Por activo, con una versión gratuita de hasta 10 activos en la nube y una versión completa con todas las funciones. Para flotas grandes hay convenios. Te cotizamos según tu flota.'],
-  ['¿Qué es Sarego Industrial para CuidaloIA?', 'Es el Canal Autorizado e Integrador Oficial en Venezuela: vende las licencias, implementa y capacita. No es dueño de la plataforma ni de tus datos, y su área comercial no tiene acceso a tu información.'],
+  ['¿Qué es Sarego Industrial para CuidaloIA?', 'Es el Canal Autorizado e Integrador Oficial de CuidaloIA en Venezuela: licenciamiento, implementación y capacitación.'],
 ]
 
 function jsonld() {
@@ -222,7 +222,7 @@ export function landing(): string {
   <h1>Detecta el desgaste antes de que la máquina se pare.</h1>
   <p class="intro">CuidaloIA observa cada camión y cada equipo pesado: lecturas, lubricantes, filtros, neumáticos, análisis de aceite usado, GPS y conducción. Te avisa a tiempo y cada semana te dice qué atender primero. Sin servidores, sin instalar nada y funcionando en campo aunque no haya señal.</p>
   <div class="acciones"><a class="boton" href="#demo">Pedir demo técnica</a><a class="boton sec" href="#como-funciona">Ver cómo funciona y los planes</a></div>
-  <div class="senales"><span>Observa</span><span>Detecta</span><span>Alerta</span><span>Plataforma independiente: tus datos son tuyos</span></div>
+  <div class="senales"><span>Observa</span><span>Detecta</span><span>Alerta</span></div>
 </div></section>
 
 <section id="como-funciona"><div class="envolver dos">
@@ -274,7 +274,7 @@ export function landing(): string {
     <div class="tarjeta"><h3>Guías prácticas por rol</h3><p>Administrador de la flota, jefe de mantenimiento, técnico de campo, operador y gerencia: cada uno recibe lo que necesita para su trabajo diario. Las guías se entregan en la implementación y se actualizan con cada versión.</p></div>
     <div class="tarjeta"><h3>Onboarding</h3><p>Configuramos tu empresa, los roles y los usuarios, y dejamos lista la primera carga de activos, compartimientos, lubricantes y neumáticos con lo que ya tienes.</p></div>
     <div class="tarjeta"><h3>Implementación</h3><p>Lecturas iniciales, límites de velocidad, operadores y enlaces del GPS, inventario de fluidos y pantalla de monitoreo. Se trabaja contigo en sitio o a distancia.</p></div>
-    <div class="tarjeta"><h3>Capacitación por horas</h3><p>Sesiones por rol, en el patio o en la oficina, contratadas por paquetes de horas. El equipo técnico de integradores es distinto del comercial: quien te capacita no es quien te vende.</p></div>
+    <div class="tarjeta"><h3>Capacitación por horas</h3><p>Sesiones por rol, en el patio o en la oficina, contratadas por paquetes de horas con el equipo técnico de integración.</p></div>
   </div>
 </div></section>
 
@@ -292,12 +292,11 @@ export function landing(): string {
 <section class="claro" id="garantia"><div class="envolver dos">
   <div>
     <span class="etiqueta">Garantía de datos</span>
-    <h2>Tus datos son 100 % tuyos.</h2>
+    <h2>Información protegida y portable.</h2>
     <ul class="lista">
-      <li><b>Propiedad:</b> la información de tu flota es de tu empresa. No se vende, no se cede y no se usa para otros fines.</li>
-      <li><b>Aislamiento por rol:</b> cada usuario ve lo que su rol permite, y cada flota está aislada de las demás: no hay cruce de datos entre clientes.</li>
-      <li><b>Sin acceso comercial:</b> ningún vendedor ni canal comercial ve tu información. Solo el personal técnico que opera el servicio y el ingeniero que tú autorices por su nombre.</li>
-      <li><b>Exportación libre:</b> el administrador de tu empresa descarga todos los registros cuando quiera.</li>
+      <li><b>Propiedad:</b> la información de la flota pertenece a la empresa cliente.</li>
+      <li><b>Aislamiento:</b> cada flota está separada de las demás y cada usuario ve lo que su rol permite.</li>
+      <li><b>Exportación:</b> el administrador descarga los registros completos cuando lo necesita.</li>
     </ul>
   </div>
   <div class="aviso"><b>¿Y el GPS del operador?</b> Solo se guardan posiciones mientras hay una jornada o un viaje abierto. Lo demás se descarta, y las posiciones se borran a los 90 días. <a href="/privacidad">Lee la garantía completa</a>.</div>
@@ -306,7 +305,7 @@ export function landing(): string {
 <section id="aliados"><div class="envolver">
   <span class="etiqueta">Canales y aliados autorizados</span>
   <h2>Una plataforma independiente, con canales que la implementan.</h2>
-  <p class="intro">CuidaloIA es una plataforma 100 % independiente. Sus canales autorizados venden las licencias, implementan y capacitan en cada país; no son dueños de la plataforma ni de los datos de sus clientes.</p>
+  <p class="intro">CuidaloIA es una plataforma independiente. Sus canales autorizados licencian, implementan y capacitan en cada país.</p>
   <div class="tarjeta aliado"><div class="sello">VE</div><div><h3>Sarego Industrial (Distribuidora Sarego)</h3><p>Canal Autorizado e Integrador Oficial de CuidaloIA en Venezuela. Licenciamiento, implementación y capacitación para flotas y maquinaria pesada.</p><p style="margin-top:10px"><a href="/aliados">Ver canales y aliados →</a></p></div></div>
 </div></section>
 
@@ -333,18 +332,17 @@ export function aliados(): string {
   const cuerpo = `<main class="pagina"><div class="envolver">
   <span class="etiqueta">Canales y aliados autorizados</span>
   <h1>CuidaloIA es independiente. Sus canales la llevan a cada operación.</h1>
-  <p class="intro">La plataforma, su desarrollo y la custodia de los datos son de CuidaloIA. Los canales autorizados venden las licencias, implementan y capacitan. Ningún canal es dueño de la plataforma ni tiene acceso a la información privada de sus clientes.</p>
+  <p class="intro">CuidaloIA desarrolla y opera la plataforma. Los canales autorizados la licencian, la implementan y capacitan a los equipos de cada cliente.</p>
   <div class="tarjeta aliado" style="margin-top:32px"><div class="sello">VE</div><div>
     <h3>Sarego Industrial (Distribuidora Sarego)</h3>
     <p><b>Canal Autorizado e Integrador Oficial en Venezuela.</b></p>
     <ul class="lista" style="margin-top:12px"><li>Licenciamiento y convenios para flotas</li><li>Onboarding, implementación y capacitación por horas</li><li>Acompañamiento técnico en lubricación, neumáticos y análisis de aceite usado</li></ul>
   </div></div>
-  <h2>Lo que un canal puede y no puede hacer</h2>
+  <h2>Qué hace un canal autorizado</h2>
   <ul class="lista">
-    <li>Puede venderte la licencia, configurar tu empresa y capacitar a tu equipo.</li>
-    <li>Su ingeniero puede ayudarte con tus datos solo si tú lo autorizas por su nombre, y puedes quitarle el acceso cuando quieras.</li>
-    <li>Su área comercial no ve la información de tu flota, ni tus activos, lecturas, costos o recorridos.</li>
-    <li>Tus datos no se cruzan con los de otros clientes del canal.</li>
+    <li>Licenciamiento y convenios según el tamaño de la flota.</li>
+    <li>Configuración de la empresa, los roles y la primera carga de activos.</li>
+    <li>Capacitación por rol y acompañamiento técnico.</li>
   </ul>
   <h2>¿Quieres ser canal o integrador?</h2>
   <p>Buscamos integradores con experiencia en mantenimiento de flotas y maquinaria pesada. <a class="boton chico" style="margin-left:8px" href="/#demo">Escríbenos</a></p>
@@ -355,19 +353,17 @@ export function aliados(): string {
 export function privacidad(): string {
   const cuerpo = `<main class="pagina"><div class="envolver" style="max-width:860px">
   <span class="etiqueta">Garantía de datos y privacidad</span>
-  <h1>Tus datos son tuyos. Así lo cuidamos.</h1>
+  <h1>Cómo cuidamos la información de tu flota.</h1>
   <p class="intro">Resumen de los compromisos de CuidaloIA con la información de tu flota. Las condiciones completas están en los términos de uso, que cada usuario acepta al entrar a cuidaloia.app.</p>
   <h2>Propiedad</h2>
-  <p>La información que tu empresa carga en CuidaloIA es de tu empresa. No se vende, no se cede a terceros y no se usa para otros fines que prestarte el servicio.</p>
+  <p>La información que tu empresa carga en CuidaloIA pertenece a tu empresa y se usa para prestarle el servicio.</p>
   <h2>Quién puede verla</h2>
   <ul class="lista">
     <li>Los usuarios que tu empresa invita, según su rol: administrador, operador o solo consulta.</li>
-    <li>El personal técnico que opera la plataforma, para darte soporte.</li>
-    <li>El ingeniero que tu empresa autorice por su nombre. Tu administrador puede quitarle el acceso en cualquier momento.</li>
-    <li>Nunca el personal comercial de los canales: vendedores ni gerentes comerciales.</li>
+    <li>El personal técnico que tu empresa autorice para darle soporte. El administrador puede quitar ese acceso en cualquier momento.</li>
   </ul>
   <h2>Aislamiento</h2>
-  <p>Cada flota está separada de las demás: no hay cruce de datos entre clientes. La base de datos de CuidaloIA es propia y no se comparte con los sistemas de ningún canal.</p>
+  <p>Cada flota está separada de las demás, en la base de datos propia de CuidaloIA.</p>
   <h2>Exportación</h2>
   <p>El administrador de tu empresa descarga en cualquier momento un archivo con todos los registros de la flota.</p>
   <h2>GPS y operadores</h2>
@@ -377,7 +373,7 @@ export function privacidad(): string {
   <h2>Contacto</h2>
   <p>Para cualquier consulta sobre tus datos, escríbenos desde el <a href="/#demo">formulario</a> o pídeselo al administrador de tu empresa en la app.</p>
 </div></main>`
-  return esqueleto({ titulo: 'Garantía de datos y privacidad · CuidaloIA', descripcion: 'Propiedad 100 % del cliente, aislamiento por rol y por flota, exportación libre y sin acceso de canales comerciales.', ruta: '/privacidad', cuerpo })
+  return esqueleto({ titulo: 'Garantía de datos y privacidad · CuidaloIA', descripcion: 'Propiedad de la información, aislamiento por flota y por rol, y exportación de los registros.', ruta: '/privacidad', cuerpo })
 }
 
 export function gracias(ok: boolean, mensaje?: string): string {
