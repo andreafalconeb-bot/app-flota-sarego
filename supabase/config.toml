@@ -21,3 +21,6 @@ verify_jwt = true
 
 [functions.canal-b2b]
 verify_jwt = false
+
+[functions.demo-solicitud]
+verify_jwt = false

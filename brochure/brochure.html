@@ -1,0 +1,72 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+@page{size:A4 landscape;margin:0}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#0f172a}
+.p{width:297mm;height:210mm;padding:16mm 18mm;position:relative;page-break-after:always;overflow:hidden;background:#F8FAFC}
+.osc{background:#0B1120;color:#F8FAFC}
+.et{font-size:9pt;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#0f766e}.osc .et{color:#00D4B2}
+h1{font-size:40pt;line-height:1.04;letter-spacing:-.02em;margin:10mm 0 6mm;max-width:210mm}
+h2{font-size:22pt;letter-spacing:-.01em;margin:3mm 0 4mm}
+p,li{font-size:11pt;line-height:1.5;color:#334155}.osc p{color:#cbd5e1}
+.pie{position:absolute;left:18mm;right:18mm;bottom:9mm;display:flex;justify-content:space-between;font-size:8pt;color:#64748b}
+.logo{display:flex;align-items:center;gap:8px;font-size:16pt}.logo b{color:#0066FF}
+.marca{display:inline-block;border:1px solid #00D4B2;color:#00D4B2;border-radius:6px;padding:2mm 4mm;font-size:9pt;font-weight:700}
+.cap{border-radius:8px;box-shadow:0 4px 18px rgba(15,23,42,.18);border:1px solid #e2e8f0;display:block}
+.dos{display:grid;grid-template-columns:1fr 1.6fr;gap:10mm;align-items:start}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+.t{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:5mm}.t h3{margin:0 0 2mm;font-size:12pt}.t p{margin:0;font-size:10pt}
+.n{color:#0066FF;font-weight:800;font-size:9pt}
+ol.f{padding-left:5mm;margin:0}ol.f li{margin:1.5mm 0;font-size:10.5pt}
+.nota{font-size:8.5pt;color:#64748b;margin-top:3mm}
+</style></head><body>
+<section class="p osc">
+ <div class="logo"><img src="../web/public/isotipo.svg" width="40"><span>Cuidalo<b>IA</b></span></div>
+ <h1>Observabilidad autónoma de activos y mantenimiento predictivo con IA</h1>
+ <p style="font-size:14pt;max-width:200mm">Detecta el desgaste antes de que la máquina se pare. Para flotas de camiones y maquinaria pesada: sin servidores y funcionando en campo aunque no haya señal.</p>
+ <p style="margin-top:12mm"><span class="marca">Referencia funcional · en evolución continua</span></p>
+ <p class="nota" style="color:#94a3b8;max-width:200mm">Las capturas son de la plataforma en funcionamiento, con una flota de ejemplo de datos ficticios ("Transportes Demo Andina"). La apariencia y los módulos pueden cambiar con cada versión.</p>
+ <div class="pie"><span>cuidaloia.com · cuidaloia.app</span><span>Brochure · enero 2027</span></div>
+</section>
+<section class="p">
+ <span class="et">Cómo funciona</span><h2>Observa · Detecta · Alerta</h2>
+ <div class="tres">
+  <div class="t"><span class="n">OBSERVA</span><h3>El estado real de cada activo</h3><p>Lecturas de km y horas, vida útil de cada lubricante y filtro, neumáticos por posición, análisis de aceite usado, GPS del operador y costo por km u hora.</p></div>
+  <div class="t"><span class="n">DETECTA</span><h3>Lo que se sale de lo normal</h3><p>Cambios vencidos o por vencer, desgaste irregular, presión baja, odómetro que no cuadra con el recorrido, excesos de velocidad con tolerancia, frenadas y curvas bruscas.</p></div>
+  <div class="t"><span class="n">ALERTA</span><h3>A quien tiene que actuar</h3><p>Avisos al responsable, botones de emergencia del operador, pantalla de monitoreo en la oficina y un resumen semanal priorizado por IA.</p></div>
+ </div>
+ <p class="nota" style="font-size:10pt;margin-top:8mm"><b>Sobre la IA, sin exagerar:</b> las detecciones son reglas técnicas con umbrales verificables. La IA lee esos hechos cada semana, los ordena por prioridad y redacta el resumen. Solo usa cifras calculadas por la plataforma: si escribe un número que no está en los datos, se descarta.</p>
+ <img class="cap" src="c_inicio.png" style="width:150mm;margin-top:4mm">
+ <div class="pie"><span>CuidaloIA</span><span>Referencia funcional · datos ficticios</span></div>
+</section>
+<section class="p">
+ <div class="dos"><div><span class="et">Flujo 1 · Servicio de lubricante</span><h2>Cada compartimiento sabe cuándo le toca</h2>
+ <ol class="f"><li>El técnico abre el activo en el teléfono o la tablet, aunque no haya señal.</li><li>Toca "Cambiar" o "Agregar" en el compartimiento; la plataforma sugiere qué hacer según la vida útil.</li><li>Anota la lectura (obligatoria), el producto y los filtros cambiados; el lubricante sale del inventario con su costo promedio.</li><li>La barra de vida útil vuelve al 100 % y la próxima fecha se calcula por km, horas o días, lo que llegue primero.</li></ol>
+ <img class="cap" src="c_movil.png" style="height:62mm;margin-top:4mm"></div>
+ <img class="cap" src="c_ficha.png" style="width:100%"></div>
+ <div class="pie"><span>CuidaloIA</span><span>Referencia funcional · datos ficticios</span></div>
+</section>
+<section class="p">
+ <div class="dos"><div><span class="et">Flujo 2 · Inspección de neumáticos</span><h2>Cuánto le queda a cada caucho</h2>
+ <ol class="f"><li>Primero la lectura de km u horas: sin ella no se mide.</li><li>Se anota la profundidad y la presión encontrada de cada posición.</li><li>La plataforma proyecta los km que faltan hasta 1,5 mm y avisa si hay desgaste irregular, duales desparejos o una medida ilógica.</li><li>La pérdida por presión fuera de la ideal se muestra en dólares, y la previsión dice qué medidas comprar.</li></ol></div>
+ <img class="cap" src="c_neumaticos.png" style="width:100%"></div>
+ <div class="pie"><span>CuidaloIA</span><span>Referencia funcional · datos ficticios</span></div>
+</section>
+<section class="p">
+ <div class="dos"><div><span class="et">Flujo 3 · Lubricantes, inventario y costos</span><h2>En qué se va el dinero</h2>
+ <ol class="f"><li>Inventario por sitio en Lt o Kg, con costo promedio ponderado.</li><li>Consumo por tipo, marca, producto o viscosidad, y dónde se usó cada litro.</li><li>Previsión de cambios y compras de los próximos días.</li><li>Costo por km u hora de cada activo, con lo fortuito aparte, e informe mensual para el dueño.</li></ol>
+ <span class="et" style="display:block;margin-top:8mm">Flujo 4 · Jornada del operador</span><p>El operador recibe un enlace, sin cuenta ni contraseña: inicia y cierra su jornada con la lectura, y su teléfono reporta la posición solo mientras está abierta. Modo tablero con velocímetro, botones de emergencia y detección de maniobras bruscas.</p></div>
+ <img class="cap" src="c_lubricantes.png" style="width:100%"></div>
+ <div class="pie"><span>CuidaloIA</span><span>Referencia funcional · datos ficticios</span></div>
+</section>
+<section class="p osc">
+ <span class="et">Garantía de datos</span><h2>Tus datos son 100 % tuyos</h2>
+ <div class="tres" style="margin-top:6mm">
+  <div class="t" style="background:#111a2e;border-color:#1e293b"><h3 style="color:#fff">Propiedad y exportación</h3><p style="color:#cbd5e1">La información es de tu empresa. No se vende, no se cede y no se usa para otros fines. El administrador la descarga completa cuando quiera.</p></div>
+  <div class="t" style="background:#111a2e;border-color:#1e293b"><h3 style="color:#fff">Aislamiento</h3><p style="color:#cbd5e1">Cada usuario ve lo que su rol permite, y cada flota está separada de las demás: no hay cruce de datos entre clientes.</p></div>
+  <div class="t" style="background:#111a2e;border-color:#1e293b"><h3 style="color:#fff">Sin acceso comercial</h3><p style="color:#cbd5e1">Ningún vendedor ni canal comercial ve tu información. Solo el personal técnico del servicio y el ingeniero que tú autorices por su nombre.</p></div>
+ </div>
+ <h2 style="margin-top:12mm">Implementación y canal autorizado</h2>
+ <p style="max-width:230mm">Onboarding, implementación y capacitación por horas, con guías prácticas por rol y un equipo técnico distinto del comercial. En Venezuela, <b style="color:#fff">Sarego Industrial (Distribuidora Sarego)</b> es el Canal Autorizado e Integrador Oficial de CuidaloIA; no es dueño de la plataforma ni de tus datos.</p>
+ <p style="margin-top:8mm"><span class="marca">Pide tu demo técnica en cuidaloia.com</span></p>
+ <div class="pie"><span>cuidaloia.com · cuidaloia.app</span><span>Referencia funcional · en evolución continua</span></div>
+</section>
+</body></html>

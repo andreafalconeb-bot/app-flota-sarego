@@ -208,6 +208,20 @@
   (como mucho cada 5 min; el iPhone no reabre una app de inicio que no se cierra). Al
   abrir se pone la nueva sola; con la app en uso ofrece "Actualizar a la nueva" y se pone
   sola al salir de la app. **Con el tablero encendido nunca recarga** (`marcarTablero`).
+- **Presentación cuidaloia.com** (Andrea, 1/ene/2027; `worker/landing.ts`): marca **CuidaloIA**,
+  SaaS independiente de "Observabilidad Autónoma de Activos y Mantenimiento Predictivo con IA" (no
+  es CMMS). Colores `#0B1120`, `#0066FF`, `#00D4B2`, `#F8FAFC`; isotipo `web/public/isotipo.svg`.
+  Páginas `/`, `/aliados`, `/privacidad` (sitemap). **Excepción a la regla de no nombrar a SAREGO,
+  solo en la presentación:** "Sarego Industrial (Distribuidora Sarego)" aparece como Canal
+  Autorizado e Integrador Oficial en Venezuela (sección y `/aliados`, FAQ, brochure); en la app, el
+  portal del operador y los correos sigue sin nombrarse. Formulario de demo: `POST /api/demo` del
+  Worker → Edge Function `demo-solicitud` → tabla `demo_solicitudes` (separacion/cuidalo/0006) y
+  correo a los administradores (campo trampa y topes). Brochure `web/public/cuidaloia-brochure.pdf`
+  con capturas de una flota ficticia (`brochure/`), marcado "referencia funcional, en evolución
+  continua". Precios: no se publican (a cotizar). Texto honesto: las detecciones son reglas; la IA
+  ordena y redacta el resumen.
+- **Exportar datos** (Andrea, 1/ene/2027): el administrador de la empresa descarga todo en JSON desde
+  Usuarios (`components/exportarDatos.tsx`, desde la copia de la app; sin posiciones GPS ni PDF).
 - Todo texto de la interfaz en español de Venezuela, tuteando.
 - **Publicación:** Andrea (23/nov/2026) autorizó que Claude publique solo
   los cambios de esta app, igual que la B2B: abrir el PR, unirlo a
