@@ -556,6 +556,7 @@ export function Inspeccion({ activo, montados: montadosReales, onCerrar }: { act
     <Modal
       abierto
       titulo={`Inspección de neumáticos — ${activo.codigo}`}
+      ayuda="inspeccion"
       ancho="grande"
       onCerrar={onCerrar}
       pie={

@@ -22,6 +22,7 @@ import Usuarios from './pages/Usuarios'
 import ConfigEmpresa from './pages/ConfigEmpresa'
 import Hojas from './pages/Hojas'
 import Valorizacion from './pages/Valorizacion'
+import Manual from './pages/Manual'
 import MiEmpresa from './pages/MiEmpresa'
 import Mapa from './pages/Mapa'
 import Conductores from './pages/Conductores'
@@ -133,6 +134,7 @@ export default function App() {
         <Route path="hojas" element={<Hojas />} />
         <Route path="valorizacion" element={<Valorizacion />} />
         <Route path="mi-empresa" element={<MiEmpresa />} />
+        <Route path="ayuda" element={<Manual />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

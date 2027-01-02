@@ -596,3 +596,20 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 .membrete-logo img { max-width: 160px; max-height: 64px; object-fit: contain; }
 
 td.num, th.num { white-space: nowrap; }
+
+/* Ayuda de cada operación (lib/ayuda.ts) */
+.ayuda-panel { border: 1px solid #cfe0ff; background: #f3f8ff; border-radius: 10px; padding: 6px 12px; margin-bottom: 10px; }
+.ayuda-panel > summary { cursor: pointer; font-weight: 600; color: #0052cc; padding: 4px 0; list-style-position: inside; }
+.ayuda-panel[open] > summary { margin-bottom: 6px; }
+.ayuda-panel.grande > summary { font-size: 1.15rem; padding: 12px 0; }
+.ayuda-panel.grande .ayuda-contenido { font-size: 1.05rem; }
+.ayuda-contenido p { margin: 4px 0 8px; }
+.ayuda-contenido ol, .ayuda-contenido ul { margin: 4px 0 8px; padding-left: 22px; display: grid; gap: 4px; }
+.ayuda-ejemplo { background: #fff; border-left: 4px solid #00D4B2; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.ayuda-ejemplo p { margin: 4px 0 0; }
+.ayuda-ojo li::marker { content: '⚠ '; }
+.manual-indice ol { margin: 6px 0 0; padding-left: 22px; }
+@media print {
+  .manual-seccion { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+  .ayuda-panel { display: none; }
+}
