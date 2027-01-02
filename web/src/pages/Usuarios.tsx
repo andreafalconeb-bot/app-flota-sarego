@@ -5,6 +5,7 @@ import { useSesion } from '../lib/sesion'
 import { ROLES } from '../lib/catalogos'
 import { fecha } from '../lib/formato'
 import type { UsuarioEmpresa } from '../lib/tipos'
+import { ExportarDatos } from '../components/exportarDatos'
 import { Campo, Cargando, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError, useCarga } from '../components/ui'
 
 const AYUDA_ROLES = 'Administrador: carga, borra e invita. Operador: carga datos. Solo consulta: mira.'
@@ -41,6 +42,7 @@ export default function Usuarios() {
         <button className="primario" onClick={() => setInvitar(true)}>+ Invitar usuario</button>
       </div>
       <ErrorMsg error={errorCarga ?? error} />
+      <ExportarDatos />
       {cargando ? (
         <Cargando />
       ) : !datos?.length ? (

@@ -8,7 +8,7 @@
 // Y POST /api/correo: los correos de la app (invitaciones, claves, emergencias) salen
 // por Cloudflare desde notificaciones@cuidaloia.com (correo.ts).
 // Y cada lunes a las 6 a. m. (cron), el resumen semanal con IA (resumen.ts).
-import { landing } from './landing'
+import { aliados, gracias, landing, privacidad } from './landing'
 import { enviarCorreo, type EnvCorreo } from './correo'
 import { correrResumen, resumenAPedido, type EnvResumen } from './resumen'
 
@@ -35,7 +35,8 @@ function conSeguridad(r: Response): Response {
 // cuidaloia.com se puede indexar; el panel no (es privado y su portada es el login)
 const ROBOTS_PRESENTACION = 'User-agent: *\nAllow: /\nSitemap: https://cuidaloia.com/sitemap.xml\n'
 const ROBOTS_PANEL = 'User-agent: *\nDisallow: /\n'
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://cuidaloia.com/</loc></url></urlset>\n'
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+  ['/', '/aliados', '/privacidad'].map((r) => `<url><loc>https://cuidaloia.com${r}</loc></url>`).join('') + '</urlset>\n'
 const texto = (t: string, tipo: string) => new Response(t, { headers: { 'content-type': tipo, 'cache-control': 'public, max-age=3600' } })
 
 const mover = (host: string, url: URL, status = 301) =>
@@ -63,10 +64,12 @@ async function atender(req: Request, env: Env): Promise<Response> {
     if (A_PRESENTACION.has(host)) return mover(PRESENTACION, url)
     if (A_PANEL.has(host)) return mover(PANEL, url)
     if (host === PRESENTACION) {
-      if (url.pathname === '/' || url.pathname === '/index.html') {
-        return new Response(landing(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } })
-      }
-      if (url.pathname === '/favicon.svg' || url.pathname === '/compartir.png') return env.ASSETS.fetch(req)
+      const html = (h: string, status = 200, cache = 'public, max-age=300') => new Response(h, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache } })
+      if (url.pathname === '/' || url.pathname === '/index.html') return html(landing())
+      if (url.pathname === '/aliados' || url.pathname === '/aliados/') return html(aliados())
+      if (url.pathname === '/privacidad' || url.pathname === '/privacidad/') return html(privacidad())
+      if (url.pathname === '/api/demo') return pedirDemo(req, env, html)
+      if (['/favicon.svg', '/compartir.png', '/isotipo.svg', '/logo-cuidaloia.svg', '/cuidaloia-brochure.pdf'].includes(url.pathname)) return env.ASSETS.fetch(req)
       if (url.pathname === '/robots.txt') return texto(ROBOTS_PRESENTACION, 'text/plain; charset=utf-8')
       if (url.pathname === '/sitemap.xml') return texto(SITEMAP, 'application/xml; charset=utf-8')
       return mover(PANEL, url, 302)
@@ -90,4 +93,28 @@ async function atender(req: Request, env: Env): Promise<Response> {
     return new Response(JSON.stringify(manifiesto), {
       headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' },
     })
+}
+
+// Formulario de demo técnica (cuidaloia.com/#demo). Con JavaScript llega en JSON y se
+// responde JSON; sin JavaScript llega como formulario y se responde con /gracias.
+async function pedirDemo(req: Request, env: Env, html: (h: string, s?: number, c?: string) => Response): Promise<Response> {
+  if (req.method !== 'POST') return Response.redirect('https://cuidaloia.com/#demo', 302)
+  const esJson = (req.headers.get('content-type') ?? '').includes('json')
+  let datos: Record<string, unknown> = {}
+  try {
+    datos = esJson ? await req.json() : Object.fromEntries((await req.formData()).entries())
+  } catch { /* cuerpo vacío */ }
+  let status = 502
+  let j: { ok?: boolean; error?: string } = { error: 'No se pudo enviar. Intenta de nuevo en un rato.' }
+  try {
+    const r = await fetch(`${env.SUPABASE_URL}/functions/v1/demo-solicitud`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...datos, ip: req.headers.get('cf-connecting-ip') ?? '' }),
+    })
+    status = r.status
+    j = await r.json().catch(() => j)
+  } catch { /* sin respuesta */ }
+  if (esJson) return new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+  return html(gracias(!!j.ok, j.error), j.ok ? 200 : status, 'no-store')
 }
