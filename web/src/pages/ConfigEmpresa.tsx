@@ -54,7 +54,7 @@ export default function ConfigEmpresa() {
       if (gestion) {
         Object.assign(cambios, {
           plan: f.plan,
-          max_activos: num(f.max_activos) ?? 10,
+          max_activos: num(f.max_activos) ?? 3,
           dias_bloqueo: num(f.dias_bloqueo) ?? 30,
           dias_aviso: num(f.dias_aviso) ?? 7,
         })

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { RANURA } from './ranura'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -7,7 +8,8 @@ export const configFaltante = !url || !anonKey
 
 // Misma base que la app retail y la B2B (tablas flota_*)
 export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'anon', {
-  auth: { persistSession: true, autoRefreshToken: true },
+  // Una pestaña de "Otra cuenta" guarda su sesión aparte (lib/ranura.ts)
+  auth: { persistSession: true, autoRefreshToken: true, ...(RANURA ? { storageKey: `sb-cuidalo-auth~${RANURA}` } : {}) },
   global: { fetch: fetchConTope },
 })
 

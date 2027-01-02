@@ -491,7 +491,8 @@ export interface InspeccionNeumatico {
   presion_ideal_psi: number | null
   profundidades_mm: number[] | null
   profundidad_min_mm: number | null
-  valvula: 'ok' | 'sin_tapa' | 'danada' | 'extension_floja' | null
+  /** 'ok' o los problemas separados por coma: 'sin_tapa,extension_floja' (textoValvula) */
+  valvula: string | null
   observacion: string | null
 }
 

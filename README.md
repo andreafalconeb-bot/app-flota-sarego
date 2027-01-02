@@ -10,7 +10,7 @@ aditivos (ahorro medido contra una línea base de 2 meses), neumáticos
   Worker de Cloudflare en `cuidaloia.app` (presentación en `cuidaloia.com`).
 - **Base:** la Supabase de la app retail, tablas `flota_*` (migraciones
   en `app-retail-lubricantes`).
-- **Versiones:** gratis (solo en la nube, hasta 10 activos, funciones
+- **Versiones:** gratis (solo en la nube, hasta 3 activos, funciones
   básicas) y completa (todo, con base local en el equipo y la nube como
   respaldo; se tranca si pasa demasiados días sin sincronizar).
 

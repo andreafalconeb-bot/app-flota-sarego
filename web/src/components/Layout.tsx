@@ -9,6 +9,7 @@ import { ROLES, ROLES_CORTO } from '../lib/catalogos'
 import { Cargando, Pill } from './ui'
 
 import { ListaMedidas } from './medidaNeumatico'
+import { RANURA, abrirOtraCuenta } from '../lib/ranura'
 
 export default function Layout() {
   const { yo, salir } = useSesion()
@@ -23,6 +24,11 @@ export default function Layout() {
     return () => window.removeEventListener('flota-aviso', oir)
   }, [])
   const varias = yo?.esSarego || (yo?.membresias.length ?? 0) > 1
+  const rolCorto = e.rol === 'sarego' ? (yo?.esGestion ? 'Admin app' : 'Ingeniero') : e.rol ? ROLES_CORTO[e.rol] : ''
+  // El título de la pestaña dice el rol: con varias cuentas abiertas se distingue cada una
+  useEffect(() => {
+    if (e.empresa) document.title = `${rolCorto ? rolCorto + ' · ' : ''}${e.empresa.nombre} · Cuídalo IA`
+  }, [rolCorto, e.empresa])
 
   const sincronizar = async () => {
     const r = await e.sincronizarAhora()
@@ -87,6 +93,10 @@ export default function Layout() {
           <span className="solo-movil rol-corto" title={yo?.nombre ?? undefined}>
             {e.rol === 'sarego' ? (yo?.esGestion ? 'Admin app' : 'Ingeniero') : e.rol ? ROLES_CORTO[e.rol] : ''}
           </span>
+          {!e.esCampo && (
+            <button className="chico ocultar-movil" onClick={abrirOtraCuenta} title="Abre una pestaña nueva donde puedes entrar con otra cuenta, independiente de esta">＋ Otra cuenta</button>
+          )}
+          {RANURA && <span className="pill" title="Esta pestaña tiene su propia cuenta">Pestaña aparte</span>}
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>
       </header>

@@ -471,11 +471,19 @@
   campamento de ese momento (`flota_ordenes.sitio_id`); reabrir para corregir. Resumen por centro de
   costo y cuenta, y CSV para Excel (`;`, coma decimal, solo lo valorizado). La base no deja al técnico
   de campo valorizar, reabrir ni borrar una orden valorizada (`flota_orden_valorizacion`).
+- **Versión gratis: hasta 3 activos** (Andrea, 2/ene/2027; antes 10; separacion/cuidalo/0012, términos
+  versión 6). En la base (`max_activos` por defecto y al crear, `flota_limite_activos`), la app, la página y
+  los términos.
+- **Varias cuentas a la vez, una por pestaña** (Andrea, 2/ene/2027; `lib/ranura.ts`): "＋ Otra cuenta" abre
+  `/?sesion=<id>`; esa pestaña guarda su sesión, su copia local (IndexedDB) y sus datos aparte. La pestaña
+  normal no cambia (la tablet de campo sigue igual sin internet). El título de la pestaña dice el rol.
 - **Empresa DEMO: INVERSIONES EL PROGRESO (DEMO)** (Andrea, 2/ene/2027): "usaremos este cliente y estos
   equipos para el manual y para las pruebas". Base cuidalo-ia, plan pago, sucursal 03, Puerto Ordaz (Patio,
   CC-100) y Mina El Callao (CC-200). 7 equipos: IP-101 y IP-102 volteos (Mack, International), IP-103 cisterna
   Mack, IP-201 Cat 773G (horas), IP-202 Volvo A40G (km y horas), IP-301 Cat 966M, IP-401 Komatsu PC350LC-8.
-  Fluidos solo Mobil; filtros del fabricante. Casos armados: IP-301 cambio de motor vencido por 30 h, IP-101
+  Solo productos que vende el distribuidor (Andrea, 2/ene/2027): fluidos Mobil y M4P (los TO-4 de los Cat: M4P
+  TRANSMISSION OIL TO-4 SAE 30, y SAE 50 en el diferencial del 966M) y neumáticos Michelin con su código del ERP
+  (`articulo_codigo`). Filtros del fabricante: el distribuidor no vende filtros. Casos armados: IP-301 cambio de motor vencido por 30 h, IP-101
   próximo, IP-101 eje 2 der. ext. en 2 mm, IP-102 3DI a 75 de 100 psi, IP-201 duales con 5 mm de diferencia.
   Usuarios de los 4 roles: `admin`, `analista`, `campo` y `consulta` `@demo.cuidaloia.com` (Andrea, 2/ene/2027: claves simples, en minúsculas); las claves y los enlaces de los
   operadores y del monitor **no van al repo**: se le entregaron a Andrea. Operadores asignados solo el 2/ene/2027.
@@ -486,5 +494,7 @@
   campo) salen de ahí. Los ejemplos usan Inversiones El Progreso y sus números tienen que cuadrar con lo
   cargado. Primeras: lectura, lectura en la tablet, servicio, inspección de neumáticos, combustible y
   valorización. Una pantalla nueva suma su clave a `AYUDAS` y a `ORDEN_MANUAL`.
+- **Válvula con varios problemas** (Andrea, 2/ene/2027; separacion/cuidalo/0013): 'ok' o 'sin_tapa,danada,
+  extension_floja' en ese orden (`alternarValvula`, `textoValvula` en `lib/catalogos.ts`, con pruebas).
 - **Términos versión 5** (Andrea, 2/ene/2027; separacion/cuidalo/0011): sin "sus vendedores y sus gerentes
   comerciales no los ven". Usuarios tampoco lo dice ya.

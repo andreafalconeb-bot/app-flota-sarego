@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { entrar } from '../lib/entrar'
 import { ErrorMsg, CampoClave } from '../components/ui'
+import { RANURA } from '../lib/ranura'
 import OlvideClave from './OlvideClave'
 import { useNavigate } from 'react-router-dom'
 import { tokenDeEnlace } from './PortalChofer'
@@ -44,6 +45,7 @@ export default function Login() {
             <div className="sec chico"><b>Observa · Detecta · Alerta</b><br />Cuida la vida útil de tus equipos y la continuidad de tu operación</div>
           </div>
         </div>
+        {RANURA && <div className="aviso">Pestaña aparte: la cuenta con la que entres aquí es independiente de las otras pestañas.</div>}
         <label className="campo">
           <span>Correo</span>
           <input id="email" type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />

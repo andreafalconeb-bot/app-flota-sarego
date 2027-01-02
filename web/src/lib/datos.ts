@@ -12,6 +12,7 @@
 // internet no deja cargar nada (ver puedeTrabajarSinConexion).
 import { openDB, type IDBPDatabase } from 'idb'
 import { supabase } from './supabase'
+import { enRanura } from './ranura'
 import { ORDEN_COLECCIONES, TABLAS, datosVacios, type Coleccion, type Datos } from './tipos'
 
 export interface Cambio {
@@ -39,7 +40,7 @@ interface Meta {
 
 let dbPromesa: Promise<IDBPDatabase> | null = null
 function db() {
-  dbPromesa ??= openDB('flota-sarego', 1, {
+  dbPromesa ??= openDB(enRanura('flota-sarego'), 1, {
     upgrade(d) {
       d.createObjectStore('copia')
       d.createObjectStore('cola', { keyPath: 'n', autoIncrement: true })
