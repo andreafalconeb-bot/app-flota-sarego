@@ -443,7 +443,7 @@ function Posicion({ activo, posicion, montado, onCerrar }: { activo: Activo; pos
 }
 
 
-function Inspeccion({ activo, montados: montadosReales, onCerrar }: { activo: Activo; montados: Map<string, Neumatico>; onCerrar: () => void }) {
+export function Inspeccion({ activo, montados: montadosReales, onCerrar }: { activo: Activo; montados: Map<string, Neumatico>; onCerrar: () => void }) {
   const { guardar, datos, parchar } = useEmpresa()
   // La presión ideal es la calculada para este activo, por eje; si no
   // está definida, la del neumático (fabricante)

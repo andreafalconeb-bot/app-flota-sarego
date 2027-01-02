@@ -49,9 +49,9 @@ export default function Layout() {
           <img src="/favicon.svg" alt="" width={26} height={26} /> {e.empresa.nombre}
         </Link>
         <nav>
-          <NavLink to={base} end>Inicio</NavLink>
-          <NavLink to={`${base}/activos`}>Activos</NavLink>
-          <NavLink to={`${base}/neumaticos`}>Neumáticos</NavLink>
+          <NavLink to={base} end>{e.esCampo ? '🏠 Inicio' : 'Inicio'}</NavLink>
+          <NavLink to={`${base}/activos`}>{e.esCampo ? '🚚 Equipos' : 'Activos'}</NavLink>
+          {!e.esCampo && <NavLink to={`${base}/neumaticos`}>Neumáticos</NavLink>}
           {!e.esCampo && (
             <>
               <NavLink to={`${base}/combustible`}>Combustible</NavLink>
@@ -83,7 +83,7 @@ export default function Layout() {
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>
       </header>
-      <main className="contenido">
+      <main className={'contenido' + (e.esCampo ? ' modo-campo' : '')}>
         <div className="pila" style={{ marginBottom: 12 }}>
           <AvisoEmergencias />
           {e.empresa.plan === 'gratis' && e.rol === 'sarego' && <span><Pill>Versión gratis</Pill></span>}
@@ -116,7 +116,10 @@ export default function Layout() {
           )}
         </div>
         {e.cargando ? <Cargando /> : e.esCampo && !rutaDeCampo(location.pathname) ? (
-          <div className="aviso">Tu usuario es de <b>Técnico de campo</b>: toma lecturas, presiones y desgastes, y registra los servicios, el combustible y los movimientos de neumáticos. <Link to={`${base}/activos`}>Ir a Activos</Link></div>
+          <div className="campo pila" style={{ alignItems: 'flex-start' }}>
+            <div className="campo-nota">Esta pantalla no es para el <b>Técnico de campo</b>.</div>
+            <Link to={base} className="boton campo-grande" style={{ padding: '0 28px' }}>🏠 Volver al inicio</Link>
+          </div>
         ) : <Outlet />}
         <Version />
       </main>
