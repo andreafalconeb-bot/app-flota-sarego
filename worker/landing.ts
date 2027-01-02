@@ -61,6 +61,8 @@ p.intro{font-size:1.15rem;color:var(--gris);max-width:720px;margin:0 0 34px}
 .pantalla .texto h3{font-size:1.45rem;letter-spacing:-.01em}.pantalla .texto p{color:var(--gris)}
 .diagrama{background:#fff;border:1px solid var(--linea);border-radius:20px;padding:20px}
 .diagrama svg{width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){.dg-pulso{display:none}}
+@media (max-width:760px){.diagrama{overflow-x:auto;padding:12px}.diagrama svg{min-width:760px}}
 table.comparar{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--linea);font-size:.97rem}
 table.comparar th,table.comparar td{padding:15px 18px;text-align:left;border-bottom:1px solid var(--linea);vertical-align:top}
 table.comparar thead th{background:#f1f5f9;font-size:.88rem;color:var(--gris)}table.comparar thead th:last-child{background:var(--azul);color:#fff}
@@ -92,54 +94,90 @@ footer h4{color:#fff;font-size:.82rem;text-transform:uppercase;letter-spacing:.0
 
 const LOGO = `<svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="#0066FF" stroke-width="5"/><circle cx="32" cy="32" r="12" fill="none" stroke="#0066FF" stroke-opacity=".45" stroke-width="2.5"/><polyline points="9,32 22,32 27,22 32,42 37,27 40,32 55,32" fill="none" stroke="#00D4B2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
-// Cómo se conecta (Andrea, 2/ene/2027): la nube al centro, la tablet de campo (rol Técnico de
-// campo, con su contraseña), la laptop de compras (Analista) y la de gerencia (Administrador).
-const laptop = (x: number, y: number, color: string) => `<g transform="translate(${x},${y})">
-  <rect x="-92" y="-62" width="184" height="118" rx="10" fill="#fff" stroke="${color}" stroke-width="4"/>
-  <rect x="-80" y="-50" width="160" height="94" rx="4" fill="${color}" fill-opacity=".08"/>
-  <rect x="-66" y="-38" width="60" height="10" rx="3" fill="${color}" fill-opacity=".55"/>
-  <rect x="-66" y="-20" width="132" height="7" rx="3" fill="#CBD5E1"/><rect x="-66" y="-6" width="110" height="7" rx="3" fill="#CBD5E1"/>
-  <rect x="-66" y="10" width="36" height="24" rx="3" fill="${color}" fill-opacity=".35"/><rect x="-24" y="2" width="36" height="32" rx="3" fill="${color}" fill-opacity=".55"/><rect x="18" y="16" width="36" height="18" rx="3" fill="${color}" fill-opacity=".8"/>
-  <path d="M-116 60 h232 l-14 16 h-204 z" fill="${color}"/></g>`
+// Cómo se conecta (Andrea, 2/ene/2027): la nube al centro; la tablet de campo (Técnico de campo,
+// con su contraseña, funciona sin internet) manda lo que se anota; compras (Analista) y gerencia
+// (Administrador) reciben lo que les toca. Sin emojis: íconos propios para que se vea igual en todo.
+const icono = {
+  nube: (c: string) => `<path d="M-14 8h26a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10 10 0 0 0-2 21z" fill="${c}"/>`,
+  candado: (c: string) => `<g fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><rect x="-6" y="-1" width="12" height="9" rx="2" fill="${c}" stroke="none"/><path d="M-3.5 -1v-3a3.5 3.5 0 0 1 7 0v3"/></g>`,
+  sinRed: (c: string) => `<g fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><path d="M-9 -2a13 13 0 0 1 18 0"/><path d="M-5.5 2a8 8 0 0 1 11 0"/><circle cx="0" cy="6.5" r="1.6" fill="${c}" stroke="none"/><path d="M-10 -8L10 10"/></g>`,
+}
+const tarjeta = (x: number, color: string, fondo: string, titulo: string, rol: string, dibujo: string, nota = '') => `<g transform="translate(${x},326)">
+  <rect x="-130" y="0" width="260" height="256" rx="20" fill="#fff" filter="url(#dg-sombra)"/>
+  <g clip-path="url(#dg-borde)"><rect x="-130" y="0" width="260" height="150" fill="${fondo}"/><rect x="-130" y="0" width="260" height="5" fill="${color}"/></g>
+  <rect x="-130" y="0" width="260" height="256" rx="20" fill="none" stroke="#E2E8F0"/>
+  ${dibujo}
+  <text x="0" y="190" text-anchor="middle" font-size="18" font-weight="800" fill="#0B1120">${titulo}</text>
+  <text x="0" y="214" text-anchor="middle" font-size="13.5" fill="#5B6B82">${rol}</text>
+  ${nota && `<text x="0" y="238" text-anchor="middle" font-size="12" font-weight="600" fill="#8A5A00">${nota}</text>`}
+</g>`
+const pantallaLaptop = (color: string, contenido: string) => `<g transform="translate(0,78)">
+  <rect x="-78" y="-52" width="156" height="98" rx="8" fill="#0B1120"/><rect x="-71" y="-45" width="142" height="84" rx="4" fill="#fff"/>
+  ${contenido}
+  <path d="M-96 50h192l-10 10h-172z" fill="#CBD5E1"/><rect x="-16" y="50" width="32" height="3" rx="1.5" fill="#94A3B8"/>
+  <rect x="-71" y="-45" width="142" height="12" rx="4" fill="${color}" fill-opacity=".12"/>
+</g>`
+const COMPRAS = pantallaLaptop('#0066FF', `
+  <text x="-62" y="-36" font-size="8" font-weight="700" fill="#0047B3">PRÓXIMOS 30 DÍAS</text>
+  <g font-size="8.5" fill="#334155"><text x="-62" y="-16">Mobil Delvac 15W-40</text><text x="-62" y="0">Filtro 1R-1807</text><text x="-62" y="16">Caucho 12.00R24</text></g>
+  <g font-size="8.5" font-weight="800" text-anchor="end"><text x="62" y="-16" fill="#0066FF">208 L</text><text x="62" y="0" fill="#0066FF">6 und</text><text x="62" y="16" fill="#E5484D">comprar 2</text></g>
+  <rect x="-62" y="24" width="124" height="6" rx="3" fill="#E2E8F0"/><rect x="-62" y="24" width="84" height="6" rx="3" fill="#0066FF"/>`)
+const GERENCIA = pantallaLaptop('#00A38A', `
+  <text x="-62" y="-36" font-size="8" font-weight="700" fill="#00745F">COSTO POR KM</text>
+  <text x="-62" y="-10" font-size="20" font-weight="800" fill="#0B1120">0,42</text><text x="-14" y="-10" font-size="8.5" fill="#5B6B82">US$/km</text>
+  <polyline points="-62,28 -40,20 -18,23 4,12 26,15 48,4 62,8" fill="none" stroke="#00A38A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <polygon points="-62,28 -40,20 -18,23 4,12 26,15 48,4 62,8 62,34 -62,34" fill="#00A38A" fill-opacity=".12"/>
+  <rect x="26" y="-22" width="36" height="14" rx="7" fill="#FFE8E8"/><text x="44" y="-12" font-size="7.5" font-weight="800" fill="#E5484D" text-anchor="middle">2 alertas</text>`)
+const TABLET = `<g transform="translate(0,72)">
+  <rect x="-58" y="-60" width="116" height="136" rx="16" fill="#0B1120"/><rect x="-50" y="-52" width="100" height="120" rx="8" fill="#fff"/>
+  <text x="-42" y="-38" font-size="7.5" font-weight="700" fill="#8A5A00">IP-101 · EJE 2 DER.</text>
+  <circle cx="-20" cy="-10" r="17" fill="none" stroke="#FFE7B0" stroke-width="6"/><circle cx="-20" cy="-10" r="17" fill="none" stroke="#FFB020" stroke-width="6" stroke-dasharray="80 107" transform="rotate(-90 -20 -10)" stroke-linecap="round"/>
+  <circle cx="22" cy="-10" r="17" fill="none" stroke="#C8F5EC" stroke-width="6"/><circle cx="22" cy="-10" r="17" fill="none" stroke="#00B89C" stroke-width="6" stroke-dasharray="100 107" transform="rotate(-90 22 -10)" stroke-linecap="round"/>
+  <text x="-20" y="-6" text-anchor="middle" font-size="11" font-weight="800" fill="#0B1120">9</text><text x="22" y="-6" text-anchor="middle" font-size="11" font-weight="800" fill="#0B1120">105</text>
+  <text x="-20" y="18" text-anchor="middle" font-size="7.5" fill="#5B6B82">mm</text><text x="22" y="18" text-anchor="middle" font-size="7.5" fill="#5B6B82">psi</text>
+  <rect x="-40" y="34" width="80" height="22" rx="7" fill="#0066FF"/><text x="0" y="49" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">Guardar</text>
+</g>`
+const chip = (x: number, y: number, w: number, color: string, texto: string) => `<g transform="translate(${x},${y})"><rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="15" fill="#fff" stroke="${color}" stroke-opacity=".45" stroke-width="1.5"/><text x="0" y="5" text-anchor="middle" font-size="13" font-weight="700" fill="${color}">${texto}</text></g>`
 const DIAGRAMA = `<svg viewBox="0 0 1000 600" role="img" aria-labelledby="dg-t dg-d">
 <title id="dg-t">Cómo se conecta CuidaloIA</title>
-<desc id="dg-d">La nube de CuidaloIA al centro. La tablet del técnico de campo envía lecturas, presiones, desgastes y la hoja de servicio, también sin señal. La laptop de compras recibe la previsión de lubricantes, filtros y neumáticos contra el inventario. La laptop de gerencia ve costos por km, informes, alertas y el resumen semanal.</desc>
+<desc id="dg-d">La nube de CuidaloIA arriba, al centro. La tablet del técnico de campo, que funciona sin internet, envía lecturas, presiones, desgastes y la hoja de servicio. La oficina de compras recibe qué comprar y cuándo, contra el inventario. La gerencia ve el costo por km, las alertas y el resumen semanal.</desc>
 <defs>
   <linearGradient id="dg-nube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0066FF"/><stop offset="1" stop-color="#00B89C"/></linearGradient>
-  <marker id="dg-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94A3B8"/></marker>
+  <pattern id="dg-puntos" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#CBD5E1"/></pattern>
+  <clipPath id="dg-borde"><rect x="-130" y="0" width="260" height="256" rx="20"/></clipPath>
+  <filter id="dg-sombra" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0B1120" flood-opacity=".10"/></filter>
+  <marker id="dg-f-azul" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0066FF"/></marker>
+  <marker id="dg-f-ambar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E09400"/></marker>
+  <marker id="dg-f-verde" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00A38A"/></marker>
 </defs>
-<g fill="none" stroke="#94A3B8" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#dg-f)" marker-start="url(#dg-f)">
-  <path d="M430 210 C 330 260, 240 300, 200 360"/>
-  <path d="M570 210 C 670 260, 760 300, 800 360"/>
-  <path d="M500 232 L 500 330"/>
+<rect width="1000" height="600" rx="18" fill="url(#dg-puntos)" opacity=".55"/>
+<g fill="none" stroke-width="3" stroke-linecap="round">
+  <path id="dg-c1" d="M420 168 C420 250, 170 240, 170 314" stroke="#0066FF" stroke-opacity=".75" marker-end="url(#dg-f-azul)"/>
+  <path id="dg-c3" d="M580 168 C580 250, 830 240, 830 314" stroke="#00A38A" stroke-opacity=".75" marker-end="url(#dg-f-verde)"/>
+  <path id="dg-c2" d="M500 300 L500 176" stroke="#E09400" stroke-opacity=".8" marker-end="url(#dg-f-ambar)"/>
 </g>
-<g transform="translate(500,140)">
-  <path d="M-150 60 a62 62 0 0 1 20 -118 a84 84 0 0 1 158 -24 a66 66 0 0 1 112 52 a52 52 0 0 1 -12 90 z" fill="url(#dg-nube)"/>
-  <text x="0" y="8" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">CuidaloIA</text>
-  <text x="0" y="40" text-anchor="middle" font-size="16" fill="#E6FFFA">nube · cálculos · alertas · respaldo</text>
+<g class="dg-pulso">
+  <circle r="5" fill="#0066FF"><animateMotion dur="3.2s" begin="0s" repeatCount="indefinite"><mpath href="#dg-c1"/></animateMotion></circle>
+  <circle r="5" fill="#00A38A"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#dg-c3"/></animateMotion></circle>
+  <circle r="5" fill="#E09400"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#dg-c2"/></animateMotion></circle>
 </g>
-<g transform="translate(500,440)">
-  <rect x="-86" y="-110" width="172" height="232" rx="22" fill="#0B1120"/>
-  <rect x="-72" y="-94" width="144" height="198" rx="10" fill="#fff"/>
-  <circle cx="-34" cy="-46" r="26" fill="none" stroke="#FFB020" stroke-width="8"/><circle cx="34" cy="-46" r="26" fill="none" stroke="#00D4B2" stroke-width="8"/>
-  <text x="-34" y="-40" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1120">8,6</text><text x="34" y="-40" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1120">105</text>
-  <text x="-34" y="-6" text-anchor="middle" font-size="11" fill="#5B6B82">mm</text><text x="34" y="-6" text-anchor="middle" font-size="11" fill="#5B6B82">psi</text>
-  <rect x="-58" y="12" width="116" height="12" rx="4" fill="#CBD5E1"/><rect x="-58" y="32" width="90" height="12" rx="4" fill="#CBD5E1"/>
-  <rect x="-58" y="58" width="116" height="30" rx="8" fill="#0066FF"/><text x="0" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Guardar hoja</text>
-  <rect x="-100" y="-150" width="200" height="30" rx="15" fill="#FFB020"/><text x="0" y="-130" text-anchor="middle" font-size="14" font-weight="800" fill="#0B1120">🔒 Técnico de campo</text>
+<g transform="translate(500,100)" filter="url(#dg-sombra)">
+  <rect x="-190" y="-66" width="380" height="132" rx="26" fill="url(#dg-nube)"/>
+  <circle cx="-128" cy="0" r="38" fill="#fff" fill-opacity=".16"/>
+  <g transform="translate(-128,2) scale(1.55)">${icono.nube('#fff')}</g>
+  <text x="-72" y="-6" font-size="32" font-weight="800" fill="#fff">CuidaloIA</text>
+  <text x="-72" y="24" font-size="14.5" fill="#E6FFFA">Nube · cálculos · alertas · respaldo</text>
 </g>
-${laptop(170, 450, '#0066FF')}
-${laptop(830, 450, '#00A38A')}
-<g font-size="17" font-weight="800" fill="#0B1120" text-anchor="middle">
-  <text x="170" y="560">Oficina de compras</text><text x="500" y="590">Tablet en el campo</text><text x="830" y="560">Gerencia</text>
-</g>
-<g font-size="13.5" fill="#5B6B82" text-anchor="middle">
-  <text x="170" y="582">Analista · previsión e inventario</text><text x="830" y="582">Administrador · costos y resumen IA</text>
-</g>
-<g font-size="13" font-weight="700" text-anchor="middle">
-  <rect x="170" y="262" width="190" height="26" rx="13" fill="#E8F0FF"/><text x="265" y="280" fill="#0047B3">qué comprar y cuándo</text>
-  <rect x="640" y="262" width="190" height="26" rx="13" fill="#E0FBF5"/><text x="735" y="280" fill="#00745F">costo por km · alertas</text>
-  <rect x="400" y="262" width="200" height="26" rx="13" fill="#FFF4DB"/><text x="500" y="280" fill="#8A5A00">lecturas · hoja de servicio</text>
+${chip(285, 236, 200, '#0047B3', 'qué comprar y cuándo')}
+${chip(715, 236, 250, '#00745F', 'costo por km · alertas · resumen')}
+${chip(500, 212, 250, '#8A5A00', 'lecturas · presiones · hoja de servicio')}
+${tarjeta(170, '#0066FF', '#F0F6FF', 'Oficina de compras', 'Analista · previsión e inventario', COMPRAS)}
+${tarjeta(500, '#FFB020', '#FFF8EB', 'Tablet en el campo', 'Técnico de campo · con su contraseña', TABLET, 'Guarda todo y lo sube al volver la señal')}
+${tarjeta(830, '#00A38A', '#ECFBF7', 'Gerencia', 'Administrador · costos y resumen IA', GERENCIA)}
+<g transform="translate(500,326)">
+  <rect x="-104" y="-16" width="208" height="32" rx="16" fill="#0B1120"/>
+  <g transform="translate(-80,0) scale(.8)">${icono.sinRed('#FFB020')}</g>
+  <text x="8" y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Funciona sin internet</text>
 </g>
 </svg>`
 
@@ -358,13 +396,14 @@ export function landing(): string {
 
 <section id="implementacion"><div class="envolver">
   <span class="etiqueta">Implementación</span>
-  <h2>Te acompañamos hasta que el equipo lo use solo.</h2>
-  <p class="intro">La implementación es un servicio aparte, con horas de trabajo técnico y guías por rol.</p>
+  <h2>La implementación es sencilla: <em>tu equipo la puede hacer solo.</em></h2>
+  <p class="intro">Todo lo necesario para arrancar ya viene dentro de la plataforma. Si prefieres que lo hagamos contigo, hay planes de puesta a punto a tu medida.</p>
   <div class="rejilla">
-    <div class="tarjeta"><h3>Primera carga</h3><p>Empresa, usuarios y roles, activos, compartimientos, filtros, lubricantes y neumáticos, con lo que ya tienes en papel o en Excel.</p></div>
-    <div class="tarjeta"><h3>Puesta a punto</h3><p>Lecturas iniciales, inventario por sitio, límites de velocidad, operadores con su enlace del GPS y pantalla de monitoreo.</p></div>
-    <div class="tarjeta"><h3>Capacitación por rol</h3><p>En el patio con los técnicos y en la oficina con compras y gerencia, por paquetes de horas. Con guías que se actualizan en cada versión.</p></div>
+    <div class="tarjeta"><h3>Manuales prácticos con ejemplos</h3><p>Cada operación explicada paso a paso con casos reales de una flota de camiones y maquinaria pesada: lecturas, servicios, inspección de neumáticos, combustible y valorización. Se imprimen o se guardan en PDF.</p></div>
+    <div class="tarjeta"><h3>Empresa de prueba ya cargada</h3><p>Tu cuenta trae una empresa de ejemplo con sus equipos, lubricantes, filtros, neumáticos y casos de alerta. Tu equipo practica ahí, sin miedo a dañar los datos reales.</p></div>
+    <div class="tarjeta"><h3>Ayuda en cada pantalla</h3><p>En cada operación, un “¿Cómo se hace?” explica qué anotar y por qué, con el mismo ejemplo. El técnico en el patio tiene la suya, con letra grande.</p></div>
   </div>
+  <div class="aviso" style="margin-top:22px"><b>Puesta a punto, si la prefieres.</b> Planes personalizados de implementación: primera carga de tu flota desde papel o Excel, lecturas iniciales e inventario por sitio, operadores con GPS y pantalla de monitoreo, y capacitación por rol en el patio y en la oficina.</div>
   <div class="dos" style="margin-top:34px">
     <div class="aviso"><b>Brochure.</b> Capturas y flujos principales con una flota de ejemplo: alta de la flota, servicio de lubricante, inspección de neumáticos, jornada del operador y resumen semanal. Es una referencia funcional; la plataforma se actualiza con frecuencia.</div>
     <div><a class="boton sec" href="${BROCHURE}" download>Descargar brochure (PDF)</a></div>
