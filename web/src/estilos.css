@@ -220,12 +220,17 @@ dialog.modal::backdrop { background: rgb(10 20 26 / .45); }
 
 .cola { background: var(--ambar); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .78rem; border: none; }
 
+/* Rol abreviado en la cabecera del teléfono */
+.solo-movil { display: none; }
+.rol-corto { font-size: .8rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; white-space: nowrap; }
+
 @media (max-width: 640px) {
   .llanta { width: 62px; min-height: 66px; font-size: .78rem; }
   .fila-eje { gap: 4px; }
   .fila-eje .barra { width: 20px; }
   .cabecera nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .ocultar-movil { display: none; }
+  .solo-movil { display: inline-block; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
