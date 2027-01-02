@@ -437,3 +437,10 @@
   grande; un equipo con los dos medidores pide odómetro y después horómetro. Presión, servicio y
   combustible abren los formularios de siempre, con controles agrandados (`.modo-campo`).
   Capturas por rol: `ROL=campo` en `brochure/capturar.mjs`.
+- **Campo sin internet** (Andrea, 2/ene/2027: "tiene que funcionar completamente offline"): probado
+  con el service worker y la red cortada (abre, guarda, se cierra y reabre, sube sola al volver la
+  señal; también con la sesión vencida). Con **señal mala** la app se quedaba en "Cargando…": ahora
+  `fetchConTope` (`lib/supabase.ts`) corta las consultas y la sesión a los 25 s, `sesion.tsx`
+  muestra al instante el usuario guardado en el equipo y espera a la nube como mucho 6 s
+  (`conTope`), y `main.tsx` pide `navigator.storage.persist()`. Límites: la primera vez se entra
+  con internet (usuario y copia de la flota); la versión gratis no carga sin internet.

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { conTope, supabase } from './supabase'
 import { esCuentaAjena } from './entrar'
 import type { Membresia } from './tipos'
 
@@ -53,19 +53,27 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       setCargando(false)
       return
     }
+    // Lo guardado en el equipo se muestra al instante (la tablet del campo abre sin
+    // esperar a la nube); lo de la nube lo reemplaza cuando llega
+    const previo = leerCache(s.user.id)
+    if (previo) {
+      setYo(previo)
+      setCargando(false)
+    }
     // La sesión quedó abierta con la cuenta de otra app: cada una tiene la suya
-    if (await esCuentaAjena()) {
+    if (await conTope(esCuentaAjena(), 6000).catch(() => false)) {
       await supabase.auth.signOut({ scope: 'local' })
       return
     }
     try {
-      const [perfil, sarego, gestion, membresias, terminos] = await Promise.all([
+      // Con señal mala no se espera más de 6 s: se sigue con lo guardado en el equipo
+      const [perfil, sarego, gestion, membresias, terminos] = await conTope(Promise.all([
         supabase.from('profiles').select('nombre_completo, role, debe_cambiar_password').eq('id', s.user.id).maybeSingle(),
         supabase.rpc('flota_es_sarego'),
         supabase.rpc('flota_es_gestion'),
         supabase.from('flota_usuarios').select('empresa_id, rol, activo, terminos_version, flota_empresas(nombre)').eq('user_id', s.user.id).eq('activo', true),
         supabase.rpc('flota_terminos_vigentes'),
-      ])
+      ]), navigator.onLine ? 6000 : 1500)
       for (const r of [perfil, sarego, gestion, membresias, terminos]) if (r.error) throw new Error(r.error.message)
       const nuevo: Yo = {
         id: s.user.id,
