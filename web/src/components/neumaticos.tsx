@@ -507,6 +507,9 @@ export function Inspeccion({ activo, montados: montadosReales, onCerrar }: { act
         const e = errorProfundidad([num(filas[p].p1), num(filas[p].p2), num(filas[p].p3)], profundidadMaxima(montados.get(p)!, datos.movimientos))
         if (e) throw new Error(`${nombrePosicion(p)}: ${e}`)
       }
+      // Siempre se anotan las dos presiones: la encontrada y la dejada (Andrea, 2/ene/2027)
+      const sinDejada = conDatos.filter((p) => num(filas[p].presion) != null && num(filas[p].dejada) == null)
+      if (sinDejada.length) throw new Error(`Falta cómo dejaste la presión en: ${sinDejada.map(nombrePosicion).join(', ')}.`)
       // Con alerta hay que revisar el neumático y marcar lo que se encontró
       const sinRevisar = conDatos.filter((p) => (evaluar(p)?.alertas.length ?? 0) > 0 && !filas[p].desgaste)
       if (sinRevisar.length) throw new Error(`Revisa y marca lo que encontraste en: ${sinRevisar.map(nombrePosicion).join(', ')}.`)
@@ -535,7 +538,7 @@ export function Inspeccion({ activo, montados: montadosReales, onCerrar }: { act
           neumatico_id: n.id,
           posicion: p,
           presion_psi: num(f.presion),
-          presion_dejada_psi: num(f.dejada) ?? num(f.presion),
+          presion_dejada_psi: num(f.presion) == null ? null : num(f.dejada),
           presion_ideal_psi: n.presion_ideal_psi,
           profundidades_mm: profundidades.length ? profundidades : null,
           profundidad_min_mm: minimo(profundidades),

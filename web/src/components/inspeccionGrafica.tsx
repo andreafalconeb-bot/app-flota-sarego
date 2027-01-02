@@ -219,6 +219,7 @@ export function InspeccionGrafica({ activo, montados, posiciones, filas, set, ma
       criticas: ms.filter((m) => m.estado === 'critico').length,
       alertas: ms.filter((m) => m.estado === 'alerta').length,
       porRevisar: posiciones.filter((p) => (evaluar?.(p)?.alertas.length ?? 0) > 0 && !filas[p].desgaste).length,
+      sinDejada: posiciones.filter((p) => num(filas[p].presion) != null && num(filas[p].dejada) == null).length,
     }
   }, [posiciones, filas, montados, evaluar])
 
@@ -232,6 +233,7 @@ export function InspeccionGrafica({ activo, montados, posiciones, filas, set, ma
         <span><b>{resumen.medidas}</b> de {posiciones.length} medidos</span>
         {resumen.criticas > 0 && <span className="pill critico">⚠ {resumen.criticas} críticos</span>}
         {resumen.alertas > 0 && <span className="pill alerta">● {resumen.alertas} por revisar</span>}
+        {resumen.sinDejada > 0 && <span className="pill alerta">✋ {resumen.sinDejada} sin la presión dejada</span>}
         {resumen.porRevisar > 0 && <span className="pill critico">🔍 {resumen.porRevisar} con desgaste por chequear</span>}
         <span className="sec">Toca un neumático en la planta para medirlo.</span>
       </div>
@@ -279,25 +281,33 @@ export function InspeccionGrafica({ activo, montados, posiciones, filas, set, ma
                   className="entrada-grande"
                   inputMode="decimal"
                   value={f.presion}
-                  onChange={(e) => set(elegida, 'presion', e.target.value)}
+                  onChange={(e) => {
+                    // Si había marcado "la dejé igual", la dejada sigue a la encontrada
+                    if (f.dejada && f.dejada === f.presion) set(elegida, 'dejada', e.target.value)
+                    set(elegida, 'presion', e.target.value)
+                  }}
                   onKeyDown={(e) => e.key === 'Enter' && refs[0].current?.focus()}
                 />
               </label>
-              {(m.ep === 'alerta' || m.ep === 'critico') && (
-                <div className="aviso chico pila" style={{ gap: 6, width: '100%' }}>
-                  <b>¿La ajustaste?</b>
-                  <span className="sec">La encontrada queda registrada: es con la que rodó el vehículo.</span>
+              {m.presion != null && (
+                <div className={(num(f.dejada) == null ? 'aviso ' : '') + 'chico pila'} style={{ gap: 6, width: '100%' }}>
+                  <b>¿Cómo la dejaste?</b>
+                  <span className="sec">Se anotan las dos: la encontrada (con la que rodó) y la que dejaste.</span>
                   <div className="fila">
-                    {n.presion_ideal_psi != null && (
+                    <button type="button" className={'chico' + (f.dejada !== '' && num(f.dejada) === m.presion ? ' primario' : '')} onClick={() => set(elegida, 'dejada', f.presion)}>
+                      La dejé igual ({m.presion})
+                    </button>
+                    {n.presion_ideal_psi != null && n.presion_ideal_psi !== m.presion && (
                       <button type="button" className={'chico' + (num(f.dejada) === n.presion_ideal_psi ? ' primario' : '')} onClick={() => set(elegida, 'dejada', String(n.presion_ideal_psi))}>
                         Ajusté a la ideal ({n.presion_ideal_psi})
                       </button>
                     )}
-                    <input inputMode="decimal" placeholder="Dejada (psi)" aria-label="Presión dejada" value={f.dejada} onChange={(e) => set(elegida, 'dejada', e.target.value)} style={{ maxWidth: 120 }} />
-                    {f.dejada && <button type="button" className="chico" onClick={() => set(elegida, 'dejada', '')}>No la ajusté</button>}
+                    <input inputMode="decimal" placeholder="Otra (psi)" aria-label="Presión dejada" value={f.dejada} onChange={(e) => set(elegida, 'dejada', e.target.value)} style={{ maxWidth: 120 }} />
                   </div>
-                  {num(f.dejada) != null && (
+                  {num(f.dejada) != null ? (
                     <span>Quedó en <b>{f.dejada} psi</b> · {TEXTO_PRESION[estadoPresion(num(f.dejada), n.presion_ideal_psi)]}</span>
+                  ) : (
+                    <span style={{ color: 'var(--critico)', fontWeight: 600 }}>Falta: marca cómo la dejaste.</span>
                   )}
                 </div>
               )}

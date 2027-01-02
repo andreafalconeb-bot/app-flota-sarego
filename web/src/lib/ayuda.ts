@@ -84,7 +84,7 @@ export const AYUDAS: Record<ClaveAyuda, Ayuda> = {
     pasos: [
       'Hazla frente al equipo, con la tablet o el teléfono. Mide la presión en frío: antes de rodar o con 3 horas parado.',
       'Escribe primero el odómetro u horómetro de hoy (obligatorio) y toca "Empezar la inspección".',
-      'En cada posición anota la presión que encontraste y la que dejaste al ajustar.',
+      'En cada posición anota la presión que encontraste y cómo la dejaste: igual, a la ideal u otra. La app no guarda sin las dos.',
       'Anota la profundidad de 3 ranuras (exterior, centro e interior), en mm enteros, y el estado de la válvula.',
       'Si salta una alerta (desgaste irregular, duales con más de 3 mm de diferencia, profundidad que sube), revisa ese neumático en el momento y marca lo que encontraste.',
       'Toca "Guardar inspección".',
