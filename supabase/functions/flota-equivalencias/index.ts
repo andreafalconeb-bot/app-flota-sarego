@@ -23,12 +23,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { normalizar, validarPropuestas, type Fuente } from './validar.ts'
 
-const MODELOS = [Deno.env.get('GEMINI_MODELO') || 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']
+// flash-lite primero: la tarea es copiar lo que dicen las fuentes y respondió en 1 s; gemini-3.8-flash
+// pasó de 40 s sin responder (2/ene/2027).
+const MODELOS = [Deno.env.get('GEMINI_MODELO') || 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash']
 const TEMPORAL = new Set([429, 500, 502, 503, 504])
 const DIAS_CACHE = 30
 // Topes (Andrea, 2/ene/2027: "se tarda mucho"; la primera búsqueda llegó al corte de 150 s de Supabase)
 const TOPE_TAVILY_MS = 20_000
-const TOPE_GEMINI_MS = 40_000
+const TOPE_GEMINI_MS = 30_000
 const TOPE_TOTAL_MS = 110_000
 
 const respuesta = (cuerpo: unknown, estado = 200) =>
