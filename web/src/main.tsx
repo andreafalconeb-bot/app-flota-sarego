@@ -10,6 +10,9 @@ import { instalarCalculoAlSalir } from './components/ui'
 instalarActualizacion()
 // Operaciones en los campos numéricos: al salir del campo queda el resultado
 instalarCalculoAlSalir()
+// La copia de la flota y los cambios sin subir viven en el equipo: se pide que el
+// navegador no los borre si le falta espacio (la tablet de campo trabaja sin señal)
+void navigator.storage?.persist?.().catch(() => false)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
