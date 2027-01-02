@@ -25,6 +25,10 @@
   código y en estas notas el nombre interno sigue igual (`esSarego`,
   `flota_es_sarego`, "personal de SAREGO").
 
+- **FASE PREPARATORIA: NO HAY NINGÚN CLIENTE ACTIVO** (Andrea, 2/ene/2027: "recuerda todo el tiempo").
+  Todo lo que hay en la base es de prueba o de demostración. Nada de lo que se decida debe suponer
+  clientes reales, usuarios que molestar ni historia que cuidar (p. ej., subir la versión de los términos
+  no afecta a nadie). Cuando entre el primer cliente real, Andrea lo dirá y se quita esta nota.
 - **TODO ES DE PRUEBA** (Andrea, 31/dic/2026): los vehículos, conductores, viajes,
   posiciones y alertas que hay hoy en la base **no son reales**. DISTRIBUIDORA SAREGO:
   sa001, SA002, SA003, sa004 y sus 4 conductores;
@@ -467,3 +471,20 @@
   campamento de ese momento (`flota_ordenes.sitio_id`); reabrir para corregir. Resumen por centro de
   costo y cuenta, y CSV para Excel (`;`, coma decimal, solo lo valorizado). La base no deja al técnico
   de campo valorizar, reabrir ni borrar una orden valorizada (`flota_orden_valorizacion`).
+- **Empresa DEMO: INVERSIONES EL PROGRESO (DEMO)** (Andrea, 2/ene/2027): "usaremos este cliente y estos
+  equipos para el manual y para las pruebas". Base cuidalo-ia, plan pago, sucursal 03, Puerto Ordaz (Patio,
+  CC-100) y Mina El Callao (CC-200). 7 equipos: IP-101 y IP-102 volteos (Mack, International), IP-103 cisterna
+  Mack, IP-201 Cat 773G (horas), IP-202 Volvo A40G (km y horas), IP-301 Cat 966M, IP-401 Komatsu PC350LC-8.
+  Fluidos solo Mobil; filtros del fabricante. Casos armados: IP-301 cambio de motor vencido por 30 h, IP-101
+  próximo, IP-101 eje 2 der. ext. en 2 mm, IP-102 3DI a 75 de 100 psi, IP-201 duales con 5 mm de diferencia.
+  Usuarios de los 4 roles con correo `@elprogreso.example` (no reciben correo); las claves y los enlaces de los
+  operadores y del monitor **no van al repo**: se le entregaron a Andrea. Operadores asignados solo el 2/ene/2027.
+- **Ayuda en cada operación y manual** (Andrea, 2/ene/2027: "toda la app deberá tener ayudas y explicaciones en
+  cada momento de las operaciones y usarán el ejemplo del DEMO"): una sola fuente, `lib/ayuda.ts` (con
+  pruebas: sin SAREGO ni "chofer"). El panel plegable "¿Cómo se hace?" (`components/ayuda.tsx`, prop `ayuda`
+  de `Modal`) y el manual imprimible `/ayuda` (`pages/Manual.tsx`, menú "Ayuda", también para el técnico de
+  campo) salen de ahí. Los ejemplos usan Inversiones El Progreso y sus números tienen que cuadrar con lo
+  cargado. Primeras: lectura, lectura en la tablet, servicio, inspección de neumáticos, combustible y
+  valorización. Una pantalla nueva suma su clave a `AYUDAS` y a `ORDEN_MANUAL`.
+- **Términos versión 5** (Andrea, 2/ene/2027; separacion/cuidalo/0011): sin "sus vendedores y sus gerentes
+  comerciales no los ven". Usuarios tampoco lo dice ya.

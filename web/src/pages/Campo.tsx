@@ -14,6 +14,7 @@ import type { Activo } from '../lib/tipos'
 import { FormCarga, FormServicio } from '../components/formularios'
 import { Inspeccion } from '../components/neumaticos'
 import { mensajeError } from '../components/ui'
+import { PanelAyuda } from '../components/ayuda'
 
 type Accion = 'lectura' | 'presion' | 'servicio' | 'combustible' | 'cauchos' | 'equipo'
 
@@ -229,6 +230,7 @@ export function LecturaGrande({ activo, onOtra, onInicio }: { activo: Activo; on
           {pasos.length > 1 && ` · paso ${paso + 1} de ${pasos.length}`}
         </p>
       </div>
+      <PanelAyuda clave="lectura_campo" grande />
       <div className={'campo-pantalla' + (aviso?.tipo === 'error' ? ' mal' : '')} aria-live="polite">
         {texto ? texto.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : <span className="sec">Escribe los {un === 'km' ? 'km' : 'horas'}</span>} <small>{un}</small>
       </div>

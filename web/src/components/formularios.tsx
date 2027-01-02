@@ -184,6 +184,7 @@ export function FormLectura({ activo, abierto, onCerrar }: { activo: Activo; abi
     <Modal
       abierto={abierto}
       titulo={`Lectura de ${activo.codigo}`}
+      ayuda="lectura"
       onCerrar={onCerrar}
       pie={
         <Pie
@@ -701,6 +702,7 @@ export function FormServicio({ activo, compId, filtroInicial, abierto, onCerrar 
   return (
     <Modal
       abierto={abierto}
+      ayuda="servicio"
       titulo={inicial ? `Cambio de filtro ${inicial.marca} ${inicial.referencia} — ${activo.codigo}` : desdeComp ? `${grasa === 'refrigerante' ? 'Refrigerante' : `${COMPONENTES[enUso!.componente] ?? enUso!.componente}: ${fluido.nombre.toLowerCase()}`} — ${activo.codigo}` : `Servicio de fluidos — ${activo.codigo}`}
       onCerrar={onCerrar}
       pie={
@@ -959,6 +961,7 @@ export function FormCarga({ activo, abierto, onCerrar }: { activo: Activo; abier
     <Modal
       abierto={abierto}
       titulo={`Carga de combustible — ${activo.codigo}`}
+      ayuda="combustible"
       onCerrar={onCerrar}
       pie={
         <Pie

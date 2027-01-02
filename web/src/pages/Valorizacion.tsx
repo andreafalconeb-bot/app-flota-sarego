@@ -9,6 +9,7 @@ import type { Costo } from '../lib/tipos'
 import { CLASES, csvContable, cuentaSugerida, ordenesDelPeriodo, resumenContable, valorizar, type Valorizacion as V } from '../lib/valorizacion'
 import { CampoMonto, type MontoEnDolares } from '../components/costoCompleto'
 import { Campo, ErrorMsg, Modal, Pill, Selector, Vacio, mensajeError } from '../components/ui'
+import { PanelAyuda } from '../components/ayuda'
 
 const primeroDelMes = () => hoyISO().slice(0, 8) + '01'
 
@@ -50,6 +51,7 @@ export default function Valorizacion() {
         Cada orden de servicio (una hoja) suma sus materiales, que ya traen su costo, y la mano de obra que la oficina anota con el analista.
         Al marcarla <b>valorizada</b> queda en su campamento (centro de costo) y sale en el archivo para contabilidad.
       </p>
+      <PanelAyuda clave="valorizacion" />
 
       <section className="tarjeta fila" style={{ flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
         <Campo etiqueta="Desde"><input type="date" value={desde} onChange={(x) => setDesde(x.target.value)} /></Campo>
@@ -134,7 +136,7 @@ function Orden({ v, onCerrar }: { v: V; onCerrar: () => void }) {
   }
 
   return (
-    <Modal abierto titulo={`${etiquetaOrden(w.orden)} · ${w.activo?.codigo ?? ''} · ${fecha(w.orden.fecha)}`} onCerrar={onCerrar} ancho="grande"
+    <Modal abierto ayuda="valorizacion" titulo={`${etiquetaOrden(w.orden)} · ${w.activo?.codigo ?? ''} · ${fecha(w.orden.fecha)}`} onCerrar={onCerrar} ancho="grande"
       pie={<>
         <ErrorMsg error={error} />
         {w.valorizada

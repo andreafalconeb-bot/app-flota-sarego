@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { esOperacion, evaluarExpresion } from '../lib/calculos'
+import type { ClaveAyuda } from '../lib/ayuda'
+import { PanelAyuda } from './ayuda'
 
 export function Pill({ tono, children }: { tono?: 'acento' | 'ok' | 'alerta' | 'critico' | 'ambar'; children: ReactNode }) {
   return <span className={'pill' + (tono ? ' ' + tono : '')}>{children}</span>
@@ -18,8 +20,10 @@ export function ErrorMsg({ error }: { error: string | null | undefined }) {
   return <div className="aviso error" role="alert">{sinMarcaDistribuidor(error)}</div>
 }
 
-export function Modal({ abierto, titulo, onCerrar, children, pie, ancho }: {
+export function Modal({ abierto, titulo, onCerrar, children, pie, ancho, ayuda }: {
   ancho?: 'grande'
+  /** Panel "¿Cómo se hace?" arriba del contenido (lib/ayuda.ts) */
+  ayuda?: ClaveAyuda
   abierto: boolean
   titulo: string
   onCerrar: () => void
@@ -41,7 +45,7 @@ export function Modal({ abierto, titulo, onCerrar, children, pie, ancho }: {
             <h2>{titulo}</h2>
             <button className="chico" onClick={onCerrar} aria-label="Cerrar">✕</button>
           </div>
-          <div className="modal-cuerpo">{children}</div>
+          <div className="modal-cuerpo">{ayuda && <PanelAyuda clave={ayuda} />}{children}</div>
           {pie && <div className="modal-pie">{pie}</div>}
         </>
       )}

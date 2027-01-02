@@ -68,6 +68,7 @@ export default function Layout() {
           )}
           {e.esAdminEmpresa && <NavLink to={`${base}/mi-empresa`}>Mi empresa</NavLink>}
           {e.esAdminEmpresa && <NavLink to={`${base}/usuarios`}>Usuarios</NavLink>}
+          <NavLink to={`${base}/ayuda`}>{e.esCampo ? '❓ Ayuda' : 'Ayuda'}</NavLink>
           {e.rol === 'sarego' && yo?.esGestion && <NavLink to={`${base}/empresa`}>Empresa</NavLink>}
         </nav>
         <div className="usuario">
@@ -133,5 +134,5 @@ export default function Layout() {
 /** Lo que abre el técnico de campo: inicio, activos (con su ficha) y neumáticos. */
 export function rutaDeCampo(ruta: string): boolean {
   const resto = ruta.replace(/^\/e\/[^/]+/, '')
-  return resto === '' || resto === '/' || /^\/(activos|neumaticos)(\/|$)/.test(resto)
+  return resto === '' || resto === '/' || /^\/(activos|neumaticos|ayuda)(\/|$)/.test(resto)
 }

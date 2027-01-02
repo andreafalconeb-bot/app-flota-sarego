@@ -124,8 +124,7 @@ function Ingenieros({ empresaId, esCliente }: { empresaId: string; esCliente: bo
     <section className="tarjeta pila">
       <h2>Asesoría de tu distribuidor</h2>
       <span className="sec chico">
-        Nadie de tu distribuidor ve los datos de tu empresa si tú no lo autorizas. Si quieres que un ingeniero te asesore, autorízalo aquí.
-        Los vendedores y gerentes comerciales no pueden recibir acceso.
+        Si quieres que un ingeniero de tu distribuidor te asesore, autorízalo aquí. Verá los datos de tu empresa y podrá cargar información técnica hasta que le quites el acceso.
       </span>
       <ErrorMsg error={errorCarga ?? error} />
       {datos && datos.length === 0 && <span className="chico">Tu distribuidor todavía no te ha asignado un ingeniero.</span>}
