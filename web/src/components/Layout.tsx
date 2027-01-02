@@ -5,7 +5,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../lib/sesion'
 import { useEmpresa } from '../lib/empresa'
 import { fechaHora } from '../lib/formato'
-import { ROLES } from '../lib/catalogos'
+import { ROLES, ROLES_CORTO } from '../lib/catalogos'
 import { Cargando, Pill } from './ui'
 
 import { ListaMedidas } from './medidaNeumatico'
@@ -83,6 +83,9 @@ export default function Layout() {
           </button>
           <span className="ocultar-movil">
             {yo?.nombre} · {e.rol === 'sarego' ? (yo?.esGestion ? 'Administrador de Cuídalo IA' : 'Ingeniero autorizado') : e.rol ? ROLES[e.rol] : ''}
+          </span>
+          <span className="solo-movil rol-corto" title={yo?.nombre ?? undefined}>
+            {e.rol === 'sarego' ? (yo?.esGestion ? 'Admin app' : 'Ingeniero') : e.rol ? ROLES_CORTO[e.rol] : ''}
           </span>
           <button className="chico" onClick={() => void salir()}>Salir</button>
         </div>

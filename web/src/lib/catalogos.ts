@@ -125,6 +125,8 @@ export const VALVULAS: Mapa = { ok: 'Bien', sin_tapa: 'Sin tapa', danada: 'Daña
 
 /** 'operador' se muestra Analista (Andrea, 2/ene/2027): "operador" es el conductor del portal */
 export const ROLES: Mapa = { admin: 'Administrador', operador: 'Analista', campo: 'Técnico de campo', consulta: 'Solo consulta' }
+/** Rol abreviado para la cabecera del teléfono */
+export const ROLES_CORTO: Mapa = { admin: 'Admin', operador: 'Analista', campo: 'Técnico', consulta: 'Consulta' }
 export const ROLES_AYUDA: Mapa = {
   admin: 'Todo, incluidos usuarios y borrar registros.',
   operador: 'Carga y ve todo: costos, compras, informes. No administra usuarios.',
