@@ -765,8 +765,8 @@ describe('alertaViaje (rastreo GPS)', () => {
 describe('sinMarcaDistribuidor', () => {
   it('cambia el nombre del distribuidor en los mensajes de la base', async () => {
     const { sinMarcaDistribuidor } = await import('../components/ui')
-    expect(sinMarcaDistribuidor('La versión gratis de Flota SAREGO admite hasta 10 activos. Pídele a SAREGO la versión completa.'))
-      .toBe('La versión gratis de Cuídalo IA admite hasta 10 activos. Pídele a tu distribuidor la versión completa.')
+    expect(sinMarcaDistribuidor('La versión gratis de Flota SAREGO admite hasta 3 activos. Pídele a SAREGO la versión completa.'))
+      .toBe('La versión gratis de Cuídalo IA admite hasta 3 activos. Pídele a tu distribuidor la versión completa.')
     expect(sinMarcaDistribuidor('Ese dato lo cambia SAREGO')).toBe('Ese dato lo cambia tu distribuidor')
     expect(sinMarcaDistribuidor('Esta empresa todavía no está ligada a SAREGO para los análisis de aceite. Pídeselo a tu ingeniero de SAREGO.'))
       .toBe('Esta empresa todavía no está ligada a tu distribuidor para los análisis de aceite. Pídeselo a tu distribuidor.')

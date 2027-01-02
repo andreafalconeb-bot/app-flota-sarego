@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { enRanura } from './ranura'
 import type { Session } from '@supabase/supabase-js'
 import { conTope, supabase } from './supabase'
 import { esCuentaAjena } from './entrar'
@@ -28,7 +29,7 @@ interface Sesion {
 }
 
 const Ctx = createContext<Sesion | null>(null)
-const CLAVE_CACHE = 'flota-sesion:'
+const CLAVE_CACHE = enRanura('flota-sesion') + ':'
 
 /** Lo de la sesión queda guardado para poder entrar sin internet (versión pago). */
 function leerCache(id: string): Yo | null {

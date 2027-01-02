@@ -261,7 +261,7 @@ const FAQ: [string, string][] = [
   ['¿Qué hace el técnico de campo con la tablet?', 'Entra con su usuario y contraseña y carga lo que pasa en el patio: lecturas, presiones y desgastes de los neumáticos, la hoja de servicio (combustible, rotaciones, montajes, envíos y retiros de reencauche, cambios de lubricante y filtros). No ve costos, informes ni usuarios.'],
   ['¿Puedo llevarme mis datos?', 'Sí. El administrador de tu empresa descarga en cualquier momento un archivo con todos los registros de la flota, sin pedir permiso a nadie.'],
   ['¿El GPS sigue a los operadores fuera del trabajo?', 'No. Solo se guardan posiciones con una jornada o un viaje abierto. Lo que el teléfono envía después se descarta, y las posiciones se borran a los 90 días.'],
-  ['¿Cómo se licencia?', 'Por activo, con una versión gratuita de hasta 10 activos en la nube y una versión completa con todas las funciones. Para flotas grandes hay convenios. Te cotizamos según tu flota.'],
+  ['¿Cómo se licencia?', 'Por activo, con una versión gratuita de hasta 3 activos en la nube y una versión completa con todas las funciones. Para flotas grandes hay convenios. Te cotizamos según tu flota.'],
   ['¿Qué es Sarego Industrial para CuidaloIA?', 'Es el Canal Autorizado e Integrador Oficial de CuidaloIA en Venezuela: licenciamiento, implementación y capacitación.'],
 ]
 
@@ -277,7 +277,7 @@ function jsonld() {
     description: DESCRIPCION,
     inLanguage: 'es',
     offers: [
-      { '@type': 'Offer', name: 'Gratis', price: '0', priceCurrency: 'USD', description: 'Hasta 10 activos, en la nube' },
+      { '@type': 'Offer', name: 'Gratis', price: '0', priceCurrency: 'USD', description: 'Hasta 3 activos, en la nube' },
       { '@type': 'Offer', name: 'Completa', description: 'Licencia por activo, cotizada según la flota' },
     ],
     publisher: { '@type': 'Organization', name: 'CuidaloIA', url: 'https://cuidaloia.com/', logo: 'https://cuidaloia.com/isotipo.svg' },
@@ -415,7 +415,7 @@ export function landing(): string {
   <h2>Licencia por activo.</h2>
   <p class="intro">Empieza gratis. Los precios de la versión completa se cotizan según el tamaño y el tipo de flota.</p>
   <div class="rejilla">
-    <div class="tarjeta plan"><h3>Gratis</h3><div class="para">Para ordenar la flota</div><ul class="lista"><li>Hasta 10 activos</li><li>En la nube, con internet</li><li>Lecturas, servicios, neumáticos y costos básicos</li></ul><p class="precio">US$ 0</p></div>
+    <div class="tarjeta plan"><h3>Gratis</h3><div class="para">Para ordenar la flota</div><ul class="lista"><li>Hasta 3 activos</li><li>En la nube, con internet</li><li>Lecturas, servicios, neumáticos y costos básicos</li></ul><p class="precio">US$ 0</p></div>
     <div class="tarjeta plan destacado"><h3>Completa</h3><div class="para">Para operar y prevenir</div><ul class="lista"><li>Tablet y teléfono sin señal</li><li>Inventario de lubricantes y filtros, previsión de compras</li><li>GPS del operador, emergencias y monitoreo</li><li>Costo por km completo y calculadora de flete</li><li>Resumen semanal con IA</li></ul><p class="precio">Por activo · a cotizar</p></div>
     <div class="tarjeta plan"><h3>Convenios</h3><div class="para">Flotas grandes y grupos</div><ul class="lista"><li>Precio por volumen</li><li>Paquetes de implementación y capacitación</li><li>Con un canal autorizado</li></ul><p class="precio">A convenir</p></div>
   </div>

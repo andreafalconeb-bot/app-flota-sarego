@@ -266,7 +266,7 @@ export function FormActivo({ activo, abierto, onCerrar, onCreado }: {
   const { error, enviando, enviar } = useEnvio(onCerrar)
   const nuevo = !activo
   const activos = datos.activos.filter((a) => a.activo).length
-  const sinCupo = nuevo && empresa?.plan === 'gratis' && activos >= (empresa?.max_activos ?? 10)
+  const sinCupo = nuevo && empresa?.plan === 'gratis' && activos >= (empresa?.max_activos ?? 3)
 
   const cambiarTipo = (tipo: string) => {
     const pesado = !['carro', 'pickup', 'camion', 'autobus_mediano', 'autobus_grande', 'cisterna'].includes(tipo)

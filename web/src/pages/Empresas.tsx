@@ -221,7 +221,7 @@ function NuevaEmpresa({ abierto, yoId, personas, onCerrar, onCreada }: {
         <input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} />
       </Campo>
       <p className="sec chico" style={{ margin: 0 }}>
-        Empieza en la versión gratis (hasta 10 activos). Se pasa a la versión completa desde “Empresa”.
+        Empieza en la versión gratis (hasta 3 activos). Se pasa a la versión completa desde “Empresa”.
       </p>
       <ErrorMsg error={error} />
     </Modal>

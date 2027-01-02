@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { enRanura } from './ranura'
 import { supabase } from './supabase'
 import { useSesion } from './sesion'
 import { alCambiar, borrarRechazos, cola, leerCopia, leerMeta, nuevoId, olvidarEmpresa, parcharLocal, registrarCambio, sincronizar, subirCola, type Rechazo } from './datos'
@@ -40,7 +41,7 @@ interface EstadoEmpresa {
 }
 
 const Ctx = createContext<EstadoEmpresa | null>(null)
-const CLAVE_EMPRESA = 'flota-empresa:'
+const CLAVE_EMPRESA = enRanura('flota-empresa') + ':'
 
 function empresaGuardada(id: string): Empresa | null {
   try {
