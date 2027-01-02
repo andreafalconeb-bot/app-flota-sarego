@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { entrar } from '../lib/entrar'
-import { ErrorMsg } from '../components/ui'
+import { ErrorMsg, CampoClave } from '../components/ui'
 import OlvideClave from './OlvideClave'
 import { useNavigate } from 'react-router-dom'
 import { tokenDeEnlace } from './PortalChofer'
@@ -46,11 +46,11 @@ export default function Login() {
         </div>
         <label className="campo">
           <span>Correo</span>
-          <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input id="email" type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="campo">
           <span>Contraseña</span>
-          <input id="clave" type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
+          <CampoClave id="clave" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
         </label>
         <ErrorMsg error={error} />
         <button className="primario" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>

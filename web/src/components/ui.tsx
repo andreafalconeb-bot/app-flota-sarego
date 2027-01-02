@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type InputHTMLAttributes } from 'react'
 import { esOperacion, evaluarExpresion } from '../lib/calculos'
 import type { ClaveAyuda } from '../lib/ayuda'
 import { PanelAyuda } from './ayuda'
@@ -213,4 +213,17 @@ export function instalarCalculoAlSalir() {
     escribir.call(el, String(Math.round(r * 10000) / 10000))
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
+}
+
+/** Campo de contraseña con el ojo para ver lo que se escribió. */
+export function CampoClave(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [ver, setVer] = useState(false)
+  return (
+    <span className="campo-clave">
+      <input {...props} type={ver ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <button type="button" className="ojo" onClick={() => setVer(!ver)} aria-label={ver ? 'Ocultar contraseña' : 'Ver contraseña'} title={ver ? 'Ocultar contraseña' : 'Ver contraseña'}>
+        {ver ? '🙈' : '👁'}
+      </button>
+    </span>
+  )
 }

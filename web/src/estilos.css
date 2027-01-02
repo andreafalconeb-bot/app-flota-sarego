@@ -618,3 +618,8 @@ td.num, th.num { white-space: nowrap; }
   .manual-seccion { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
   .ayuda-panel { display: none; }
 }
+
+/* Contraseña con el ojo (CampoClave) */
+.campo-clave { position: relative; display: block; }
+.campo-clave input { width: 100%; padding-right: 48px; }
+.campo-clave .ojo { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: none; background: transparent; font-size: 1.2rem; padding: 4px 8px; cursor: pointer; line-height: 1; }

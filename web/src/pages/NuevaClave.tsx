@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { ErrorMsg } from '../components/ui'
+import { ErrorMsg, CampoClave } from '../components/ui'
 
 /**
  * Llega desde el correo de "¿Olvidaste tu contraseña?" (Edge Function
@@ -73,11 +73,11 @@ export default function NuevaClave() {
           <p className="sec chico" style={{ margin: 0 }}>Al guardar se cierra tu sesión en los demás equipos.</p>
           <label className="campo">
             <span>Contraseña nueva</span>
-            <input type="password" autoComplete="new-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
+            <CampoClave autoComplete="new-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
           </label>
           <label className="campo">
             <span>Repítela</span>
-            <input type="password" autoComplete="new-password" required value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+            <CampoClave autoComplete="new-password" required value={repetir} onChange={(e) => setRepetir(e.target.value)} />
           </label>
           <ErrorMsg error={error} />
           <button className="primario" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar y entrar'}</button>
