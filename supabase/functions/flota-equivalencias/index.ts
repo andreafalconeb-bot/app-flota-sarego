@@ -26,6 +26,10 @@ import { normalizar, validarPropuestas, type Fuente } from './validar.ts'
 const MODELOS = [Deno.env.get('GEMINI_MODELO') || 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']
 const TEMPORAL = new Set([429, 500, 502, 503, 504])
 const DIAS_CACHE = 30
+// Topes (Andrea, 2/ene/2027: "se tarda mucho"; la primera búsqueda llegó al corte de 150 s de Supabase)
+const TOPE_TAVILY_MS = 20_000
+const TOPE_GEMINI_MS = 40_000
+const TOPE_TOTAL_MS = 110_000
 
 const respuesta = (cuerpo: unknown, estado = 200) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -35,6 +39,7 @@ async function tavily(query: string) {
     method: 'POST',
     headers: { Authorization: `Bearer ${Deno.env.get('TAVILY_API_KEY')}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, search_depth: 'advanced', max_results: 6, include_raw_content: false }),
+    signal: AbortSignal.timeout(TOPE_TAVILY_MS),
   })
   if (!r.ok) throw new Error(`Tavily respondió ${r.status}: ${(await r.text()).slice(0, 200)}`)
   return await r.json()
@@ -64,7 +69,7 @@ async function buscar(marca: string, referencia: string): Promise<Fuente[]> {
   return [...fuentes.values()].slice(0, 18)
 }
 
-async function gemini(marca: string, referencia: string, fuentes: Fuente[]) {
+async function gemini(marca: string, referencia: string, fuentes: Fuente[], limite: number) {
   const texto = fuentes.map((f, i) => `[${i + 1}] ${f.titulo}\nURL: ${f.url}\n${f.texto}`).join('\n\n---\n\n')
   const pedido = `Filtro buscado: marca "${marca}", referencia "${referencia}".
 
@@ -83,12 +88,24 @@ Responde solo con JSON: {"equivalencias":[{"marca":"...","referencia":"...","fue
   let ultimo = ''
   for (const m of [...new Set(MODELOS)]) {
     for (let intento = 0; intento < 2; intento++) {
+      const queda = limite - Date.now()
+      if (queda < 5000) throw new Error(ultimo || 'La IA tardó demasiado. Prueba de nuevo en un rato.')
       if (intento) await new Promise((ok) => setTimeout(ok, 2000))
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-        method: 'POST',
-        headers: { 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY')!, 'Content-Type': 'application/json' },
-        body: cuerpo,
-      })
+      const t0 = Date.now()
+      let r: Response
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+          method: 'POST',
+          headers: { 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY')!, 'Content-Type': 'application/json' },
+          body: cuerpo,
+          signal: AbortSignal.timeout(Math.min(TOPE_GEMINI_MS, queda - 2000)),
+        })
+      } catch (e) {
+        ultimo = `Gemini (${m}) no respondió a tiempo`
+        console.log(`equivalencias: ${ultimo} (${Date.now() - t0} ms)`, e instanceof Error ? e.name : '')
+        break
+      }
+      console.log(`equivalencias: Gemini ${m} ${r.status} en ${Date.now() - t0} ms`)
       if (r.ok) {
         const json = await r.json()
         const t = (json.candidates?.[0]?.content?.parts ?? []).map((x: { text?: string }) => x.text ?? '').join('')
@@ -140,8 +157,13 @@ Deno.serve(async (req) => {
         return respuesta({ error: 'Faltan las claves de IA en Supabase (Edge Functions → Secrets): TAVILY_API_KEY y GEMINI_API_KEY.' }, 500)
       }
       try {
+        const limite = Date.now() + TOPE_TOTAL_MS
+        let t0 = Date.now()
         const fuentes = await buscar(marca, referencia)
-        const propuestas = await gemini(marca, referencia, fuentes)
+        console.log(`equivalencias: Tavily ${fuentes.length} fuentes en ${Date.now() - t0} ms`)
+        t0 = Date.now()
+        const propuestas = await gemini(marca, referencia, fuentes, limite)
+        console.log(`equivalencias: ${Array.isArray(propuestas) ? propuestas.length : 0} propuestas en ${Date.now() - t0} ms`)
         const aceptadas = validarPropuestas({ marca, referencia }, propuestas, fuentes)
         if (aceptadas.length) {
           await admin.from('flota_filtro_equivalencias').upsert(
