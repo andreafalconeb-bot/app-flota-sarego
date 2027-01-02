@@ -507,6 +507,8 @@ export function profundidadMaxima(
 
 /** Texto de error si alguna profundidad pasa la máxima, o null. */
 export function errorProfundidad(valores: (number | null)[], maxima: number | null): string | null {
+  const decimales = valores.filter((v): v is number => v != null && !Number.isInteger(v))
+  if (decimales.length) return `La profundidad va en mm enteros, sin decimales (Andrea, 2/ene/2027): anotaste ${decimales.map((v) => String(v).replace('.', ',')).join(', ')} mm.`
   if (maxima == null) return null
   const mal = valores.filter((v): v is number => v != null && v > maxima)
   return mal.length ? `No puede pasar de ${maxima} mm (profundidad de nuevo); anotaste ${mal.join(', ')} mm.` : null

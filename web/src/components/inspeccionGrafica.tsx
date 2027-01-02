@@ -310,7 +310,7 @@ export function InspeccionGrafica({ activo, montados, posiciones, filas, set, ma
                     <span>Ranura {j + 1} · mm</span>
                     <input
                       ref={refs[j]}
-                      inputMode="decimal"
+                      inputMode="numeric"
                       value={f[k]}
                       onChange={(e) => set(elegida, k, e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (j < 2 ? refs[j + 1].current?.focus() : siguiente())}

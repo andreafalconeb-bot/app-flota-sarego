@@ -252,6 +252,7 @@ describe('profundidadMaxima', () => {
     expect(errorProfundidad([14, 15, null], 14)).toMatch(/No puede pasar de 14 mm/)
     expect(errorProfundidad([14, 12], 14)).toBeNull()
     expect(errorProfundidad([20], null)).toBeNull()
+    expect(errorProfundidad([8.5, 9], null)).toMatch(/mm enteros.*8,5 mm/)
   })
 })
 
