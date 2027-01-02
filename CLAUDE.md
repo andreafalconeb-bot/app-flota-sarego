@@ -428,3 +428,12 @@
 - **Página nueva** (Andrea, 2/ene/2027): fondo claro y colores vivos, textos directos, capturas en
   `web/public/capturas/*.webp` (flota ficticia) y diagrama "Cómo se conecta" (nube, tablet de campo,
   compras, gerencia) en `DIAGRAMA` de `worker/landing.ts`.
+- **Inicio del Técnico de campo** (Andrea, 2/ene/2027: "muchas veces tienen guantes, muchas veces
+  tienen las manos sucias"; `pages/Campo.tsx`, estilos `.campo-*` y `.modo-campo`): en vez del
+  resumen, 6 botones grandes con ícono (Lectura, Presión y desgaste, Servicio, Combustible, Cauchos,
+  Ver un equipo) → equipo en botones grandes (con Lectura, primero los pendientes) → el dato. La
+  lectura usa un **teclado propio** de teclas de 76 px (`LecturaGrande`), sin el del teléfono:
+  "Igual que la última", rechaza lo que no cuadra (`coherenciaLectura`) y pide confirmar un salto
+  grande; un equipo con los dos medidores pide odómetro y después horómetro. Presión, servicio y
+  combustible abren los formularios de siempre, con controles agrandados (`.modo-campo`).
+  Capturas por rol: `ROL=campo` en `brochure/capturar.mjs`.

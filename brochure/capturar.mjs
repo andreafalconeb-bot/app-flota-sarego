@@ -35,7 +35,7 @@ export async function abrir({ ancho = 1440, alto = 900, escala = 2 } = {}) {
     const t = m[2]
     let filas
     if (t === 'profiles') filas = [{ nombre_completo: usuario.nombre, role: 'cliente_externo', debe_cambiar_password: false }]
-    else if (t === 'flota_usuarios') filas = [{ empresa_id: empresa.id, rol: 'admin', activo: true, terminos_version: 4, flota_empresas: { nombre: empresa.nombre }, user_id: usuario.id }]
+    else if (t === 'flota_usuarios') filas = [{ empresa_id: empresa.id, rol: process.env.ROL || 'admin', activo: true, terminos_version: 4, flota_empresas: { nombre: empresa.nombre }, user_id: usuario.id }]
     else if (t === 'flota_empresas') filas = [empresa]
     else if (TABLA[t]) filas = datos[TABLA[t]]
     else { desconocidos.add('tabla ' + t); filas = [] }

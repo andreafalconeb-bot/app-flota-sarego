@@ -8,8 +8,14 @@ import { nombrePosicion } from '../lib/ejes'
 import { ultimasMediciones } from '../components/neumaticos'
 import { Metrica, Pill, SoloPago, Vacio, sinMarcaDistribuidor } from '../components/ui'
 import type { Activo, Compartimiento } from '../lib/tipos'
+import InicioCampo from './Campo'
 
 export default function Resumen() {
+  const e = useEmpresa()
+  return e.esCampo ? <InicioCampo /> : <ResumenCompleto />
+}
+
+function ResumenCompleto() {
   const e = useEmpresa()
   const { datos } = e
   const base = `/e/${e.empresa!.id}`
